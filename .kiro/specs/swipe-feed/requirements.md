@@ -29,6 +29,17 @@ Homes ship first, then Specials (shopping, places, events) reuse the same Feed.
 | Media order | Photos first (phase 1), video next (phase 2), PDF leaflets after (phase 3). |
 | Rollout | Homes on mobile and desktop first, behind a flag, replacing the detail panel. Specials follow on the same Feed. |
 
+### Decisions (settled 2026-11-30): full-screen media
+
+| Topic | Decision |
+| --- | --- |
+| Header row | The Feed has **no header row**. The Map button, the Quick_Chips row and the "1 / 3" counter above the card are removed, for homes and Specials. |
+| Media fills the card | The Media_Stage fills the card from top to bottom. Title, facts, Decision_Bar and the first row of the CTA_Bar sit on the photo's gradient; no action row sits under the photo. |
+| Phone chrome | The app bar and the bottom dock **stay visible**. The Feed fills the space between them, not the whole screen. |
+| Desktop | The Feed **replaces the results list in the left panel** (same rail, same width). The map keeps the rest of the screen. The floating detail card is not used for the Feed. |
+| Ways out | Small controls over the photo: back to **Map** (phone) or **List** (desktop), a position pill ("1 / 3"), and a filter pill when Quick_Chips are on. |
+| Media scope | Photos now. The stage is built so video (phase 2) and PDF leaflets (phase 3) add a kind without a layout change. Photos and video cover the stage; leaflet pages are shown whole, never cropped. |
+
 ## Glossary
 
 - **Map_View**: the existing map-first discovery screen.
@@ -58,16 +69,26 @@ so that I can browse by place or by listing.
    forward, refresh and shared links restore it.
 4. WHEN the visitor returns from Feed_View to Map_View, THE map SHALL show the same viewport
    it had, with the last Feed_Card's pin highlighted.
-5. WHERE the viewport width is 1024px or greater, THE Feed_View SHALL sit beside the map
-   instead of covering it, and the map pin for the current Feed_Card SHALL be highlighted.
+5. WHERE the viewport width is 1024px or greater, THE Feed_View SHALL replace the results list
+   in the left panel (same rail, same width) instead of covering the map, and the map pin for
+   the current Feed_Card SHALL be highlighted.
+6. THE View_Toggle back out of the Feed SHALL be a control over the Media_Stage, labelled
+   "Map" on phones and "List" on desktop. Escape and `M` SHALL do the same. On desktop,
+   returning SHALL restore the list at the scroll position it had.
 
 ### Requirement 2: Chips filter the Feed
 
-1. THE Quick_Chips SHALL be visible at the top of Feed_View and SHALL filter the Feed_Queue.
+1. THE Quick_Chips SHALL filter the Feed_Queue. They SHALL stay on Map_View and the results
+   list, and SHALL NOT be shown as a row in Feed_View.
 2. WHEN a chip changes, THE Feed SHALL restart at the first matching listing, keeping session
    Passes hidden.
 3. IF no listing matches, THEN THE Feed SHALL show the existing quick-filter empty state with
    actions to clear chips or widen the area.
+4. WHILE any Quick_Chip is on, THE Feed SHALL show one filter pill over the Media_Stage that
+   names the active chip (or the count when more than one is on) and offers Clear, so the
+   visitor can see why the Feed holds fewer listings.
+5. THE Feed SHALL show its position in the Feed_Queue ("1 / 3") as a pill over the
+   Media_Stage.
 
 ### Requirement 3: Pass and Save
 
@@ -99,10 +120,12 @@ can get through many listings quickly.
 **User Story:** As a visitor, I want to scroll up on a listing to see its details and act on
 it, so that I never leave the Feed to learn more.
 
-1. EACH Feed_Card SHALL be a vertical scroll container: Media_Stage first (fills the card),
-   then Detail_Sections.
-2. THE Media_Stage SHALL overlay the title, price, area and one-line key facts, with a cue
-   that more is below.
+1. EACH Feed_Card SHALL be a vertical scroll container: Media_Stage first, filling the card
+   from top to bottom with no header row above it and no action row below it, then
+   Detail_Sections.
+2. THE Media_Stage SHALL overlay the title, price, area and one-line key facts, the
+   Decision_Bar and the first row of the CTA_Bar (for Specials: Book, Visit or Directions),
+   with a cue that more is below. Contact and share actions SHALL be in the Detail_Sections.
 3. THE Detail_Sections SHALL use structured blocks, not long prose (`PRODUCT.md`): key facts,
    true monthly cost, move-in cost, bond calculator (sale listings), amenities, location
    (static map image with "Open on map"), lister identity and trust, a live tour in progress or
@@ -120,6 +143,8 @@ it, so that I never leave the Feed to learn more.
    Progress ticks SHALL show the position.
 2. THE first photo of the next two Feed_Cards SHALL be prefetched.
 3. A listing with no photos SHALL show the existing photo placeholder.
+4. Photos SHALL cover the Media_Stage (cropped at the edges). Progress ticks SHALL sit below
+   the safe area at the top, clear of the controls over the photo.
 
 ### Requirement 6: Media stage — video (phase 2)
 
