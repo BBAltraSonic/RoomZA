@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useReducedMotion } from "motion/react";
 import { RotateCcw, X } from "lucide-react";
 import { preload } from "react-dom";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -41,9 +41,13 @@ export type FeedViewProps = {
   /** The filters that are on, shown as one pill over the photo. */
   filters?: FeedFilterSummary;
   resultsLoading?: boolean;
+  /** The browse controls (market, sort), drawn in the feed's top row. */
+  toolbar?: ReactNode;
   onCursorChange: (id: string | null) => void;
-  onClose: () => void;
-  onOpenOnMap: (id: string) => void;
+  /** A way out of the feed. Without it the feed is the page: no back button, no M / Escape. */
+  onClose?: () => void;
+  /** Without it the details show no "Open on map". */
+  onOpenOnMap?: (id: string) => void;
   onClearFilters?: () => void;
 };
 
@@ -53,7 +57,7 @@ export type FeedViewProps = {
  */
 export function FeedView({
   listings, openListingId, listingMode, initialListing, initialIntent, mapApiKey, surface, filters,
-  resultsLoading, onCursorChange, onClose, onOpenOnMap, onClearFilters,
+  resultsLoading, toolbar, onCursorChange, onClose, onOpenOnMap, onClearFilters,
 }: FeedViewProps) {
   const router = useRouter();
   const reducedMotion = Boolean(useReducedMotion());
@@ -148,7 +152,7 @@ export function FeedView({
 
   return (
     <section aria-label="Listing feed" data-slot="swipe-feed" className="relative flex h-full min-h-0 flex-col bg-surface-results text-ink">
-      <FeedOverlayControls solid={topSolid} surface={surface} position={cursor ? position : undefined} filters={filters} onClose={onClose} />
+      <FeedOverlayControls solid={topSolid} surface={surface} position={cursor ? position : undefined} filters={filters} leading={toolbar} onClose={onClose} />
 
       {openedListingGone ? (
         <div role="status" className={cn("absolute inset-x-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink shadow-[var(--elevation-2)]", surface === "mobile" ? "top-32" : "top-20")}>
@@ -180,7 +184,7 @@ export function FeedView({
               reducedMotion={reducedMotion}
               onDecision={(decision) => decide(id, decision)}
               onUndo={undo}
-              onOpenOnMap={() => onOpenOnMap(id)}
+              onOpenOnMap={onOpenOnMap ? () => onOpenOnMap(id) : undefined}
               initialIntent={id === initialListing?.id ? initialIntent : undefined}
               mapApiKey={mapApiKey}
             />
@@ -207,12 +211,12 @@ export function FeedView({
 }
 
 function FeedEnd({ empty, hasPassed, onRestorePassed, onClearFilters, onClose, surface }: {
-  empty: boolean; hasPassed: boolean; onRestorePassed: () => void; onClearFilters?: () => void; onClose: () => void; surface: "desktop" | "mobile";
+  empty: boolean; hasPassed: boolean; onRestorePassed: () => void; onClearFilters?: () => void; onClose?: () => void; surface: "desktop" | "mobile";
 }) {
   return (
     <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-6 text-center", surface === "mobile" ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-32" : "pt-20")}>
       <h2 className="text-lg font-semibold text-ink">{empty ? "No listings match here" : "You've seen every listing here"}</h2>
-      <p className="max-w-[32ch] text-sm text-muted-foreground">Move the map to a new area or loosen your filters to see more.</p>
+      <p className="max-w-[32ch] text-sm text-muted-foreground">Choose another area or loosen your filters to see more.</p>
       <div className="mt-2 flex flex-wrap justify-center gap-2">
         {hasPassed ? (
           <Button variant="outline" className="min-h-11" onClick={onRestorePassed}>
@@ -221,7 +225,7 @@ function FeedEnd({ empty, hasPassed, onRestorePassed, onClearFilters, onClose, s
           </Button>
         ) : null}
         {onClearFilters ? <Button variant="outline" className="min-h-11" onClick={onClearFilters}>Clear filters</Button> : null}
-        <Button className="min-h-11" onClick={onClose}>{surface === "desktop" ? "Back to list" : "Back to map"}</Button>
+        {onClose ? <Button className="min-h-11" onClick={onClose}>{surface === "desktop" ? "Back to list" : "Back to map"}</Button> : null}
       </div>
     </div>
   );

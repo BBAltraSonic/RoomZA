@@ -9,7 +9,7 @@ describe("feedEntry", () => {
     expect(feedEntry({ enabled: false, searchParams: params("view=feed&listingId=a"), pathname: "/" })).toEqual({ open: false, target: "a" });
   });
 
-  it("should_open_at_the_first_result_for_view_feed", () => {
+  it("should_open_at_the_first_result_when_no_listing_is_named", () => {
     expect(feedEntry({ enabled: true, searchParams: params("view=feed"), pathname: "/" })).toEqual({ open: true, target: null });
   });
 
@@ -21,7 +21,7 @@ describe("feedEntry", () => {
     expect(feedEntry({ enabled: true, searchParams: params(), pathname: "/listing/gone", routeListingId: "gone" })).toEqual({ open: true, target: "gone" });
   });
 
-  it("should_stay_on_the_map_when_nothing_asks_for_the_feed", () => {
-    expect(feedEntry({ enabled: true, searchParams: params("mode=buy"), pathname: "/" })).toEqual({ open: false, target: null });
+  it("should_open_the_feed_even_when_nothing_asks_for_it", () => {
+    expect(feedEntry({ enabled: true, searchParams: params("mode=buy"), pathname: "/" })).toEqual({ open: true, target: null });
   });
 });

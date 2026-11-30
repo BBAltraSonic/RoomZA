@@ -2,7 +2,7 @@
 
 import { useReducedMotion } from "motion/react";
 import { RotateCcw, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -33,9 +33,13 @@ export type SpecialFeedViewProps = {
   /** The quick filters that are on, shown as one pill over the photo. */
   filters?: FeedFilterSummary;
   resultsLoading?: boolean;
+  /** The browse controls (sort), drawn in the feed's top row. */
+  toolbar?: ReactNode;
   onCursorChange: (id: string | null) => void;
-  onClose: () => void;
-  onOpenOnMap: (id: string) => void;
+  /** A way out of the feed. Without it the feed is the page: no back button, no M / Escape. */
+  onClose?: () => void;
+  /** Without it the details show no "Open on map". */
+  onOpenOnMap?: (id: string) => void;
   onClearFilters?: () => void;
 };
 
@@ -44,7 +48,7 @@ export type SpecialFeedViewProps = {
  * ♡ saves, both move on, and scrolling up shows the details (phase 1d).
  */
 export function SpecialFeedView({
-  items, serverNow, noun, openId, surface, filters, resultsLoading, onCursorChange, onClose, onOpenOnMap, onClearFilters,
+  items, serverNow, noun, openId, surface, filters, resultsLoading, toolbar, onCursorChange, onClose, onOpenOnMap, onClearFilters,
 }: SpecialFeedViewProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const byId = useMemo(() => new Map(items.map((item) => [specialFeedId(item), item])), [items]);
@@ -130,7 +134,7 @@ export function SpecialFeedView({
 
   return (
     <section aria-label={`${noun.plural} feed`} data-slot="swipe-feed" className="relative flex h-full min-h-0 flex-col bg-surface-results text-ink">
-      <FeedOverlayControls solid={topSolid} surface={surface} position={cards.length > 0 ? position : undefined} filters={filters} onClose={onClose} />
+      <FeedOverlayControls solid={topSolid} surface={surface} position={cards.length > 0 ? position : undefined} filters={filters} leading={toolbar} onClose={onClose} />
 
       {openedGone ? (
         <div role="status" className={cn("absolute inset-x-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink shadow-[var(--elevation-2)]", surface === "mobile" ? "top-32" : "top-20")}>
@@ -161,7 +165,7 @@ export function SpecialFeedView({
               onDecision={(decision) => decide(id, decision)}
               onUndo={undo}
               onGone={() => markGone(id)}
-              onOpenOnMap={() => onOpenOnMap(id)}
+              onOpenOnMap={onOpenOnMap ? () => onOpenOnMap(id) : undefined}
             />
           ))
         ) : resultsLoading && order.length === 0 ? (
@@ -169,7 +173,7 @@ export function SpecialFeedView({
         ) : (
           <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-6 text-center", surface === "mobile" ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-32" : "pt-20")}>
             <h2 className="text-lg font-semibold text-ink">{order.length === 0 ? `No ${noun.plural} match here` : `You've seen every ${noun.singular} here`}</h2>
-            <p className="max-w-[32ch] text-sm text-muted-foreground">Move the map to a new area or loosen your filters to see more.</p>
+            <p className="max-w-[32ch] text-sm text-muted-foreground">Choose another area or loosen your filters to see more.</p>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               {state.passed.size > 0 ? (
                 <Button variant="outline" className="min-h-11" onClick={() => dispatch({ type: "restorePassed" })}>
@@ -178,7 +182,7 @@ export function SpecialFeedView({
                 </Button>
               ) : null}
               {onClearFilters ? <Button variant="outline" className="min-h-11" onClick={onClearFilters}>Clear filters</Button> : null}
-              <Button className="min-h-11" onClick={onClose}>{surface === "desktop" ? "Back to list" : "Back to map"}</Button>
+              {onClose ? <Button className="min-h-11" onClick={onClose}>{surface === "desktop" ? "Back to list" : "Back to map"}</Button> : null}
             </div>
           </div>
         )}

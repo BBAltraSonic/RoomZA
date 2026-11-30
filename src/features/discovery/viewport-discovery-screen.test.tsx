@@ -108,9 +108,26 @@ it("should_open_a_linked_special_in_the_swipe_feed_when_the_specials_flag_is_on"
   await vi.waitFor(()=>expect(new URL(window.location.href).searchParams.get("detailId")).toBe(secondId),{timeout:10000});
   expect(new URL(window.location.href).searchParams.get("view")).toBe("feed");
   await vi.waitFor(()=>expect(fixture.map?.passedIds?.has(firstId)).toBe(true),{timeout:10000});
-  fireEvent.click(within(feed).getByRole("button",{name:"List"}));
-  await vi.waitFor(()=>expect(screen.queryByRole("region",{name:"events feed"})).not.toBeInTheDocument(),{timeout:10000});
-  expect(new URL(window.location.href).searchParams.has("detailId")).toBe(false);
+  // The feed is the only explore view: no way back to the map or list.
+  expect(within(feed).queryByRole("button",{name:"List"})).not.toBeInTheDocument();
+  expect(within(feed).queryByRole("button",{name:"Map"})).not.toBeInTheDocument();
+  expect(within(feed).queryByRole("button",{name:/Open on map/})).not.toBeInTheDocument();
+  // The sort moves from the hidden results panel onto the feed's top row.
+  const toolbar=feed.querySelector<HTMLElement>('[data-slot="feed-toolbar"]')!;
+  expect(within(toolbar).getByRole("button",{name:"Ending soon"})).toBeInTheDocument();
+});
+it("should_open_the_swipe_feed_without_a_linked_special_when_the_specials_flag_is_on",{timeout:30000},async()=>{
+  stubSpecialsApi();
+  fixture.feed={category:"event",bounds:place.bounds,serverNow:"2026-10-08T00:00:00Z",totalCount:2,items:[feedEvent(firstId,"Fixture concert"),feedEvent(secondId,"Fixture market")]};
+  window.history.replaceState(null,"","/offers?kind=event");
+  render(<ViewportDiscoveryScreen category="event" specialsFeedMode="on"/>);
+  const feed=await screen.findByRole("region",{name:"events feed"},{timeout:10000});
+  expect(await within(feed).findByRole("heading",{name:"Fixture concert"},{timeout:10000})).toBeVisible();
+  expect(screen.queryByRole("button",{name:"Feed"})).not.toBeInTheDocument();
+  // Filters toggles its panel and leaves the feed open.
+  fireEvent.click(screen.getByRole("button",{name:/Filters/}));
+  expect(screen.getByRole("region",{name:"Filters"})).toBeInTheDocument();
+  expect(screen.getByRole("region",{name:"events feed"})).toBeInTheDocument();
 });
 it("should_keep_the_detail_surface_when_the_specials_flag_is_off",()=>{
   stubSpecialsApi();

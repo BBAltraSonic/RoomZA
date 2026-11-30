@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Swipe feed flows (.kiro/specs/swipe-feed, task 13). The feed is behind
+ * Swipe feed flows (.kiro/specs/swipe-feed, task 13). The feed is the only explore view. The feed is behind
  * SWIPE_FEED, so these run only when the server under test was started with
  * SWIPE_FEED=on, or SWIPE_FEED=preview (then every URL carries ?feed=1).
  */
@@ -79,10 +79,10 @@ const currentCard = (page: Page) => feed(page).getByRole("article");
 const currentId = async (page: Page) => (await currentCard(page).getAttribute("data-listing-id"))!;
 const titleOf = (id: string) => homes.find((candidate) => candidate.id === id)!.title;
 
-test("phone: pass, undo, save as a guest, read details and go back to the map", async ({ page }, testInfo) => {
+test("phone: the feed is the page; pass, undo, save as a guest and read details", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile-chrome", "Phone flow.");
   await installRoutes(page);
-  await page.goto(withFlag("/?view=feed"));
+  await page.goto(withFlag("/"));
 
   await expect(feed(page).getByText("1 / 3")).toBeVisible({ timeout: 30_000 });
   const first = await currentId(page);
@@ -107,28 +107,29 @@ test("phone: pass, undo, save as a guest, read details and go back to the map", 
   await currentCard(page).getByRole("button", { name: "Details" }).click();
   await expect(currentCard(page).getByRole("group", { name: "Property actions" })).toBeVisible();
 
-  await feed(page).getByRole("button", { name: "Map", exact: true }).click();
-  await expect(feed(page)).toHaveCount(0);
-  await expect(page).not.toHaveURL(/view=feed/);
+  // No way back to the old map and list; Rent/Buy and Sort ride on the feed's top row.
+  await expect(feed(page).getByRole("button", { name: "Map", exact: true })).toHaveCount(0);
+  const toolbar = feed(page).locator('[data-slot="feed-toolbar"]');
+  await expect(toolbar.getByRole("group", { name: "Listing market" })).toBeVisible();
+  await expect(toolbar.getByRole("combobox", { name: "Sort listings" })).toBeVisible();
 });
 
-test("desktop: a result opens the feed in the list panel beside the map, keys decide, and the passed pin dims", async ({ page }, testInfo) => {
+test("desktop: the feed opens in the left panel beside the map, a pin opens its listing, keys decide, and the passed pin dims", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "Desktop flow.");
   await installRoutes(page);
   await page.goto(withFlag("/"));
 
-  const resultCard = page.locator('[data-card-category="property"][data-card-id="feed-b"] h3 button').first();
-  await expect(resultCard).toBeVisible({ timeout: 30_000 });
-  await resultCard.click();
-
-  await expect(currentCard(page)).toHaveAccessibleName("City loft");
-  await expect(page).toHaveURL(/view=feed/);
-  await expect(page).toHaveURL(/listingId=feed-b/);
+  await expect(feed(page).getByText("1 / 3")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".maplibregl-map")).toBeVisible();
-  // The feed takes the list's place in the left panel; nothing floats over the map.
+  // The feed takes the list's place in the left panel; nothing floats over the map, and there is no way back to the list.
   await expect(page.locator('[data-slot="discovery-rail-detail"] [data-slot="swipe-feed"]')).toBeVisible();
   await expect(page.locator('[data-slot="desktop-floating-details"]')).toHaveCount(0);
-  await expect(feed(page).getByRole("button", { name: "List", exact: true })).toBeVisible();
+  await expect(feed(page).getByRole("button", { name: "List", exact: true })).toHaveCount(0);
+  await expect(feed(page).locator('[data-slot="feed-toolbar"]').getByRole("group", { name: "Listing market" })).toBeVisible();
+
+  await page.getByRole("button", { name: /^City loft - / }).click();
+  await expect(currentCard(page)).toHaveAccessibleName("City loft");
+  await expect(page).toHaveURL(/listingId=feed-b/);
 
   await page.keyboard.press("ArrowLeft");
   await expect(currentCard(page)).toHaveAccessibleName("Beach flat");
@@ -137,9 +138,10 @@ test("desktop: a result opens the feed in the list panel beside the map, keys de
   await page.keyboard.press("z");
   await expect(currentCard(page)).toHaveAccessibleName("City loft");
 
+  // M and Escape no longer leave the feed.
   await page.keyboard.press("m");
-  await expect(feed(page)).toHaveCount(0);
-  await expect(resultCard).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(currentCard(page)).toHaveAccessibleName("City loft");
 });
 
 test("a dead listing link says so and carries on with the area", async ({ page }) => {

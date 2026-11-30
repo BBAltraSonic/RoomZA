@@ -51,7 +51,8 @@ type FeedCardProps = {
   /** Called after the card has left the screen. */
   onDecision: (decision: SwipeDecision) => void;
   onUndo: () => void;
-  onOpenOnMap: () => void;
+  /** Without it the details show no "Open on map". */
+  onOpenOnMap?: () => void;
   initialIntent?: "apply" | "message";
   mapApiKey?: string;
   ref?: Ref<FeedCardHandle>;
@@ -174,7 +175,7 @@ export function FeedCard({
 }
 
 function FeedDetails({ summary, detail, onRetry, authenticated, saved, mapApiKey, onOpenOnMap }: {
-  summary: FeedSummary; detail: DetailEntry; onRetry: () => void; authenticated: boolean; saved: boolean; mapApiKey?: string; onOpenOnMap: () => void;
+  summary: FeedSummary; detail: DetailEntry; onRetry: () => void; authenticated: boolean; saved: boolean; mapApiKey?: string; onOpenOnMap?: () => void;
 }) {
   if (detail.status === "loading") {
     return (
@@ -196,7 +197,7 @@ function FeedDetails({ summary, detail, onRetry, authenticated, saved, mapApiKey
 }
 
 function ReadyDetails({ listing, authenticated, saved, mapApiKey, onOpenOnMap }: {
-  listing: ListingDetail; authenticated: boolean; saved: boolean; mapApiKey?: string; onOpenOnMap: () => void;
+  listing: ListingDetail; authenticated: boolean; saved: boolean; mapApiKey?: string; onOpenOnMap?: () => void;
 }) {
   const isSale = listing.listing_type === "sale";
   const purchase = usePurchaseStages({ listingId: listing.id, isSale, authenticated, favorited: saved });
@@ -245,10 +246,12 @@ function ReadyDetails({ listing, authenticated, saved, mapApiKey, onOpenOnMap }:
             <h2 id={`${listing.id}-location`} className="text-sm font-semibold text-ink">Location</h2>
             <p className="mt-1 truncate text-sm text-muted-foreground">{listing.address}</p>
           </div>
-          <Button variant="outline" className={cn("min-h-11 shrink-0")} onClick={onOpenOnMap}>
-            <MapPin className="size-4" aria-hidden="true" />
-            Open on map
-          </Button>
+          {onOpenOnMap ? (
+            <Button variant="outline" className={cn("min-h-11 shrink-0")} onClick={onOpenOnMap}>
+              <MapPin className="size-4" aria-hidden="true" />
+              Open on map
+            </Button>
+          ) : null}
         </div>
       </section>
 
