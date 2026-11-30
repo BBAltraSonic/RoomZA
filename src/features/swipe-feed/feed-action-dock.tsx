@@ -1,29 +1,49 @@
 import type { ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
-
 /**
  * Room the overlay text leaves at the bottom of the photo for the action dock.
  * The dock is sticky, so at the top of a card it sits on the photo itself.
  */
-export const FEED_DOCK_CLEARANCE = "calc(6rem + env(safe-area-inset-bottom, 0px))";
+export const FEED_DOCK_CLEARANCE = "calc(4rem + env(safe-area-inset-bottom, 0px) + var(--feed-bottom-inset, 0px))";
 
-/** Styles for the action bar inside the dock: a floating panel on the photo, a flat bar once scrolled. */
+/** On the photo the actions are small chips under the text, clear of the side rail. */
+const chips = [
+  "border-transparent bg-transparent px-4 pt-0 pb-3 shadow-none",
+  "[&_[role=group]]:flex [&_[role=group]]:flex-wrap [&_[role=group]]:justify-start [&_[role=group]]:gap-2 [&_[role=group]]:pr-16",
+  "[&_[role=group]>*]:w-auto [&_[role=group]>*]:flex-none [&_[role=group]_[data-side]]:flex-none",
+  "[&_[role=group]_a]:min-h-10 [&_[role=group]_button]:h-10 [&_[role=group]_button]:min-h-10 [&_[role=group]_button]:w-auto",
+  "[&_[role=group]_a]:rounded-full [&_[role=group]_button]:rounded-full [&_[role=group]_a]:px-4 [&_[role=group]_button]:px-4",
+  "[&_[role=group]_a]:text-[13px] [&_[role=group]_button]:text-[13px]",
+  "[&_[role=group]_a]:border-media-foreground/25 [&_[role=group]_button]:border-media-foreground/25",
+  "[&_[role=group]_a]:bg-media-surface/45 [&_[role=group]_button]:bg-media-surface/45",
+  "[&_[role=group]_a]:text-media-foreground [&_[role=group]_button]:text-media-foreground",
+  "[&_[role=group]_a]:backdrop-blur-md [&_[role=group]_button]:backdrop-blur-md",
+  // The main action is the one brand-amber chip.
+  "[&_[role=group]_[data-emphasis=primary]]:border-transparent [&_[role=group]_[data-emphasis=primary]]:bg-selection [&_[role=group]_[data-emphasis=primary]]:text-selection-foreground",
+].join(" ");
+
+/**
+ * Styles for the action row inside the dock: small chips on the photo (the main one brand
+ * amber, which reads on a dark photo where navy would not), the usual flat bar once the
+ * details scroll in.
+ */
 export function feedDockBarClass(onPhoto: boolean) {
-  return onPhoto
-    ? "rounded-2xl border border-border/40 bg-panel/90 pb-3 shadow-[var(--elevation-3)] backdrop-blur-md"
-    : "rounded-none";
+  return onPhoto ? chips : "rounded-none pb-[calc(0.75rem+var(--feed-bottom-inset,0px))]";
 }
 
 /**
- * The card's actions (Book, Directions; Message, Viewing). At the top of a card they float
- * on the photo so the photo can fill the card; once the details scroll in they become
- * the usual bar pinned to the bottom (requirement 4.2 and 4.4).
+ * The card's actions. At the top of a card they are small chips on the photo (Book,
+ * Directions), with ✕ ↶ ♡ on the side rail; once the details scroll in they become the usual
+ * bar pinned to the bottom, Book | ✕ ↶ ♡ | Directions, so ✕ and ♡ stay in reach
+ * (requirements 4.2, 4.4 and 4.5).
  */
 export function FeedActionDock({ onPhoto, children }: { onPhoto: boolean; children: ReactNode }) {
   return (
+    // On phones the page's dock floats over the feed's bottom edge, so the actions sit
+    // just above it (--feed-bottom-inset) and the photo or bar runs on underneath.
     <div data-slot="feed-action-dock" data-on-photo={onPhoto || undefined}
-      className={cn("sticky bottom-0 z-20 transition-[padding] duration-200 motion-reduce:transition-none", onPhoto && "px-3 pb-3")}>
+      className="sticky bottom-0 z-20"
+      style={{ paddingBottom: onPhoto ? "var(--feed-bottom-inset, 0px)" : undefined }}>
       {children}
     </div>
   );

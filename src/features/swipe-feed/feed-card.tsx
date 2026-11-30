@@ -26,7 +26,7 @@ import { PresenceBadge } from "@/features/presence/presence-badge";
 import { LandlordTrustSignals } from "@/features/trust/components/landlord-trust-signals";
 import { cn } from "@/lib/utils";
 
-import { DecisionBar } from "./decision-bar";
+import { DecisionBar, FeedSideRail } from "./decision-bar";
 import { FEED_DOCK_CLEARANCE, FeedActionDock, feedDockBarClass } from "./feed-action-dock";
 import { staticMapUrl, stepPhoto } from "./feed-media";
 import { summaryFacts, summaryPrice, type FeedSummary } from "./feed-summary";
@@ -81,6 +81,7 @@ export function FeedCard({
   const getTarget = useCallback(() => scrollRef.current, []);
   const gesture = useSwipeGesture({ enabled: active && !scrolled, reducedMotion, onDecision, onTap, getTarget });
   useImperativeHandle(ref, () => ({ decide: gesture.flyOut }), [gesture.flyOut]);
+  const decisions = <DecisionBar compact onPass={() => gesture.flyOut("pass")} onSave={() => gesture.flyOut("save")} onUndo={onUndo} saved={saved} canUndo={canUndo} disabled={!active} />;
 
   return (
     <article
@@ -112,11 +113,11 @@ export function FeedCard({
         <span aria-hidden="true" className="pointer-events-none absolute right-5 top-24 z-10 rotate-12 rounded-lg border-4 border-media-foreground bg-media-surface/40 px-3 py-1 text-2xl font-black uppercase tracking-wide text-media-foreground"
           style={{ opacity: "var(--swipe-pass-opacity, 0)" }}>Pass</span>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-media-surface via-media-surface/80 to-transparent px-4 pt-20" style={{ paddingBottom: FEED_DOCK_CLEARANCE }}>
-          <div className="flex items-end justify-between gap-3">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-media-surface/90 via-media-surface/45 to-transparent pl-4 pr-20 pt-24" style={{ paddingBottom: FEED_DOCK_CLEARANCE }}>
+          <div>
             <div className="min-w-0">
-              <h2 id={titleId} className="line-clamp-2 text-2xl font-bold leading-tight tracking-tight">{summary.title}</h2>
-              <p className="mt-1 text-xl font-bold">
+              <h2 id={titleId} className="line-clamp-2 text-lg font-bold leading-snug tracking-tight [text-shadow:0_1px_3px_rgb(0_0_0/0.45)]">{summary.title}</h2>
+              <p className="mt-0.5 text-base font-bold">
                 {price.amount}
                 {price.suffix ? <span className="ml-1 text-sm font-medium text-media-muted">{price.suffix}</span> : null}
               </p>
@@ -126,33 +127,27 @@ export function FeedCard({
               </p>
               <p className="mt-0.5 text-sm text-media-muted">{summaryFacts(summary)}</p>
             </div>
-            <div className="pointer-events-auto">
-              <ListingMoreMenu
-                onShare={share.handleShare}
-                onReport={() => setReportOpen(true)}
-                sharing={share.isSharing}
-                className="flex size-11 items-center justify-center rounded-full border border-media-foreground/25 bg-media-surface/60 text-media-foreground backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              />
-            </div>
           </div>
-          <DecisionBar
-            className="pointer-events-auto mt-4"
-            onPass={() => gesture.flyOut("pass")}
-            onSave={() => gesture.flyOut("save")}
-            onUndo={onUndo}
-            saved={saved}
-            canUndo={canUndo}
-            disabled={!active}
-          />
           <button
             type="button"
             aria-controls={detailsId}
             onClick={() => scrollRef.current?.scrollTo({ top: scrollRef.current.clientHeight * 0.6, behavior: reducedMotion ? "auto" : "smooth" })}
-            className="pointer-events-auto mx-auto mt-2 flex min-h-11 items-center gap-1 rounded-full px-3 text-xs font-semibold text-media-muted hover:text-media-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pointer-events-auto -ml-1 mt-1 flex min-h-11 items-center gap-1 rounded-full px-1 text-xs font-semibold text-media-muted hover:text-media-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronUp className="size-4" aria-hidden="true" />
             Details
           </button>
+        </div>
+        <div className="absolute right-2 z-20" style={{ bottom: FEED_DOCK_CLEARANCE }}>
+          <FeedSideRail onPass={() => gesture.flyOut("pass")} onSave={() => gesture.flyOut("save")} onUndo={onUndo} saved={saved} canUndo={canUndo} disabled={!active}
+            extra={<div className="pointer-events-auto">
+              <ListingMoreMenu
+                onShare={share.handleShare}
+                onReport={() => setReportOpen(true)}
+                sharing={share.isSharing}
+                className="flex size-11 items-center justify-center rounded-full text-media-foreground [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.55))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>} />
         </div>
       </div>
 
@@ -162,11 +157,13 @@ export function FeedCard({
 
       <FeedActionDock onPhoto={!scrolled}>
         {detail.status === "ready" ? (
-          <ListingActionBar listing={detail.detail} authenticated={authenticated} initialIntent={active ? initialIntent : undefined} compact askPiko={false} className={feedDockBarClass(!scrolled)} />
+          <ListingActionBar listing={detail.detail} authenticated={authenticated} initialIntent={active ? initialIntent : undefined} compact askPiko={false} className={feedDockBarClass(!scrolled)} middle={scrolled ? decisions : undefined} />
         ) : (
-          <div aria-hidden="true" className={cn("grid grid-cols-2 gap-2 border-t border-border bg-panel p-3", feedDockBarClass(!scrolled))} style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.75rem)" }}>
-            <span className="h-11 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
-            <span className="h-11 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+          // While details load the two actions hold their places; ✕ ↶ ♡ already work.
+          <div className={cn("flex items-center gap-2 border-t border-border bg-panel p-3", feedDockBarClass(!scrolled))}>
+            <span aria-hidden="true" className={cn("h-10 animate-pulse rounded-full bg-muted/40 motion-reduce:animate-none", scrolled ? "min-w-0 flex-1" : "w-28")} />
+            {scrolled ? decisions : null}
+            <span aria-hidden="true" className={cn("h-10 animate-pulse rounded-full bg-muted/40 motion-reduce:animate-none", scrolled ? "min-w-0 flex-1" : "w-28")} />
           </div>
         )}
       </FeedActionDock>

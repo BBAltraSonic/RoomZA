@@ -85,3 +85,39 @@
   .sort { min-height: 44px; }
 }
 @media (pointer: coarse) { .category, .sort, .location button { min-height: 44px; } }
+
+/* While the swipe feed is open on a phone, the categories and Filters leave the bar and
+   sit on the photo in one row with the feed's own controls, drawn the way short-video apps
+   draw theirs: plain text tabs with a short underline under the current one, plain icons,
+   a soft shadow and no pills. Map is on the left; Filters and the feed's position (48px)
+   on the right (feed-overlay-controls.tsx). The photo starts right under the brand row. */
+@media (max-width: 1023px) {
+  :global(body[data-feed-immersive="true"]) .header { padding-bottom: 10px; }
+  :global(body[data-feed-immersive="true"]) .categories,
+  /* Measured from the brand row: the header's 10px padding and 1px border, then the 20px
+     the feed's own controls sit below the photo's top edge, so the whole row lines up. */
+  :global(body[data-feed-immersive="true"]) .filters { position: absolute; top: calc(100% + 31px); }
+  :global(body[data-feed-immersive="true"]) .categories {
+    left: 0; right: 0; width: max-content; margin-inline: auto; min-height: 44px; gap: 18px;
+    padding: 0; border: 0; background: transparent; box-shadow: none;
+  }
+  :global(body[data-feed-immersive="true"]) .category,
+  :global(body[data-feed-immersive="true"]) .category[aria-current="page"] {
+    position: relative; flex: none; min-height: 44px; padding-inline: 2px; background: transparent;
+    color: oklch(1 0 0 / 72%); font-size: 15px; font-weight: 650; text-shadow: 0 1px 3px oklch(0 0 0 / 55%);
+  }
+  :global(body[data-feed-immersive="true"]) .category[aria-current="page"] { color: oklch(1 0 0); font-weight: 750; }
+  :global(body[data-feed-immersive="true"]) .category[aria-current="page"]::after {
+    content: ""; position: absolute; left: 50%; bottom: 6px; width: 20px; height: 2px; margin-left: -10px;
+    border-radius: 2px; background: currentColor; box-shadow: 0 1px 3px oklch(0 0 0 / 45%);
+  }
+  :global(body[data-feed-immersive="true"]) .count { display: none; }
+  :global(body[data-feed-immersive="true"]) .filters { right: 64px; }
+  /* Filters is a plain icon too; the count of filters that are on sits on its corner. */
+  :global(body[data-feed-immersive="true"]) .filters > button {
+    position: relative; width: 44px; min-width: 44px; padding: 0; border-color: transparent; background: transparent;
+    color: oklch(1 0 0); filter: drop-shadow(0 1px 2px oklch(0 0 0 / 60%));
+  }
+  :global(body[data-feed-immersive="true"]) .filters > button svg { width: 22px; height: 22px; }
+  :global(body[data-feed-immersive="true"]) .filters > button > [class*="bg-selection"] { position: absolute; top: 2px; right: 0; }
+}

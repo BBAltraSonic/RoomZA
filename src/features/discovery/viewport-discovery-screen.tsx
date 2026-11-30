@@ -223,6 +223,16 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     });
   }, [allFeedItems, bounds, category, controls.query, controls.sort, feedServerNow]);
   const openFromAssistant = (id: string) => { if (window.matchMedia?.("(max-width: 1023px)").matches) setAssistantOpen(false); details?.open(id); };
+  // The Filters panel opens in the results; while the feed covers them on a phone it rises over the feed instead.
+  const filtersPanel = filtersOpen ? <SectionFiltersPanel onClose={() => setFiltersOpen(false)}>
+        <nav aria-label="Special type" className="flex flex-wrap gap-2">{(["shopping", "tourism", "event"] as const).map(kind => <Link key={kind} prefetch={false} aria-current={kind === category ? "page" : undefined} href={categoryHref(kind)} onNavigate={navigation ? event => { event.preventDefault(); navigation.go(categoryHref(kind), kind); } : undefined} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold aria-[current=page]:bg-selection aria-[current=page]:text-selection-foreground">{kind === "shopping" ? "Shopping" : kind === "tourism" ? "Places" : "Events"}</Link>)}</nav>
+        <SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />
+      </SectionFiltersPanel> : null;
+  const toggleFilters = () => {
+    // On desktop the filters live with the list, so the feed steps aside for them.
+    if (feedOpen && window.matchMedia("(min-width: 1024px)").matches) { closeFeed(); setFiltersOpen(true); return; }
+    setFiltersOpen(open => !open);
+  };
   return <PikoTipProvider tip={openTip}><DiscoveryClock serverNow={activeFeed?.serverNow ?? initialClock}><SavedSpecialsProvider>{assistantOpen ? <SectionAssistantPanel category={category} onClose={() => { setAssistantOpen(false); focusDockAssistant(); }} resultCount={!loading && !error && feedItems ? feedItems.length : undefined} openItem={openFeedItem ? pikoItemFromFeed(openFeedItem) : null} topPicks={assistantPicks} onOpenItem={openFromAssistant} countMatches={countAssistantMatches} openItemTip={openTip} /> : null}<DiscoveryShell
     sheetKey={category}
     resultsSummary={<DiscoveryResultsSummary label="Specials" count={activeFeed?.items.length} totalCount={activeFeed?.totalCount}
@@ -234,7 +244,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
       onClearFilters={quick.active.length ? clearQuick : undefined} />
       : details?.id ? <SpecialDetailSurface /> : undefined}
-    detailLabel={feedOpen ? label + " feed" : "Special details"} detailPlacement={feedOpen ? "rail" : "floating"} onCloseDetail={feedOpen ? closeFeed : undefined} compactResults resultsLabel={label + " near the map"} header={<PinpointHeader
+    detailLabel={feedOpen ? label + " feed" : "Special details"} detailPlacement={feedOpen ? "rail" : "floating"} onCloseDetail={feedOpen ? closeFeed : undefined} compactResults resultsLabel={label + " near the map"} header={<><PinpointHeader
     category="specials" areaId={areaId} area={currentPlace?.fullAddress} count={!loading && !error ? activeFeed?.totalCount : undefined}
     location={<LocationSelector idPrefix="viewport" selectedLocation={currentPlace?.label} viewingArea={liveArea.label} onSelect={choose} />}
     searchActive={Boolean(controls.query)} search={<form role="search" className="xl:max-w-[520px]" onSubmit={event => event.preventDefault()}>
@@ -242,13 +252,10 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       {controls.query ? <button type="button" aria-label="Clear search" className="flex size-11 shrink-0 items-center justify-center" onClick={() => controls.setQuery("")}><X size={16} aria-hidden="true" /></button> : null}
     </form>}
     toolbar={<DiscoverySortPills options={specialSorts} value={controls.sort} onChange={controls.setSort} />}
-    filters={<SectionFiltersButton open={filtersOpen} activeCount={quick.active.length} onToggle={() => setFiltersOpen(open => !open)} />}
-  />} map={cameraReady ? <DiscoveryMapSlot layer={{ kind: "points", environment: category, areaId, props: mapProps }} fallback={<DiscoveryMapLoader {...mapProps} />} /> : <p role="status" className="p-6">Loading map location…</p>}
+    filters={<SectionFiltersButton open={filtersOpen} activeCount={quick.active.length} onToggle={toggleFilters} />}
+  />{feedOpen ? filtersPanel : null}</>} map={cameraReady ? <DiscoveryMapSlot layer={{ kind: "points", environment: category, areaId, props: mapProps }} fallback={<DiscoveryMapLoader {...mapProps} />} /> : <p role="status" className="p-6">Loading map location…</p>}
     results={<div className="space-y-3 px-4 py-4"><header className="sr-only lg:not-sr-only"><h1 className="font-heading text-lg font-semibold leading-tight tracking-tight text-ink">{!loading && !error && activeFeed ? <><AnimatedNumber value={activeFeed.totalCount} /> {activeFeed.totalCount === 1 ? singular : plural} in this map area</> : label + " in this map area"}</h1><p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{liveArea.label ? "Viewing " + liveArea.label + " on the map. " : ""}Results update as you move the map.</p></header>
-      {filtersOpen ? <SectionFiltersPanel onClose={() => setFiltersOpen(false)}>
-        <nav aria-label="Special type" className="flex flex-wrap gap-2">{(["shopping", "tourism", "event"] as const).map(kind => <Link key={kind} prefetch={false} aria-current={kind === category ? "page" : undefined} href={categoryHref(kind)} onNavigate={navigation ? event => { event.preventDefault(); navigation.go(categoryHref(kind), kind); } : undefined} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold aria-[current=page]:bg-selection aria-[current=page]:text-selection-foreground">{kind === "shopping" ? "Shopping" : kind === "tourism" ? "Places" : "Events"}</Link>)}</nav>
-        <SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />
-      </SectionFiltersPanel> : null}
+      {feedOpen ? null : filtersPanel}
       {invalid ? <p role="alert" className="text-status-warning-text">This map link is invalid. Choose a location to reposition the map.</p> : null}
       {placeError && !urlBounds ? <p role="alert" className="text-status-warning-text">The linked location could not be loaded. Showing the default map.</p> : null}
       {feedEnabled && feedItems?.length ? <button type="button" onClick={openFeed} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-panel px-4 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors hover:border-forest/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Layers className="size-4" aria-hidden="true" />Feed</button> : null}

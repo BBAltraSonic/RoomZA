@@ -67,6 +67,10 @@ Decisions settled 30 Nov (Requirements, "full-screen media"). Do before 17a and 
 - [x] 28. Screenshots and E2E: phone width, desktop 1280 / 1536px, with and without a chip
       on; reduced motion; size gate.
 
+- [x] 29. Short-video overlay (decisions "later", 30 Nov): categories and Filters on the photo
+      in one row with Map and the position, side rail for ✕ ↶ ♡, action chips, solid top strip
+      while reading, frosted dock with the photo running behind it, Filters over the feed.
+
 ## Phase 2 — Video
 
 - [ ] 19. Decide hosting (Cloudflare Stream vs R2 MP4 + poster); write the migration and RLS

@@ -4,13 +4,14 @@ import { CalendarClock, ChevronUp, MapPin } from "lucide-react";
 import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { formatDealPrice } from "@/features/discovery/deal-format";
 import { SpecialActions, SpecialDetailSections, specialLabel } from "@/features/discovery/special-detail-content";
 import type { SpecialDetailData, SpecialDetailState, SpecialDetailTarget } from "@/features/discovery/special-detail-data";
 import { useSpecialDetail } from "@/features/discovery/use-special-detail";
 import { formatEntryTimeSast } from "@/features/entries/schema";
 
-import { DecisionBar } from "./decision-bar";
+import { DecisionBar, FeedSideRail } from "./decision-bar";
 import { FEED_DOCK_CLEARANCE, FeedActionDock, feedDockBarClass } from "./feed-action-dock";
 import type { FeedCardHandle } from "./feed-card";
 import { stepPhoto } from "./feed-media";
@@ -95,11 +96,11 @@ export function SpecialFeedCard({
         <span aria-hidden="true" className="pointer-events-none absolute right-5 top-24 z-10 rotate-12 rounded-lg border-4 border-media-foreground bg-media-surface/40 px-3 py-1 text-2xl font-black uppercase tracking-wide text-media-foreground"
           style={{ opacity: "var(--swipe-pass-opacity, 0)" }}>Pass</span>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-media-surface via-media-surface/80 to-transparent px-4 pt-20" style={{ paddingBottom: FEED_DOCK_CLEARANCE }}>
-          <p className="text-xs font-semibold uppercase tracking-wide text-media-muted">{label}{upcoming ? " · Upcoming" : ""}</p>
-          <h2 id={titleId} className="mt-1 line-clamp-2 text-2xl font-bold leading-tight tracking-tight">{shown.title}</h2>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-media-surface/90 via-media-surface/45 to-transparent pl-4 pr-20 pt-24" style={{ paddingBottom: FEED_DOCK_CLEARANCE }}>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-media-muted">{label}{upcoming ? " · Upcoming" : ""}</p>
+          <h2 id={titleId} className="mt-1 line-clamp-2 text-lg font-bold leading-snug tracking-tight [text-shadow:0_1px_3px_rgb(0_0_0/0.45)]">{shown.title}</h2>
           {shown.priceCents !== undefined ? (
-            <p className="mt-1 text-xl font-bold">
+            <p className="mt-0.5 text-base font-bold">
               {formatDealPrice(shown.priceCents)}
               {shown.originalPriceCents !== undefined && shown.originalPriceCents > shown.priceCents ? (
                 <span className="ml-2 text-sm font-medium text-media-muted line-through">{formatDealPrice(shown.originalPriceCents)}</span>
@@ -114,24 +115,18 @@ export function SpecialFeedCard({
             <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
             <span>{upcoming ? "Starts " + formatEntryTimeSast(shown.startsAt) : "Until " + formatEntryTimeSast(shown.endsAt)}</span>
           </p>
-          <DecisionBar
-            className="pointer-events-auto mt-4"
-            onPass={() => gesture.flyOut("pass")}
-            onSave={() => gesture.flyOut("save")}
-            onUndo={onUndo}
-            saved={saved}
-            canUndo={canUndo}
-            disabled={!active}
-          />
           <button
             type="button"
             aria-controls={detailsId}
             onClick={() => scrollRef.current?.scrollTo({ top: scrollRef.current.clientHeight * 0.6, behavior: reducedMotion ? "auto" : "smooth" })}
-            className="pointer-events-auto mx-auto mt-2 flex min-h-11 items-center gap-1 rounded-full px-3 text-xs font-semibold text-media-muted hover:text-media-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pointer-events-auto -ml-1 mt-1 flex min-h-11 items-center gap-1 rounded-full px-1 text-xs font-semibold text-media-muted hover:text-media-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronUp className="size-4" aria-hidden="true" />
             Details
           </button>
+        </div>
+        <div className="absolute right-2 z-20" style={{ bottom: FEED_DOCK_CLEARANCE }}>
+          <FeedSideRail onPass={() => gesture.flyOut("pass")} onSave={() => gesture.flyOut("save")} onUndo={onUndo} saved={saved} canUndo={canUndo} disabled={!active} />
         </div>
       </div>
 
@@ -140,7 +135,7 @@ export function SpecialFeedCard({
           {checking ? "Checking current availability…" : error ? "Availability could not be checked." : upcoming ? "Upcoming" : "Available now"}
         </p>
         <SpecialDetailSections item={shown} />
-        <SpecialActions item={shown} disabled={checking || acting || !item} acting={acting} contained onDirections={() => void directions()} part="secondary" />
+        <SpecialActions item={shown} disabled={checking || acting || !item} acting={acting} contained onDirections={() => void directions()} part="secondary" split />
         {error ? (
           <div className="rounded-xl border border-status-warning-border bg-status-warning-surface p-4 text-sm text-status-warning-text">
             <p role="alert">{error}</p>
@@ -154,7 +149,8 @@ export function SpecialFeedCard({
       </div>
 
       <FeedActionDock onPhoto={!scrolled}>
-        <SpecialActions item={shown} disabled={checking || acting || !item} acting={acting} contained onDirections={() => void directions()} part="primary" className={feedDockBarClass(!scrolled)} />
+        <SpecialActions item={shown} disabled={checking || acting || !item} acting={acting} contained onDirections={() => void directions()} part="primary" split={scrolled} className={cn("px-3", feedDockBarClass(!scrolled))}
+          middle={scrolled ? <DecisionBar compact onPass={() => gesture.flyOut("pass")} onSave={() => gesture.flyOut("save")} onUndo={onUndo} saved={saved} canUndo={canUndo} disabled={!active} /> : undefined} />
       </FeedActionDock>
     </article>
   );

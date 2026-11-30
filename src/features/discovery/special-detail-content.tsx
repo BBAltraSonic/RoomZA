@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Heart, Share2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DirectContactSheet } from "@/features/guest-contact/direct-contact-sheet";
@@ -59,9 +59,16 @@ type SaveControl = { saved: boolean; pending: boolean; toggle: () => unknown };
  * first row ("primary") on the photo and shows the rest in its details ("secondary"),
  * and leaves out save: its ♡ is in the decision bar.
  */
-export function SpecialActions({ item, disabled, acting, contained, onDirections, save, part = "all", className }: {
+export function SpecialActions({ item, disabled, acting, contained, onDirections, save, part = "all", split = false, middle, className }: {
   item: SpecialDetailData; disabled: boolean; acting: boolean; contained?: boolean; onDirections: () => void; save?: SaveControl;
-  part?: "all" | "primary" | "secondary"; className?: string;
+  part?: "all" | "primary" | "secondary";
+  /**
+   * One row of two actions with `middle` between them, as the swipe feed shows ✕ ↶ ♡: Book (or
+   * Visit) on the left and Directions on the right. A second link (Visit) moves to "secondary".
+   */
+  split?: boolean;
+  middle?: ReactNode;
+  className?: string;
 }) {
   const [shareMessage, setShareMessage] = useState("");
   async function share() {
@@ -70,8 +77,17 @@ export function SpecialActions({ item, disabled, acting, contained, onDirections
     try { await navigator.clipboard.writeText(url); setShareMessage("Link copied"); } catch { setShareMessage("Sharing unavailable. Copy the details page link."); }
   }
   const external = (name: string, url: string, primary: boolean) => disabled ? <span aria-disabled="true" className="flex min-h-11 flex-1 items-center justify-center rounded-full border border-border px-3 text-sm text-muted-foreground">{name}</span>
-    : <a href={url} target="_blank" rel="noopener noreferrer" title={name + " (opens in a new tab)"} className={cn("flex min-h-11 flex-1 items-center justify-center rounded-full border border-border px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring", primary ? "bg-forest text-primary-foreground" : "text-forest")}>{name}</a>;
-  const primary = <div role="group" aria-label="Special actions" className="flex items-center gap-2">
+    : <a href={url} target="_blank" rel="noopener noreferrer" title={name + " (opens in a new tab)"} data-emphasis={primary ? "primary" : undefined} className={cn("flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full border border-border px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring", primary ? "bg-forest text-primary-foreground" : "text-forest")}><span className="truncate">{name}</span></a>;
+  const directionsButton = <Button disabled={disabled} variant={item.bookingUrl || item.visitUrl ? "outline" : "default"} onClick={onDirections} className="min-h-11 min-w-0 flex-1 rounded-full px-3">{acting ? "Checking…" : contained ? "Directions" : item.category === "shopping" ? "Get directions" : "Get venue directions"}</Button>;
+  const lead = item.bookingUrl ? external("Book", item.bookingUrl, true) : item.visitUrl ? external("Visit", item.visitUrl, true) : null;
+  // In the split row a second link has no room; it waits in the details.
+  const extraVisit = split && item.bookingUrl && item.visitUrl ? <div className="flex">{external("Visit", item.visitUrl, false)}</div> : null;
+  const primary = split ? <div role="group" aria-label="Special actions" className="flex items-center gap-2" data-split>
+        {/* Two equal sides keep the middle centred, even with one action. */}
+        <div className="flex min-w-0 flex-1">{lead}</div>
+        {middle}
+        <div className="flex min-w-0 flex-1">{directionsButton}</div>
+      </div> : <div role="group" aria-label="Special actions" className="flex items-center gap-2">
         {item.bookingUrl ? external("Book", item.bookingUrl, true) : null}
         {item.visitUrl ? external("Visit", item.visitUrl, !item.bookingUrl) : null}
         <Button disabled={disabled} variant={item.bookingUrl || item.visitUrl ? "outline" : "default"} onClick={onDirections} className="min-h-11 min-w-0 flex-1 rounded-full px-3">{acting ? "Checking…" : contained ? "Directions" : item.category === "shopping" ? "Get directions" : "Get venue directions"}</Button>
@@ -80,7 +96,7 @@ export function SpecialActions({ item, disabled, acting, contained, onDirections
       <div className="flex items-center justify-between gap-2"><DirectContactSheet contact={item.contact} title={item.title} name={item.identity} disabled={disabled} className="w-auto flex-1 justify-start rounded-full px-4" /><div className="flex shrink-0 gap-1">{save ? <Button variant="ghost" className="min-h-11 min-w-11" aria-label={save.saved ? "Remove Special from saved" : "Save Special"} aria-pressed={save.saved} disabled={disabled || save.pending} onClick={() => void save.toggle()}><Heart size={18} className={save.saved ? "fill-current" : ""} aria-hidden="true" /></Button> : null}<Button variant="ghost" className="min-h-11 min-w-11" aria-label="Share Special" disabled={disabled} onClick={() => void share()}><Share2 size={18} aria-hidden="true" /></Button></div></div>
       {shareMessage ? <p aria-live="polite" className="text-xs">{shareMessage}</p> : null}
     </>;
-  if (part === "secondary") return <div className="space-y-2">{secondary}</div>;
+  if (part === "secondary") return <div className="space-y-2">{extraVisit}{secondary}</div>;
   return <footer className={cn("shrink-0 space-y-2 border-t border-border bg-panel px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]", className)}>
       {primary}
       {part === "all" ? secondary : null}

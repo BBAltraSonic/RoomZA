@@ -161,4 +161,6 @@ it("puts a rail detail flush under the app bar on phones", () => {
   expect(sheet).toHaveAttribute("data-flush", "true");
   expect(sheet.style.top).toBe("0px");
   expect(sheet.className).not.toContain("rounded-t-2xl");
+  // Filters opened from the bar rise over the feed, since the sheet they normally open in is away.
+  expect(sheet.querySelector('[data-slot="discovery-feed-panel"]')).not.toBeNull();
 });
