@@ -45,6 +45,11 @@
 [data-slot="discovery-sheet-toolbar"] .sortSelect > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [data-slot="discovery-sheet-toolbar"] .sortSelect select { width: 100%; }
 [data-slot="discovery-sheet-toolbar"] .sorts { flex-wrap: nowrap; }
+/* On the swipe feed's top row (feed-overlay-controls.tsx) the controls share one line over the
+   photo: the select names itself and the sort pills never wrap. */
+[data-slot="feed-toolbar"] .sortSelect > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-slot="feed-toolbar"] .sortSelect select { max-width: 170px; }
+[data-slot="feed-toolbar"] .sorts { flex-wrap: nowrap; }
 /* A discovery shell owns these controls (results panel or sheet); never flash them here. */
 .controls[data-managed="true"] { display: none; }
 
@@ -89,8 +94,8 @@
 /* While the swipe feed is open on a phone, the categories and Filters leave the bar and
    sit on the photo in one row with the feed's own controls, drawn the way short-video apps
    draw theirs: plain text tabs with a short underline under the current one, plain icons,
-   a soft shadow and no pills. Map is on the left; Filters and the feed's position (48px)
-   on the right (feed-overlay-controls.tsx). The photo starts right under the brand row. */
+   a soft shadow and no pills. Filters and the feed's position (48px) are on the right
+   (feed-overlay-controls.tsx); the browse controls (Rent/Buy, Sort) live in the Filters panel. The photo starts right under the brand row. */
 @media (max-width: 1023px) {
   :global(body[data-feed-immersive="true"]) .header { padding-bottom: 10px; }
   :global(body[data-feed-immersive="true"]) .categories,

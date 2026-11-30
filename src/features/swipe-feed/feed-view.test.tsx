@@ -201,6 +201,48 @@ describe("FeedView", () => {
     expect(onClear).toHaveBeenCalledOnce();
   });
 
+  describe("as the only explore view (no onClose or onOpenOnMap)", () => {
+    const renderPage = (props: Partial<FeedViewProps> = {}) => renderFeed({ onClose: undefined, onOpenOnMap: undefined, ...props });
+
+    it("should_offer_no_way_back_to_the_map_or_list", () => {
+      renderPage();
+      expect(screen.queryByRole("button", { name: "Map" })).not.toBeInTheDocument();
+      cleanup();
+      renderPage({ surface: "desktop" });
+      expect(screen.queryByRole("button", { name: "List" })).not.toBeInTheDocument();
+      // The position stays.
+      expect(screen.getByText("1 / 3")).toBeInTheDocument();
+    });
+
+    it("should_ignore_m_and_escape", () => {
+      renderPage();
+      fireEvent.keyDown(window, { key: "m" });
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(currentCard()).toHaveAccessibleName("Garden cottage");
+    });
+
+    it("should_hide_open_on_map_in_the_details", async () => {
+      renderPage();
+      await within(currentCard()).findByRole("heading", { name: "Location" });
+      expect(within(currentCard()).queryByRole("button", { name: /Open on map/ })).not.toBeInTheDocument();
+    });
+
+    it("should_end_without_a_back_button_and_point_to_another_area", () => {
+      renderPage({ listings: [] });
+      expect(screen.getByText("Choose another area or loosen your filters to see more.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Back to/ })).not.toBeInTheDocument();
+    });
+
+    it("should_put_the_browse_controls_on_the_top_row", () => {
+      renderPage({ surface: "desktop", toolbar: <button type="button">Rent</button> });
+      const toolbar = document.querySelector<HTMLElement>('[data-slot="feed-toolbar"]')!;
+      expect(document.querySelector('[data-slot="feed-overlay-controls"]')).toContainElement(toolbar);
+      expect(within(toolbar).getByRole("button", { name: "Rent" })).toBeInTheDocument();
+      // Nothing steals focus when the feed is the page itself.
+      expect(document.body).toHaveFocus();
+    });
+  });
+
   it("should_leave_the_filter_count_to_the_filters_button_on_phones", () => {
     // The top row is full on a phone: Map, the categories, Filters (with its count) and the position.
     renderFeed({ filters: { label: "Furnished", onClear: vi.fn() } });

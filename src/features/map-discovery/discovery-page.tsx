@@ -1,6 +1,6 @@
 "use client";
 import { DiscoveryShell, discoveryRailClassName } from "@/features/discovery/discovery-shell";
-import { DiscoverySheetPanel, DiscoveryToolbarDock } from "@/components/navigation/discovery-search-dock";
+import { DiscoverySheetOnly, DiscoverySheetPanel, DiscoveryToolbarDock } from "@/components/navigation/discovery-search-dock";
 import { focusDockAssistant, useRegisterDockAssistant } from "@/features/piko/dock-assistant";
 import { countNewSince } from "@/features/assistant/welcome-back";
 import { pikoTip } from "@/features/piko/tips";
@@ -10,7 +10,7 @@ import { readFeedCache, reuseStable, writeFeedCache } from "@/features/discovery
 import type { PublicContact } from "@/features/guest-contact/schema";
 
 
-import { Search, ArrowRight, Layers, SlidersHorizontal, X } from "lucide-react";
+import { Search, ArrowRight, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -414,32 +414,12 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     replaceDiscoveryUrl(`${pathname}${query ? `?${query}` : ""}`);
   }, [clearDetailPanel, listingMode, pathname, router, searchParams]);
 
-  // Swipe feed (.kiro/specs/swipe-feed). Opening a listing enters the feed at it;
-  // `view=feed` enters at the first result. Both live in the URL.
+  // Swipe feed (.kiro/specs/swipe-feed): the only explore view while it is enabled.
+  // Opening a listing (a pin, a `listingId` or a /listing/[id] page) enters it at that listing.
   const feedEnabled = isSwipeFeedEnabled(swipeFeedMode, searchParams);
   const feedRoute = feedEntry({ enabled: feedEnabled, searchParams, pathname, routeListingId: routeListingId ?? initialListing?.id });
   const [feedTarget, setFeedTarget] = useState<string | null>(feedRoute.target);
   const feedOpen = feedRoute.open;
-  const openFeed = useCallback(() => {
-    const params = createDiscoveryParams(searchParams);
-    params.set("view", "feed");
-    params.delete("listingId");
-    setFeedTarget(null);
-    pushDiscoveryUrl(`${pathname}?${params.toString()}`);
-  }, [pathname, searchParams]);
-  const closeFeed = useCallback(() => {
-    clearDetailPanel();
-    setFeedTarget(null);
-    if (pathname.startsWith("/listing/")) {
-      router.push(listingMode === "buy" ? "/?mode=buy" : "/");
-      return;
-    }
-    const params = createDiscoveryParams(searchParams);
-    params.delete("view");
-    params.delete("listingId");
-    const query = params.toString();
-    replaceDiscoveryUrl(`${pathname}${query ? `?${query}` : ""}`);
-  }, [clearDetailPanel, listingMode, pathname, router, searchParams]);
   const handleFeedCursorChange = useCallback((listingId: string | null) => {
     setSelectedListingId(listingId ?? undefined);
     setPreviewedListingId(undefined);
@@ -451,10 +431,6 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     // Swiping moves through listings; it should not fill Back with every card.
     replaceDiscoveryUrl(`${pathname}?${params.toString()}`);
   }, [pathname, searchParams, setPreviewedListingId, setSelectedListingId]);
-  const handleFeedOpenOnMap = useCallback((listingId: string) => {
-    closeFeed();
-    setSelectedListingId(listingId);
-  }, [closeFeed, setSelectedListingId]);
   const [showFilters, setShowFilters] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   // Start in Browse, the sheet's lowest position; Full List is reserved for
@@ -877,6 +853,12 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
       }
     }
   }, [setSelectedListingId, setPreviewedListingId, setClusterPreview]);
+
+  // While the feed is the view, a pin opens its listing in the feed; there is no map card to show.
+  const handleFeedPinSelect = useCallback((listingId: string) => {
+    if (listingId) handleViewDetail(listingId);
+    else handleSelectListing(listingId);
+  }, [handleSelectListing, handleViewDetail]);
 
   useEffect(() => {
     const listingIdParam = searchParams.get("listingId");
@@ -1541,11 +1523,10 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   // change it are reachable from anywhere in the list.
   const desktopListingPanelHeader = (
     <div data-slot="desktop-rail-head" className="relative z-30 shrink-0 border-b border-border/70 bg-surface-results px-4 pb-3 pt-4">
-      <h2 className={cn("font-heading text-xl font-semibold tracking-tight text-ink", feedEnabled && "pr-24")}>
+      <h2 className="font-heading text-xl font-semibold tracking-tight text-ink">
         <AnimatedNumber value={filteredListings.length} /> {listingModeLabel.toLowerCase()} in {selectedArea ? resultLocationLabel : "this map area"}
       </h2>
-      <p className={cn("mt-0.5 text-[13px] leading-5 text-muted-foreground", feedEnabled && "pr-24")}>{!selectedArea ? <><span>Viewing {resultLocationLabel} on the map.</span>{" "}<span>{resultUpdateCopy}</span></> : resultUpdateCopy}</p>
-      {feedEnabled ? <FeedToggleButton onClick={openFeed} className="absolute right-4 top-4" /> : null}
+      <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{!selectedArea ? <><span>Viewing {resultLocationLabel} on the map.</span>{" "}<span>{resultUpdateCopy}</span></> : resultUpdateCopy}</p>
       <DiscoveryToolbarDock className="mt-3" />
       {isLoadingDetail || listingError ? (
         <div
@@ -1675,7 +1656,6 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
         </h2>
         <p className={cn("mt-0.5 text-[13px] leading-5 text-muted-foreground", mobileSheetScroll.chrome === "minimal" && "hidden")}>{!selectedArea ? <><span>Viewing {resultLocationLabel} on the map.</span>{" "}<span>{resultUpdateCopy}</span></> : resultUpdateCopy}</p>
       </div>
-      {feedEnabled ? <FeedToggleButton onClick={openFeed} className="shrink-0" /> : null}
     </div>
   );
 
@@ -1720,7 +1700,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     listings: markerListings,
     selectedListingId,
     previewedListingId,
-    onSelectListing: handleSelectListing,
+    onSelectListing: feedOpen ? handleFeedPinSelect : handleSelectListing,
     onPreviewListingChange: setPreviewedListingId,
     onViewListing: handleViewDetail,
     onBoundsChange: handleMapBoundsChange,
@@ -1738,6 +1718,23 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     onUserLocation: setGeoOrigin,
     passedListingIds: feedEnabled ? feedPassedIds : undefined,
   };
+
+  // Rent/Buy and Sort. They dock in the results panel or sheet. While the feed is open they sit on its
+  // top row on desktop and in the Filters panel on phones.
+  const browseControls = (
+    <>
+      <div role="group" aria-label="Listing market" className="inline-flex shrink-0 items-center rounded-full border border-border bg-panel">
+        {(["rent", "buy"] as const).map((mode) => (
+          <button key={mode} type="button" aria-pressed={listingMode === mode} onClick={() => handleListingModeChange(mode)}
+            className={cn(
+              "min-h-11 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              listingMode === mode ? "bg-selection text-selection-foreground" : "text-muted-foreground hover:text-ink",
+            )}>{mode === "rent" ? "Rent" : "Buy"}</button>
+        ))}
+      </div>
+      <DiscoverySortSelect options={DISCOVERY_SORT_OPTIONS} value={sortBy} onChange={value => setSortBy(value as DiscoverySortOption)} />
+    </>
+  );
 
   // Shared navigation with discovery-specific browse controls.
   const discoveryHeader = (
@@ -1805,18 +1802,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
           />
 
         </div>}
-          toolbar={<>
-            <div role="group" aria-label="Listing market" className="inline-flex shrink-0 items-center rounded-full border border-border bg-panel">
-              {(["rent", "buy"] as const).map((mode) => (
-                <button key={mode} type="button" aria-pressed={listingMode === mode} onClick={() => handleListingModeChange(mode)}
-                  className={cn(
-                    "min-h-11 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    listingMode === mode ? "bg-selection text-selection-foreground" : "text-muted-foreground hover:text-ink",
-                  )}>{mode === "rent" ? "Rent" : "Buy"}</button>
-              ))}
-            </div>
-            <DiscoverySortSelect options={DISCOVERY_SORT_OPTIONS} value={sortBy} onChange={value => setSortBy(value as DiscoverySortOption)} />
-          </>}
+          toolbar={feedOpen ? undefined : browseControls}
           filters={<><button type="button" aria-expanded={showFilters} aria-controls="desktop-more-filters" onClick={() => {
               closeSearchSuggestions();
               const open = !showFilters;
@@ -1891,6 +1877,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
               </button>
             </div>
           </div>
+          {feedOpen ? <DiscoverySheetOnly><div data-slot="filters-browse-controls" className="mb-4 flex flex-wrap items-center gap-2">{browseControls}</div></DiscoverySheetOnly> : null}
           <div className="mb-4"><PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} /></div>
           <FilterBar
             filters={filters}
@@ -1940,9 +1927,8 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
               label: activeFilterCount === 0 ? propertyQuickFilterLabel(activeQuickFilter) : filterBadgeCount === 1 ? "1 filter" : `${filterBadgeCount} filters`,
               onClear: () => { handleFilterChange({}); handleQuickFilterChange("all"); },
             } : undefined}
+            toolbar={surface === "desktop" ? browseControls : undefined}
             onCursorChange={handleFeedCursorChange}
-            onClose={closeFeed}
-            onOpenOnMap={handleFeedOpenOnMap}
             onClearFilters={activeQuickFilter !== "all" || activeFilterCount > 0 ? () => { handleFilterChange({}); handleQuickFilterChange("all"); } : undefined}
           />
         ) : detailListing ? (surface) => surface === "desktop" ? (
@@ -1956,7 +1942,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
         detailPlacement={feedOpen ? "rail" : "floating"}
         detailExpanded={isDetailPanelExpanded}
         onToggleDetailExpanded={() => setIsDetailPanelExpanded(value => !value)}
-        onCloseDetail={feedOpen ? closeFeed : closeDetailPanel}
+        onCloseDetail={feedOpen ? undefined : closeDetailPanel}
         onSearchFocus={() => handleSheetSnapChange("full")}
         sheet={{
           snap: sheetSnap,
@@ -1972,22 +1958,5 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
       />
     </LayoutGroup>
     </PikoTipProvider>
-  );
-}
-
-/** Map to Feed. The feed's own header has the way back. */
-function FeedToggleButton({ onClick, className }: { onClick: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-panel px-4 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors hover:border-forest/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
-    >
-      <Layers className="size-4" aria-hidden="true" />
-      Feed
-    </button>
   );
 }

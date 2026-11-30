@@ -32,7 +32,8 @@ type SpecialFeedCardProps = {
   onUndo: () => void;
   /** The special has ended, been withdrawn or is no longer approved. */
   onGone: () => void;
-  onOpenOnMap: () => void;
+  /** Without it the details show no "Open on map". */
+  onOpenOnMap?: () => void;
   ref?: Ref<FeedCardHandle>;
 };
 
@@ -142,10 +143,12 @@ export function SpecialFeedCard({
             <Button variant="outline" className="mt-3 min-h-11" onClick={controller.refresh}>Check again</Button>
           </div>
         ) : null}
-        <Button variant="outline" className="min-h-11" onClick={onOpenOnMap}>
-          <MapPin className="size-4" aria-hidden="true" />
-          Open on map
-        </Button>
+        {onOpenOnMap ? (
+          <Button variant="outline" className="min-h-11" onClick={onOpenOnMap}>
+            <MapPin className="size-4" aria-hidden="true" />
+            Open on map
+          </Button>
+        ) : null}
       </div>
 
       <FeedActionDock onPhoto={!scrolled}>

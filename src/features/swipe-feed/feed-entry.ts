@@ -1,7 +1,8 @@
 /**
- * Whether discovery shows the feed, and at which listing. `view=feed` opens it
- * at the first result; `listingId` or a `/listing/[id]` page opens it at that
- * listing, which the feed reports as unavailable if it is gone (requirement 8.3).
+ * Whether discovery shows the feed, and at which listing. The feed is the only
+ * explore view, so it is open whenever it is enabled. `listingId` or a
+ * `/listing/[id]` page opens it at that listing, which the feed reports as
+ * unavailable if it is gone (requirement 8.3).
  */
 export function feedEntry({ enabled, searchParams, pathname, routeListingId }: {
   enabled: boolean;
@@ -12,6 +13,5 @@ export function feedEntry({ enabled, searchParams, pathname, routeListingId }: {
 }): { open: boolean; target: string | null } {
   const linked = searchParams.get("listingId");
   const routed = pathname.startsWith("/listing/") ? routeListingId ?? null : null;
-  const target = linked ?? routed;
-  return { open: enabled && (searchParams.get("view") === "feed" || Boolean(target)), target };
+  return { open: enabled, target: linked ?? routed };
 }

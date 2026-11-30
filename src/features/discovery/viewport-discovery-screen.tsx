@@ -1,5 +1,6 @@
 "use client";
 import { SpecialDetailsProvider, SpecialDetailSurface, useSpecialDetails } from "@/features/discovery/special-details";
+import { DiscoverySheetOnly } from "@/components/navigation/discovery-search-dock";
 import { DiscoveryClock } from "./discovery-clock";
 import { SavedSpecialsProvider } from "./saved-specials-client";
 import { formatDealPrice } from "./deal-format";
@@ -7,7 +8,7 @@ import { memo, useCallback, useEffect, useMemo, useState, type CSSProperties } f
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
-import { Layers, RotateCw, Search, X } from "lucide-react";
+import { RotateCw, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { AnimatedNumber } from "@/lib/motion/primitives";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,7 @@ import { useProgressiveWindow } from "@/lib/hooks/use-progressive-window";
 import { specialPinContent, specialPriceCents } from "@/features/map-discovery/lib/pin-content";
 import { SectionQuickChips, useSectionQuick } from "./section-quick-chips";
 import { sectionQuickLabel } from "./section-quick-filters";
-import { SectionFiltersButton, SectionFiltersPanel } from "./section-filters";
+import { SectionFiltersButton, SectionFiltersPanel, sectionFiltersDropdownClassName } from "./section-filters";
 import { pikoItemFromFeed } from "@/features/assistant/item-facts";
 import type { SectionSearch } from "@/features/assistant/section-intent";
 import { countSectionMatches } from "./section-match-count";
@@ -157,18 +158,10 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     return "/offers?" + next;
   };
   const selectedItem = feedItems?.find(item => feedItemId(item) === selected);
-  // The swipe feed (phase 1d): opening a special shows it in the feed, which follows the URL's detailId.
+  // The swipe feed (phase 1d) is the only explore view while it is enabled; it follows the URL's detailId.
   const feedEnabled = isSwipeFeedEnabled(specialsFeedMode, params);
-  const feedOpen = feedEnabled && (params.get("view") === "feed" || Boolean(details?.id));
+  const feedOpen = feedEnabled;
   const passedSpecialIds = usePassedSpecialIds();
-  const openFeed = () => {
-    const url = new URL(window.location.href); url.searchParams.set("view", "feed"); url.searchParams.delete("detailId");
-    window.history.pushState(window.history.state, "", url);
-  };
-  const closeFeed = useCallback(() => {
-    const url = new URL(window.location.href); url.searchParams.delete("view"); url.searchParams.delete("detailId");
-    window.history.replaceState(window.history.state, "", url); setSelected(undefined);
-  }, []);
   const followFeed = useCallback((id: string | null) => {
     setSelected(id ?? undefined);
     if (!id) return;
@@ -223,16 +216,16 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     });
   }, [allFeedItems, bounds, category, controls.query, controls.sort, feedServerNow]);
   const openFromAssistant = (id: string) => { if (window.matchMedia?.("(max-width: 1023px)").matches) setAssistantOpen(false); details?.open(id); };
-  // The Filters panel opens in the results; while the feed covers them on a phone it rises over the feed instead.
-  const filtersPanel = filtersOpen ? <SectionFiltersPanel onClose={() => setFiltersOpen(false)}>
+  const sortControls = <DiscoverySortPills options={specialSorts} value={controls.sort} onChange={controls.setSort} />;
+  // The Filters panel opens in the results. While the feed covers them it drops under the header on
+  // desktop (as Property's "More filters" does) and rises over the feed on a phone.
+  const filtersPanel = filtersOpen ? <SectionFiltersPanel onClose={() => setFiltersOpen(false)} className={feedOpen ? sectionFiltersDropdownClassName : undefined}>
         <nav aria-label="Special type" className="flex flex-wrap gap-2">{(["shopping", "tourism", "event"] as const).map(kind => <Link key={kind} prefetch={false} aria-current={kind === category ? "page" : undefined} href={categoryHref(kind)} onNavigate={navigation ? event => { event.preventDefault(); navigation.go(categoryHref(kind), kind); } : undefined} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold aria-[current=page]:bg-selection aria-[current=page]:text-selection-foreground">{kind === "shopping" ? "Shopping" : kind === "tourism" ? "Places" : "Events"}</Link>)}</nav>
         <SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />
+        {/* On phones the feed's top row has no room for the sort, so it lives here. */}
+        {feedOpen ? <DiscoverySheetOnly><div data-slot="filters-browse-controls" className="space-y-2"><p className="text-xs font-semibold text-muted-foreground">Sort</p>{sortControls}</div></DiscoverySheetOnly> : null}
       </SectionFiltersPanel> : null;
-  const toggleFilters = () => {
-    // On desktop the filters live with the list, so the feed steps aside for them.
-    if (feedOpen && window.matchMedia("(min-width: 1024px)").matches) { closeFeed(); setFiltersOpen(true); return; }
-    setFiltersOpen(open => !open);
-  };
+  const toggleFilters = () => setFiltersOpen(open => !open);
   return <PikoTipProvider tip={openTip}><DiscoveryClock serverNow={activeFeed?.serverNow ?? initialClock}><SavedSpecialsProvider>{assistantOpen ? <SectionAssistantPanel category={category} onClose={() => { setAssistantOpen(false); focusDockAssistant(); }} resultCount={!loading && !error && feedItems ? feedItems.length : undefined} openItem={openFeedItem ? pikoItemFromFeed(openFeedItem) : null} topPicks={assistantPicks} onOpenItem={openFromAssistant} countMatches={countAssistantMatches} openItemTip={openTip} /> : null}<DiscoveryShell
     sheetKey={category}
     resultsSummary={<DiscoveryResultsSummary label="Specials" count={activeFeed?.items.length} totalCount={activeFeed?.totalCount}
@@ -240,25 +233,24 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       message={invalid ? "This map link is invalid. Choose a location above." : placeError && !urlBounds ? "The linked location could not be loaded." : undefined}
       onRetry={() => { refresh(); setPlaceRetry(value => value + 1); }} />}
     detail={feedOpen ? (surface: "desktop" | "mobile") => <SpecialFeedView items={feedItems ?? []} serverNow={activeFeed?.serverNow ?? initialClock} noun={{ singular, plural }}
-      openId={details?.id} surface={surface} resultsLoading={loading || !bounds} onCursorChange={followFeed} onClose={closeFeed} onOpenOnMap={id => { closeFeed(); select(id); }}
+      openId={details?.id} surface={surface} resultsLoading={loading || !bounds} toolbar={surface === "desktop" ? sortControls : undefined} onCursorChange={followFeed}
       filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
       onClearFilters={quick.active.length ? clearQuick : undefined} />
       : details?.id ? <SpecialDetailSurface /> : undefined}
-    detailLabel={feedOpen ? label + " feed" : "Special details"} detailPlacement={feedOpen ? "rail" : "floating"} onCloseDetail={feedOpen ? closeFeed : undefined} compactResults resultsLabel={label + " near the map"} header={<><PinpointHeader
+    detailLabel={feedOpen ? label + " feed" : "Special details"} detailPlacement={feedOpen ? "rail" : "floating"} compactResults resultsLabel={label + " near the map"} header={<div className="relative z-[var(--z-chrome)] shrink-0"><PinpointHeader
     category="specials" areaId={areaId} area={currentPlace?.fullAddress} count={!loading && !error ? activeFeed?.totalCount : undefined}
     location={<LocationSelector idPrefix="viewport" selectedLocation={currentPlace?.label} viewingArea={liveArea.label} onSelect={choose} />}
     searchActive={Boolean(controls.query)} search={<form role="search" className="xl:max-w-[520px]" onSubmit={event => event.preventDefault()}>
       <Search size={16} aria-hidden="true" /><input type="search" aria-label="Search specials on this page" placeholder="Search specials or venues" value={controls.query} onChange={event => controls.setQuery(event.target.value)} className="bg-transparent outline-none" />
       {controls.query ? <button type="button" aria-label="Clear search" className="flex size-11 shrink-0 items-center justify-center" onClick={() => controls.setQuery("")}><X size={16} aria-hidden="true" /></button> : null}
     </form>}
-    toolbar={<DiscoverySortPills options={specialSorts} value={controls.sort} onChange={controls.setSort} />}
+    toolbar={feedOpen ? undefined : sortControls}
     filters={<SectionFiltersButton open={filtersOpen} activeCount={quick.active.length} onToggle={toggleFilters} />}
-  />{feedOpen ? filtersPanel : null}</>} map={cameraReady ? <DiscoveryMapSlot layer={{ kind: "points", environment: category, areaId, props: mapProps }} fallback={<DiscoveryMapLoader {...mapProps} />} /> : <p role="status" className="p-6">Loading map location…</p>}
+  />{feedOpen ? filtersPanel : null}</div>} map={cameraReady ? <DiscoveryMapSlot layer={{ kind: "points", environment: category, areaId, props: mapProps }} fallback={<DiscoveryMapLoader {...mapProps} />} /> : <p role="status" className="p-6">Loading map location…</p>}
     results={<div className="space-y-3 px-4 py-4"><header className="sr-only lg:not-sr-only"><h1 className="font-heading text-lg font-semibold leading-tight tracking-tight text-ink">{!loading && !error && activeFeed ? <><AnimatedNumber value={activeFeed.totalCount} /> {activeFeed.totalCount === 1 ? singular : plural} in this map area</> : label + " in this map area"}</h1><p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{liveArea.label ? "Viewing " + liveArea.label + " on the map. " : ""}Results update as you move the map.</p></header>
       {feedOpen ? null : filtersPanel}
       {invalid ? <p role="alert" className="text-status-warning-text">This map link is invalid. Choose a location to reposition the map.</p> : null}
       {placeError && !urlBounds ? <p role="alert" className="text-status-warning-text">The linked location could not be loaded. Showing the default map.</p> : null}
-      {feedEnabled && feedItems?.length ? <button type="button" onClick={openFeed} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-panel px-4 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors hover:border-forest/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Layers className="size-4" aria-hidden="true" />Feed</button> : null}
       <div className="flex items-center justify-between gap-2"><p role="status" className="text-xs text-muted-foreground">{loading || !bounds ? "Loading visible listings…" : quick.active.length ? `${feedItems?.length ?? 0} match your quick filters · ${activeFeed?.items.length ?? 0} in this map area` : `${activeFeed?.totalCount ?? 0} listings · ${activeFeed?.items.length ?? 0} shown in this map area`}</p>
       <button type="button" aria-label="Refresh specials" onClick={() => { refresh(); setPlaceRetry(value => value + 1); }} className="flex size-11 shrink-0 items-center justify-center rounded-full text-forest hover:bg-panel focus-visible:ring-2 focus-visible:ring-ring"><RotateCw size={16} aria-hidden="true" /></button></div>
       {error ? <p role="alert" className="text-status-error-text">Visible listings could not be refreshed. Previously loaded results remain available. Try again.</p> : null}
