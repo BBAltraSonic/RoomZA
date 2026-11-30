@@ -112,7 +112,7 @@ test("phone: pass, undo, save as a guest, read details and go back to the map", 
   await expect(page).not.toHaveURL(/view=feed/);
 });
 
-test("desktop: a result opens the feed beside the map, keys decide, and the passed pin dims", async ({ page }, testInfo) => {
+test("desktop: a result opens the feed in the list panel beside the map, keys decide, and the passed pin dims", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "Desktop flow.");
   await installRoutes(page);
   await page.goto(withFlag("/"));
@@ -125,6 +125,10 @@ test("desktop: a result opens the feed beside the map, keys decide, and the pass
   await expect(page).toHaveURL(/view=feed/);
   await expect(page).toHaveURL(/listingId=feed-b/);
   await expect(page.locator(".maplibregl-map")).toBeVisible();
+  // The feed takes the list's place in the left panel; nothing floats over the map.
+  await expect(page.locator('[data-slot="discovery-rail-detail"] [data-slot="swipe-feed"]')).toBeVisible();
+  await expect(page.locator('[data-slot="desktop-floating-details"]')).toHaveCount(0);
+  await expect(feed(page).getByRole("button", { name: "List", exact: true })).toBeVisible();
 
   await page.keyboard.press("ArrowLeft");
   await expect(currentCard(page)).toHaveAccessibleName("Beach flat");
@@ -135,6 +139,7 @@ test("desktop: a result opens the feed beside the map, keys decide, and the pass
 
   await page.keyboard.press("m");
   await expect(feed(page)).toHaveCount(0);
+  await expect(resultCard).toBeVisible();
 });
 
 test("a dead listing link says so and carries on with the area", async ({ page }) => {

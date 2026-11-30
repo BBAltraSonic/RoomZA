@@ -155,11 +155,42 @@ describe("FeedView", () => {
     await waitFor(() => expect(currentCard()).toHaveAccessibleName("Garden cottage"));
   });
 
-  it("should_go_back_to_the_map_from_the_header_and_the_m_key", () => {
+  it("should_go_back_to_the_map_from_the_photo_and_with_m_or_escape", () => {
     const { onClose } = renderFeed();
     fireEvent.click(screen.getByRole("button", { name: "Map" }));
     fireEvent.keyDown(window, { key: "m" });
-    expect(onClose).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it("should_fill_the_card_with_the_photo_and_keep_no_header_row", () => {
+    renderFeed();
+    const feed = screen.getByRole("region", { name: "Listing feed" });
+    expect(feed.querySelector("header")).toBeNull();
+    const stage = within(currentCard()).getByText("Garden cottage").closest<HTMLElement>('[data-slot="feed-media-stage"]')!;
+    expect(stage.style.height).toBe("100%");
+    // The controls sit over the photo, not in a row above it.
+    expect(document.querySelector('[data-slot="feed-overlay-controls"]')).toContainElement(screen.getByRole("button", { name: "Map" }));
+    expect(document.querySelector('[data-slot="feed-action-dock"]')).toHaveAttribute("data-on-photo", "true");
+  });
+
+  it("should_say_list_on_desktop_where_the_list_comes_back", () => {
+    renderFeed({ surface: "desktop" });
+    expect(screen.getByRole("button", { name: "List" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Map" })).not.toBeInTheDocument();
+  });
+
+  it("should_name_the_filters_that_are_on_and_clear_them", () => {
+    const onClear = vi.fn();
+    renderFeed({ filters: { label: "Furnished", onClear } });
+    expect(screen.getByRole("group", { name: "Filters on" })).toHaveTextContent("Furnished");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters: Furnished" }));
+    expect(onClear).toHaveBeenCalledOnce();
+  });
+
+  it("should_show_no_filter_pill_when_no_filter_is_on", () => {
+    renderFeed();
+    expect(screen.queryByRole("group", { name: "Filters on" })).not.toBeInTheDocument();
   });
 
   it("should_offer_passed_listings_again_at_the_end", async () => {

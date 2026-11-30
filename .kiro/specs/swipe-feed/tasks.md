@@ -51,17 +51,17 @@ Test first for each task: write the failing test, make it pass, refactor.
 
 Decisions settled 30 Nov (Requirements, "full-screen media"). Do before 17a and 14 go `on`.
 
-- [ ] 24. Remove the Feed's header row (Map button, chips, counter) from `FeedView` and
+- [x] 24. Remove the Feed's header row (Map button, chips, counter) from `FeedView` and
       `SpecialFeedView`; drop the `chips` prop and its call sites in `discovery-page.tsx` and
       `viewport-discovery-screen.tsx`. Update the tests that look for the header.
-- [ ] 25. `feed-overlay-controls.tsx`: back out (Map on phones, List on desktop), position
+- [x] 25. `feed-overlay-controls.tsx`: back out (Map on phones, List on desktop), position
       pill, filter pill with Clear; shared by both feeds + render tests (Requirement 1.6, 2.4,
       2.5).
-- [ ] 26. Media_Stage fills the card: `feed-card.tsx` and `special-feed-card.tsx` drop
+- [x] 26. Media_Stage fills the card: `feed-card.tsx` and `special-feed-card.tsx` drop
       `MEDIA_HEIGHT`; the first CTA row moves onto the overlay and turns sticky once scrolled;
       contact and share move into the details. Ticks under the safe area (Requirement 4.1,
       4.2, 5.4).
-- [ ] 27. `DiscoveryShell` rail placement on desktop: the Feed replaces the list in the rail,
+- [x] 27. `DiscoveryShell` rail placement on desktop: the Feed replaces the list in the rail,
       toolbar strip hidden, no `FloatingDiscoveryDetail`, list scroll restored on close (homes
       and Specials rails) + tests (Requirement 1.5, 1.6).
 - [ ] 28. Screenshots and E2E: phone width, desktop 1280 / 1536px, with and without a chip

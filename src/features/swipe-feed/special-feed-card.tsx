@@ -11,14 +11,13 @@ import { useSpecialDetail } from "@/features/discovery/use-special-detail";
 import { formatEntryTimeSast } from "@/features/entries/schema";
 
 import { DecisionBar } from "./decision-bar";
+import { FEED_DOCK_CLEARANCE, FeedActionDock, feedDockBarClass } from "./feed-action-dock";
 import type { FeedCardHandle } from "./feed-card";
 import { stepPhoto } from "./feed-media";
 import { PhotoStage } from "./photo-stage";
 import type { SwipeDecision } from "./swipe-physics";
 import { useSwipeGesture } from "./use-swipe-gesture";
 
-/** Leaves room under the photo for the pinned action row, as on a home's card. */
-const MEDIA_HEIGHT = "calc(100% - 4.75rem - env(safe-area-inset-bottom, 0px))";
 
 type SpecialFeedCardProps = {
   target: SpecialDetailTarget;
@@ -37,8 +36,9 @@ type SpecialFeedCardProps = {
 };
 
 /**
- * One special in the swipe feed. The photo fills the card, and scrolling up shows
- * the same details the Specials detail view shows, with its actions pinned below.
+ * One special in the swipe feed. The photo fills the card from top to bottom with
+ * Book and Directions docked on it, and scrolling up shows the same details the
+ * Specials detail view shows.
  */
 export function SpecialFeedCard({
   target, seed, active, saved, canUndo, reducedMotion, onDecision, onUndo, onGone, onOpenOnMap, ref,
@@ -86,16 +86,16 @@ export function SpecialFeedCard({
         {...gesture.bind}
         data-slot="feed-media-stage"
         className="relative min-h-[22rem] select-none overflow-hidden bg-media-surface text-media-foreground will-change-transform"
-        style={{ ...gesture.bind.style, height: MEDIA_HEIGHT }}
+        style={{ ...gesture.bind.style, height: "100%" }}
       >
         <PhotoStage imageUrls={imageUrls} title={shown.title} index={photoIndex} eager={active} />
 
-        <span aria-hidden="true" className="pointer-events-none absolute left-5 top-12 z-10 -rotate-12 rounded-lg border-4 border-selection bg-media-surface/40 px-3 py-1 text-2xl font-black uppercase tracking-wide text-selection"
+        <span aria-hidden="true" className="pointer-events-none absolute left-5 top-24 z-10 -rotate-12 rounded-lg border-4 border-selection bg-media-surface/40 px-3 py-1 text-2xl font-black uppercase tracking-wide text-selection"
           style={{ opacity: "var(--swipe-save-opacity, 0)" }}>Save</span>
-        <span aria-hidden="true" className="pointer-events-none absolute right-5 top-12 z-10 rotate-12 rounded-lg border-4 border-media-foreground bg-media-surface/40 px-3 py-1 text-2xl font-black uppercase tracking-wide text-media-foreground"
+        <span aria-hidden="true" className="pointer-events-none absolute right-5 top-24 z-10 rotate-12 rounded-lg border-4 border-media-foreground bg-media-surface/40 px-3 py-1 text-2xl font-black uppercase tracking-wide text-media-foreground"
           style={{ opacity: "var(--swipe-pass-opacity, 0)" }}>Pass</span>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-media-surface via-media-surface/80 to-transparent px-4 pb-4 pt-20">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-media-surface via-media-surface/80 to-transparent px-4 pt-20" style={{ paddingBottom: FEED_DOCK_CLEARANCE }}>
           <p className="text-xs font-semibold uppercase tracking-wide text-media-muted">{label}{upcoming ? " · Upcoming" : ""}</p>
           <h2 id={titleId} className="mt-1 line-clamp-2 text-2xl font-bold leading-tight tracking-tight">{shown.title}</h2>
           {shown.priceCents !== undefined ? (
@@ -153,9 +153,9 @@ export function SpecialFeedCard({
         </Button>
       </div>
 
-      <div className="sticky bottom-0 z-20">
-        <SpecialActions item={shown} disabled={checking || acting || !item} acting={acting} contained onDirections={() => void directions()} part="primary" />
-      </div>
+      <FeedActionDock onPhoto={!scrolled}>
+        <SpecialActions item={shown} disabled={checking || acting || !item} acting={acting} contained onDirections={() => void directions()} part="primary" className={feedDockBarClass(!scrolled)} />
+      </FeedActionDock>
     </article>
   );
 }

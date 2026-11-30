@@ -33,6 +33,11 @@ const DESKTOP_QUICK_FILTERS: Array<{
   { id: "recently-viewed", label: "Viewed", icon: Eye },
 ];
 
+/** The chip's own words ("NSFAS", "Saved"), for places that name the filter that is on. */
+export function propertyQuickFilterLabel(key: QuickFilterKey) {
+  return DESKTOP_QUICK_FILTERS.find((filter) => filter.id === key)?.label ?? "Filter";
+}
+
 type DesktopFilterRowProps = {
   marketControls?: React.ReactNode;
   filters: FilterState;

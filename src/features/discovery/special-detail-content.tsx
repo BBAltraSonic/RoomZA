@@ -55,13 +55,13 @@ export function SpecialDetailSections({ item, label = specialLabel(item.category
 
 type SaveControl = { saved: boolean; pending: boolean; toggle: () => unknown };
 /**
- * Book, Visit and Directions, then contact, save and share. The swipe feed pins only the
- * first row ("primary") under the photo and shows the rest in its details ("secondary"),
+ * Book, Visit and Directions, then contact, save and share. The swipe feed docks only the
+ * first row ("primary") on the photo and shows the rest in its details ("secondary"),
  * and leaves out save: its ♡ is in the decision bar.
  */
-export function SpecialActions({ item, disabled, acting, contained, onDirections, save, part = "all" }: {
+export function SpecialActions({ item, disabled, acting, contained, onDirections, save, part = "all", className }: {
   item: SpecialDetailData; disabled: boolean; acting: boolean; contained?: boolean; onDirections: () => void; save?: SaveControl;
-  part?: "all" | "primary" | "secondary";
+  part?: "all" | "primary" | "secondary"; className?: string;
 }) {
   const [shareMessage, setShareMessage] = useState("");
   async function share() {
@@ -81,7 +81,7 @@ export function SpecialActions({ item, disabled, acting, contained, onDirections
       {shareMessage ? <p aria-live="polite" className="text-xs">{shareMessage}</p> : null}
     </>;
   if (part === "secondary") return <div className="space-y-2">{secondary}</div>;
-  return <footer className="shrink-0 space-y-2 border-t border-border bg-panel px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+  return <footer className={cn("shrink-0 space-y-2 border-t border-border bg-panel px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]", className)}>
       {primary}
       {part === "all" ? secondary : null}
     </footer>;

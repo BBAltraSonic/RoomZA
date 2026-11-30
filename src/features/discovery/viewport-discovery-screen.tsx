@@ -32,6 +32,7 @@ import { useWorkspaceNavigation } from "./workspace-navigation";
 import { useProgressiveWindow } from "@/lib/hooks/use-progressive-window";
 import { specialPinContent, specialPriceCents } from "@/features/map-discovery/lib/pin-content";
 import { SectionQuickChips, useSectionQuick } from "./section-quick-chips";
+import { sectionQuickLabel } from "./section-quick-filters";
 import { SectionFiltersButton, SectionFiltersPanel } from "./section-filters";
 import { pikoItemFromFeed } from "@/features/assistant/item-facts";
 import type { SectionSearch } from "@/features/assistant/section-intent";
@@ -39,6 +40,7 @@ import { countSectionMatches } from "./section-match-count";
 import { pikoTip } from "@/features/piko/tips";
 import { PikoTipProvider } from "@/features/piko/tips-context";
 import { isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
+import { feedFilterLabel } from "@/features/swipe-feed/feed-filter-label";
 import { usePassedSpecialIds } from "@/features/swipe-feed/feed-marks";
 
 // Loads only when someone opens it, keeping it out of the first-load bundle.
@@ -229,10 +231,10 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       onRetry={() => { refresh(); setPlaceRetry(value => value + 1); }} />}
     detail={feedOpen ? (surface: "desktop" | "mobile") => <SpecialFeedView items={feedItems ?? []} serverNow={activeFeed?.serverNow ?? initialClock} noun={{ singular, plural }}
       openId={details?.id} surface={surface} resultsLoading={loading || !bounds} onCursorChange={followFeed} onClose={closeFeed} onOpenOnMap={id => { closeFeed(); select(id); }}
-      chips={<div className="[&_button]:whitespace-nowrap [&_ul]:flex-nowrap"><SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} /></div>}
+      filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
       onClearFilters={quick.active.length ? clearQuick : undefined} />
       : details?.id ? <SpecialDetailSurface /> : undefined}
-    detailLabel={feedOpen ? label + " feed" : "Special details"} onCloseDetail={feedOpen ? closeFeed : undefined} compactResults resultsLabel={label + " near the map"} header={<PinpointHeader
+    detailLabel={feedOpen ? label + " feed" : "Special details"} detailPlacement={feedOpen ? "rail" : "floating"} onCloseDetail={feedOpen ? closeFeed : undefined} compactResults resultsLabel={label + " near the map"} header={<PinpointHeader
     category="specials" areaId={areaId} area={currentPlace?.fullAddress} count={!loading && !error ? activeFeed?.totalCount : undefined}
     location={<LocationSelector idPrefix="viewport" selectedLocation={currentPlace?.label} viewingArea={liveArea.label} onSelect={choose} />}
     searchActive={Boolean(controls.query)} search={<form role="search" className="xl:max-w-[520px]" onSubmit={event => event.preventDefault()}>

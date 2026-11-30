@@ -27,6 +27,7 @@ import { LandlordTrustSignals } from "@/features/trust/components/landlord-trust
 import { cn } from "@/lib/utils";
 
 import { DecisionBar } from "./decision-bar";
+import { FEED_DOCK_CLEARANCE, FeedActionDock, feedDockBarClass } from "./feed-action-dock";
 import { staticMapUrl, stepPhoto } from "./feed-media";
 import { summaryFacts, summaryPrice, type FeedSummary } from "./feed-summary";
 import { PhotoStage } from "./photo-stage";
@@ -36,8 +37,6 @@ import { useSwipeGesture } from "./use-swipe-gesture";
 
 export type FeedCardHandle = { decide: (decision: SwipeDecision) => void };
 
-/** Leaves room under the photo for the pinned action bar. */
-const MEDIA_HEIGHT = "calc(100% - 4.75rem - env(safe-area-inset-bottom, 0px))";
 
 type FeedCardProps = {
   summary: FeedSummary;
@@ -59,8 +58,8 @@ type FeedCardProps = {
 };
 
 /**
- * One listing in the swipe feed: the photo fills the card, and scrolling up
- * reveals structured details with the actions pinned below (requirement 4).
+ * One listing in the swipe feed: the photo fills the card from top to bottom with
+ * the actions docked on it, and scrolling up reveals structured details (requirement 4).
  */
 export function FeedCard({
   summary, detail, onRetryDetail, active, saved, canUndo, authenticated, reducedMotion,
@@ -104,16 +103,16 @@ export function FeedCard({
         {...gesture.bind}
         data-slot="feed-media-stage"
         className="relative min-h-[22rem] select-none overflow-hidden bg-media-surface text-media-foreground will-change-transform"
-        style={{ ...gesture.bind.style, height: MEDIA_HEIGHT }}
+        style={{ ...gesture.bind.style, height: "100%" }}
       >
         <PhotoStage imageUrls={summary.imageUrls} title={summary.title} index={photoIndex} eager={active} />
 
-        <span aria-hidden="true" className="pointer-events-none absolute left-5 top-12 z-10 -rotate-12 rounded-lg border-4 border-selection bg-media-surface/40 px-3 py-1 text-2xl font-black uppercase tracking-wide text-selection"
+        <span aria-hidden="true" className="pointer-events-none absolute left-5 top-24 z-10 -rotate-12 rounded-lg border-4 border-selection bg-media-surface/40 px-3 py-1 text-2xl font-black uppercase tracking-wide text-selection"
           style={{ opacity: "var(--swipe-save-opacity, 0)" }}>Save</span>
-        <span aria-hidden="true" className="pointer-events-none absolute right-5 top-12 z-10 rotate-12 rounded-lg border-4 border-media-foreground bg-media-surface/40 px-3 py-1 text-2xl font-black uppercase tracking-wide text-media-foreground"
+        <span aria-hidden="true" className="pointer-events-none absolute right-5 top-24 z-10 rotate-12 rounded-lg border-4 border-media-foreground bg-media-surface/40 px-3 py-1 text-2xl font-black uppercase tracking-wide text-media-foreground"
           style={{ opacity: "var(--swipe-pass-opacity, 0)" }}>Pass</span>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-media-surface via-media-surface/80 to-transparent px-4 pb-4 pt-20">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-media-surface via-media-surface/80 to-transparent px-4 pt-20" style={{ paddingBottom: FEED_DOCK_CLEARANCE }}>
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0">
               <h2 id={titleId} className="line-clamp-2 text-2xl font-bold leading-tight tracking-tight">{summary.title}</h2>
@@ -161,16 +160,16 @@ export function FeedCard({
         <FeedDetails summary={summary} detail={detail} onRetry={onRetryDetail} authenticated={authenticated} saved={saved} mapApiKey={mapApiKey} onOpenOnMap={onOpenOnMap} />
       </div>
 
-      <div className="sticky bottom-0 z-20">
+      <FeedActionDock onPhoto={!scrolled}>
         {detail.status === "ready" ? (
-          <ListingActionBar listing={detail.detail} authenticated={authenticated} initialIntent={active ? initialIntent : undefined} compact askPiko={false} />
+          <ListingActionBar listing={detail.detail} authenticated={authenticated} initialIntent={active ? initialIntent : undefined} compact askPiko={false} className={feedDockBarClass(!scrolled)} />
         ) : (
-          <div aria-hidden="true" className="grid grid-cols-2 gap-2 border-t border-border bg-panel p-3" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.75rem)" }}>
+          <div aria-hidden="true" className={cn("grid grid-cols-2 gap-2 border-t border-border bg-panel p-3", feedDockBarClass(!scrolled))} style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.75rem)" }}>
             <span className="h-11 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
             <span className="h-11 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
           </div>
         )}
-      </div>
+      </FeedActionDock>
 
       <ReportListingDialog listingId={summary.id} open={reportOpen} onOpenChange={setReportOpen} />
     </article>
