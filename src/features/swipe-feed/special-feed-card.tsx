@@ -81,7 +81,7 @@ export function SpecialFeedCard({
         const next = event.currentTarget.scrollTop > 4;
         setScrolled((current) => (current === next ? current : next));
       }}
-      className="scroll-contained absolute inset-0 isolate overflow-y-auto overscroll-contain bg-panel text-ink scrollbar-hide"
+      className="scroll-contained absolute inset-0 overflow-y-auto overscroll-contain bg-panel text-ink scrollbar-hide"
     >
       <div
         {...gesture.bind}
@@ -150,7 +150,7 @@ export function SpecialFeedCard({
 
       <FeedActionDock onPhoto={!scrolled}>
         <SpecialActions item={shown} disabled={checking || acting || !item} acting={acting} contained onDirections={() => void directions()} part="primary" split={scrolled} className={cn("px-3", feedDockBarClass(!scrolled))}
-          middle={scrolled ? <DecisionBar onPass={() => gesture.flyOut("pass")} onSave={() => gesture.flyOut("save")} onUndo={onUndo} saved={saved} canUndo={canUndo} disabled={!active} /> : undefined} />
+          middle={scrolled ? <DecisionBar compact onPass={() => gesture.flyOut("pass")} onSave={() => gesture.flyOut("save")} onUndo={onUndo} saved={saved} canUndo={canUndo} disabled={!active} /> : undefined} />
       </FeedActionDock>
     </article>
   );
