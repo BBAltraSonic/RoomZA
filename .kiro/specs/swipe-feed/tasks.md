@@ -39,7 +39,10 @@ Test first for each task: write the failing test, make it pass, refactor.
 
 - [ ] 17. Map shopping / places / events detail content onto `FeedCard` sections
       (reuse `special-detail-content.tsx` data), chips from `section-quick-chips.tsx`.
-- [ ] 18. Retire the specials floating detail surface.
+      Behind `SWIPE_FEED_SPECIALS`; guest saves and session passes per the design.
+- [ ] 17a. Preview Specials on production (`SWIPE_FEED_SPECIALS=preview`), then `on`.
+- [ ] 18. Retire the specials detail surface (`SpecialDetailSurface`,
+      `discovery-detail-surface.tsx`) once `on` is stable.
 
 ## Phase 2 — Video
 

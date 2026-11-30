@@ -158,11 +158,39 @@ prerendered, so the build reads the flag: it is committed in `.env.production`, 
 The DB-backed pattern in `features/live-tours/feature-flags.ts` is an alternative if the flag
 must change without a deploy.
 
+## Specials on the Feed (phase 1d)
+
+Decisions (G7, 27 Nov): ✕ and ♡ mean the same as for homes. ✕ hides the special for
+this session, and ♡ saves it (Saved Specials). Specials get their own preview step:
+`SWIPE_FEED_SPECIALS` (`off` | `preview` | `on`), read the same way as `SWIPE_FEED`.
+
+- **Where:** `ViewportDiscoveryScreen` (shopping, places, events). With the flag enabled,
+  opening a special (card, pin or `detailId` link) shows `SpecialFeedView` in the shell's
+  detail slot instead of `SpecialDetailSurface`, starting at that special. A Feed button
+  in the results header opens it at the first result. The queue is the screen's filtered
+  results (`quick.filtered`), so the quick chips and search apply to it.
+- **URL:** `detailId` follows the card on screen, so a shared link opens that special.
+  Closing removes it and returns focus to the opener, as the detail surface does today.
+- **Card:** `SpecialFeedCard` reuses the gesture, `PhotoStage` (the special's media) and
+  `DecisionBar`. The overlay shows the title, venue or shop, price and dates. Scrolling up
+  shows `SpecialDetailSections` (split out of `special-detail-content.tsx`), with
+  `SpecialActions` (Book, Visit, Directions, contact, share) pinned below. Each card checks
+  live availability with `useSpecialDetail`, seeded from the feed item. A special that has
+  ended or gone is dropped from the queue, with the same "no longer available" note as homes.
+- **Saves for guests:** saved on this device (`pinpoint.feed.guest-special-saves.v1`,
+  `{ category, id }`) and posted to `/api/saved-specials` after sign-in, so ♡ never
+  redirects. Signed-in saves go through `SavedSpecialsProvider`.
+- **Passes:** stored under their own session key (`pinpoint.feed.passed-specials.v1`), so
+  the homes and Specials queues never overwrite each other.
+- **Map:** the pin for the card on screen is selected, and passed pins dim, as for homes.
+
 ## Removal (after `on` is stable)
 
-Delete `listing-detail-panel.tsx`, `floating-discovery-detail.tsx`,
-`discovery-detail-surface.tsx`, their tests and the `ListingDetailPanel` branches in
-`discovery-page.tsx`; update `PRODUCT.md` and `DESIGN.md` (detail panel and map-rule text).
+Delete `listing-detail-panel.tsx`, `discovery-detail-surface.tsx`, `SpecialDetailSurface`,
+their tests and the `ListingDetailPanel` branches in `discovery-page.tsx`; update
+`PRODUCT.md` and `DESIGN.md` (detail panel and map-rule text). Keep
+`floating-discovery-detail.tsx`: it is the shell's desktop container, and the Feed renders
+inside it. `SpecialDetailContent` stays for the `/offers/[id]` and `/specials/[id]` pages.
 
 ## Testing strategy
 

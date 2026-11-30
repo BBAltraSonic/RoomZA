@@ -6,3 +6,8 @@ import { parseSwipeFeedMode, type SwipeFeedMode } from "./feature-flag";
 export function readSwipeFeedMode(env: Record<string, string | undefined> = process.env): SwipeFeedMode {
   return parseSwipeFeedMode(env.SWIPE_FEED);
 }
+
+/** `SWIPE_FEED_SPECIALS`: the same modes, so Specials get their own preview step. */
+export function readSpecialsFeedMode(env: Record<string, string | undefined> = process.env): SwipeFeedMode {
+  return parseSwipeFeedMode(env.SWIPE_FEED_SPECIALS);
+}

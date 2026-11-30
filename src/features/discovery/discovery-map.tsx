@@ -58,6 +58,8 @@ export type DiscoveryMapProps = {
   selectedId?: string;
   /** The result a visitor is pointing at in the list; its pin lifts to meet it. */
   previewedId?: string;
+  /** Passed in the swipe feed this session; their pins step back. */
+  passedIds?: ReadonlySet<string>;
   onSelect: (id: string) => void;
   /** Reports the pin a visitor is pointing at, so its card can highlight. */
   onPreviewChange?: (id: string | undefined) => void;
@@ -172,11 +174,11 @@ const PointMarker = memo(function PointMarker({ point, selected, previewed, dimm
 const PIN_MODES = { density: "dot", prices: "full", details: "full" } as const satisfies Record<ReturnType<typeof markerDisplayMode>, PinMode>;
 
 /** Lives inside the map's clock so pins and their motion budget follow time remaining. */
-function PointMarkers({ points, selectedId, previewedId, mode, userLocation, onSelect, onPreviewChange }: { points: DiscoveryMapPoint[]; selectedId?: string; previewedId?: string; mode: PinMode; userLocation?: GeoPoint | null; onSelect: (id: string) => void; onPreviewChange?: (id: string | undefined) => void }) {
+function PointMarkers({ points, selectedId, previewedId, passedIds, mode, userLocation, onSelect, onPreviewChange }: { points: DiscoveryMapPoint[]; selectedId?: string; previewedId?: string; passedIds?: ReadonlySet<string>; mode: PinMode; userLocation?: GeoPoint | null; onSelect: (id: string) => void; onPreviewChange?: (id: string | undefined) => void }) {
   const now = useDiscoveryCoarseNow();
   const animated = useMemo(() => animatedPinIds(points.map(point => ({ id: point.id, attention: pointAttention(point, now) }))), [now, points]);
   return points.map(point => <PointMarker
-    key={point.id} point={point} selected={selectedId === point.id} previewed={previewedId === point.id} dimmed={Boolean(selectedId && selectedId !== point.id)}
+    key={point.id} point={point} selected={selectedId === point.id} previewed={previewedId === point.id} dimmed={Boolean(selectedId && selectedId !== point.id) || Boolean(passedIds?.has(point.id) && selectedId !== point.id)}
     now={now} mode={mode} animated={animated.has(point.id)} onSelect={onSelect} onPreviewChange={onPreviewChange}
     distance={userLocation ? formatPinDistance(haversineKm(userLocation, { lat: point.latitude, lng: point.longitude })) : undefined}
   />);
@@ -201,6 +203,7 @@ export function DiscoveryMap({
   points,
   selectedId,
   previewedId,
+  passedIds,
   onSelect,
   onPreviewChange,
   categoryLabel,
@@ -365,7 +368,7 @@ export function DiscoveryMap({
     );
   if (!mapStyle) return <div className="h-full min-h-0 bg-muted" data-slot="category-map" />;
   const timedLayer = <>
-    <PointMarkers points={singles} selectedId={selectedId} previewedId={previewedId} mode={PIN_MODES[markerDisplayMode(zoom)]} userLocation={userLocation} onSelect={onSelect} onPreviewChange={onPreviewChange} />
+    <PointMarkers points={singles} selectedId={selectedId} previewedId={previewedId} passedIds={passedIds} mode={PIN_MODES[markerDisplayMode(zoom)]} userLocation={userLocation} onSelect={onSelect} onPreviewChange={onPreviewChange} />
     {selectedPoint && selectedCard ? <Popup latitude={selectedPoint.latitude} longitude={selectedPoint.longitude} maxWidth="none" offset={34} closeButton={false} closeOnClick={false} onClose={onCloseSelection} className={styles.popup}><div className={styles.popupCard}>{selectedCard}</div></Popup> : null}
   </>;
   return (

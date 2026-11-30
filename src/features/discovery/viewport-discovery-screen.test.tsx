@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ViewportDiscoveryScreen } from "./viewport-discovery-screen";
@@ -82,4 +82,37 @@ it("renders cards and pins from the same results, retaining them with a retry me
   expect(screen.getByRole("alert")).toHaveTextContent("Previously loaded results remain available");
   expect(screen.getByText(/Showing up to 250 listings/)).toBeVisible();
   fireEvent.click(screen.getByRole("button",{name:"Refresh specials"}));expect(fixture.refresh).toHaveBeenCalled();
+});
+const feedEvent=(id:string,title:string)=>({entryId:id,category:"event" as const,approvedAt:"2026-10-08T00:00:00Z",state:"live" as const,content:{title,description:"Fixture only",venueName:"Fixture hall",areaId,address:"Rondebosch",latitude:-33.96,longitude:18.48,startsAt:"2026-10-08T00:00:00Z",endsAt:"2026-10-09T20:00:00Z"}});
+const firstId="11111111-1111-4111-8111-111111111111",secondId="22222222-2222-4222-8222-222222222222";
+function stubSpecialsApi(){
+  vi.stubGlobal("fetch",vi.fn(async(url:string)=>{
+    if(String(url).startsWith("/api/saved-specials")) return Response.json({authenticated:false,targets:[]});
+    const id=String(url).split("/").pop()!;
+    return Response.json({item:feedEvent(id,id===firstId?"Fixture concert":"Fixture market"),serverNow:"2026-10-08T00:00:00Z"});
+  }));
+}
+it("should_open_a_linked_special_in_the_swipe_feed_when_the_specials_flag_is_on",async()=>{
+  stubSpecialsApi();
+  fixture.feed={category:"event",bounds:place.bounds,serverNow:"2026-10-08T00:00:00Z",totalCount:2,items:[feedEvent(firstId,"Fixture concert"),feedEvent(secondId,"Fixture market")]};
+  window.history.replaceState(null,"",`/offers?kind=event&detailId=${firstId}`);
+  render(<ViewportDiscoveryScreen category="event" specialsFeedMode="on"/>);
+  const feed=await screen.findByRole("region",{name:"events feed"});
+  expect(within(feed).getByRole("heading",{name:"Fixture concert"})).toBeVisible();
+  expect(screen.queryByRole("group",{name:"Special details"})).not.toBeInTheDocument();
+  fireEvent.click(within(feed).getByRole("button",{name:"Pass"}));
+  await vi.waitFor(()=>expect(new URL(window.location.href).searchParams.get("detailId")).toBe(secondId));
+  expect(new URL(window.location.href).searchParams.get("view")).toBe("feed");
+  await vi.waitFor(()=>expect(fixture.map?.passedIds?.has(firstId)).toBe(true));
+  fireEvent.click(within(feed).getByRole("button",{name:"Map"}));
+  await vi.waitFor(()=>expect(screen.queryByRole("region",{name:"events feed"})).not.toBeInTheDocument());
+  expect(new URL(window.location.href).searchParams.has("detailId")).toBe(false);
+});
+it("should_keep_the_detail_surface_when_the_specials_flag_is_off",()=>{
+  stubSpecialsApi();
+  fixture.feed={category:"event",bounds:place.bounds,serverNow:"2026-10-08T00:00:00Z",totalCount:1,items:[feedEvent(firstId,"Fixture concert")]};
+  window.history.replaceState(null,"",`/offers?kind=event&detailId=${firstId}`);
+  render(<ViewportDiscoveryScreen category="event" specialsFeedMode="preview"/>);
+  expect(screen.getByRole("group",{name:"Special details"})).toBeInTheDocument();
+  expect(screen.queryByRole("button",{name:"Feed"})).not.toBeInTheDocument();
 });
