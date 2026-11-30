@@ -17,8 +17,11 @@ import { PhotoStage } from "./photo-stage";
 import type { SwipeDecision } from "./swipe-physics";
 import { useSwipeGesture } from "./use-swipe-gesture";
 
-/** Leaves room under the photo for the pinned action bar, as on a home's card. */
-const MEDIA_HEIGHT = "calc(100% - 4.75rem - env(safe-area-inset-bottom, 0px))";
+/**
+ * Leaves room under the photo for the pinned actions. A special's footer has two rows
+ * (Book / Visit / Directions, then contact and share), so it needs more than a home's.
+ */
+const MEDIA_HEIGHT = "calc(100% - 8.25rem - env(safe-area-inset-bottom, 0px))";
 
 type SpecialFeedCardProps = {
   target: SpecialDetailTarget;
