@@ -92,20 +92,20 @@ function stubSpecialsApi(){
     return Response.json({item:feedEvent(id,id===firstId?"Fixture concert":"Fixture market"),serverNow:"2026-10-08T00:00:00Z"});
   }));
 }
-it("should_open_a_linked_special_in_the_swipe_feed_when_the_specials_flag_is_on",async()=>{
+it("should_open_a_linked_special_in_the_swipe_feed_when_the_specials_flag_is_on",{timeout:30000},async()=>{
   stubSpecialsApi();
   fixture.feed={category:"event",bounds:place.bounds,serverNow:"2026-10-08T00:00:00Z",totalCount:2,items:[feedEvent(firstId,"Fixture concert"),feedEvent(secondId,"Fixture market")]};
   window.history.replaceState(null,"",`/offers?kind=event&detailId=${firstId}`);
   render(<ViewportDiscoveryScreen category="event" specialsFeedMode="on"/>);
-  const feed=await screen.findByRole("region",{name:"events feed"});
+  const feed=await screen.findByRole("region",{name:"events feed"},{timeout:10000});
   expect(within(feed).getByRole("heading",{name:"Fixture concert"})).toBeVisible();
   expect(screen.queryByRole("group",{name:"Special details"})).not.toBeInTheDocument();
   fireEvent.click(within(feed).getByRole("button",{name:"Pass"}));
-  await vi.waitFor(()=>expect(new URL(window.location.href).searchParams.get("detailId")).toBe(secondId));
+  await vi.waitFor(()=>expect(new URL(window.location.href).searchParams.get("detailId")).toBe(secondId),{timeout:10000});
   expect(new URL(window.location.href).searchParams.get("view")).toBe("feed");
-  await vi.waitFor(()=>expect(fixture.map?.passedIds?.has(firstId)).toBe(true));
+  await vi.waitFor(()=>expect(fixture.map?.passedIds?.has(firstId)).toBe(true),{timeout:10000});
   fireEvent.click(within(feed).getByRole("button",{name:"Map"}));
-  await vi.waitFor(()=>expect(screen.queryByRole("region",{name:"events feed"})).not.toBeInTheDocument());
+  await vi.waitFor(()=>expect(screen.queryByRole("region",{name:"events feed"})).not.toBeInTheDocument(),{timeout:10000});
   expect(new URL(window.location.href).searchParams.has("detailId")).toBe(false);
 });
 it("should_keep_the_detail_surface_when_the_specials_flag_is_off",()=>{

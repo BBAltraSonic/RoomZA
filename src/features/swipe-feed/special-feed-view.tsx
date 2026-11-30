@@ -17,6 +17,7 @@ import { readSessionPasses, SPECIAL_SESSION_PASSES_KEY, writeSessionPasses } fro
 import { SpecialFeedCard } from "./special-feed-card";
 import { specialFeedId, specialFeedSeed, specialFeedTarget, type SpecialFeedItem } from "./special-feed-item";
 import type { SwipeDecision } from "./swipe-physics";
+import { useFeedKeys } from "./use-feed-keys";
 
 export type SpecialFeedViewProps = {
   /** The screen's filtered results, in the list's order. */
@@ -108,20 +109,7 @@ export function SpecialFeedView({
   }, [itemFor, saves, state.history]);
 
   const cardRef = useRef<FeedCardHandle>(null);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
-      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
-      if (event.key === "ArrowLeft") cardRef.current?.decide("pass");
-      else if (event.key === "ArrowRight") cardRef.current?.decide("save");
-      else if (event.key === "z" || event.key === "Z") undo();
-      else if (event.key === "m" || event.key === "M" || (event.key === "Escape" && surface === "mobile")) onClose();
-      else return;
-      event.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, surface, undo]);
+  useFeedKeys({ cardRef, undo, onClose, surface });
 
   const position = feedPosition(state);
   const current = cursor ? itemFor(cursor) : undefined;
@@ -199,11 +187,6 @@ export function SpecialFeedView({
 
 const savedTarget = (item: SpecialFeedItem): SavedSpecialTarget =>
   "offerId" in item ? { category: "shopping", id: item.offerId } : { category: item.category, id: item.entryId };
-
-function isTyping(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
-}
 
 /**
  * ♡ without a sign-in redirect: Saved Specials for signed-in visitors, this device
