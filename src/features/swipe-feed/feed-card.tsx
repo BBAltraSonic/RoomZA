@@ -81,7 +81,7 @@ export function FeedCard({
   const getTarget = useCallback(() => scrollRef.current, []);
   const gesture = useSwipeGesture({ enabled: active && !scrolled, reducedMotion, onDecision, onTap, getTarget });
   useImperativeHandle(ref, () => ({ decide: gesture.flyOut }), [gesture.flyOut]);
-  const decisions = <DecisionBar compact onPass={() => gesture.flyOut("pass")} onSave={() => gesture.flyOut("save")} onUndo={onUndo} saved={saved} canUndo={canUndo} disabled={!active} />;
+  const decisions = <DecisionBar onPass={() => gesture.flyOut("pass")} onSave={() => gesture.flyOut("save")} onUndo={onUndo} saved={saved} canUndo={canUndo} disabled={!active} />;
 
   return (
     <article
@@ -95,7 +95,7 @@ export function FeedCard({
         const next = event.currentTarget.scrollTop > 4;
         setScrolled((current) => (current === next ? current : next));
       }}
-      className="scroll-contained absolute inset-0 overflow-y-auto overscroll-contain bg-panel text-ink scrollbar-hide"
+      className="scroll-contained absolute inset-0 isolate overflow-y-auto overscroll-contain bg-panel text-ink scrollbar-hide"
     >
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{share.shareStatus}</p>
       {share.manualCopyUrl ? <ManualCopyPopover url={share.manualCopyUrl} onClose={share.closeManualCopy} /> : null}

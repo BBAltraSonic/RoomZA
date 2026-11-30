@@ -47,7 +47,7 @@ Homes ship first, then Specials (shopping, places, events) reuse the same Feed.
 | Style | The feed's controls are drawn like a short-video app's: plain icons and text on the photo with a soft shadow, no big round buttons or pills. Same on phones and desktop. |
 | Top row (phones) | One row on the photo: Map icon, Specials / Property as text tabs with a short underline under the current one (they leave the app bar while the feed is open), Filters icon with its count, and the position. The photo starts right under the brand row. Filters opens over the feed. |
 | Right rail | Save, Pass and Undo as a column of icons with small labels (and a home's ⋯ menu). |
-| Actions | Small chips under the text on the photo (Book, Directions; Contact, Apply), the main one brand amber. Once the details scroll in they become the bar pinned to the bottom with ✕ ↶ ♡ between them, and the top row gets a solid strip. |
+| Actions | Small chips under the text on the photo (Book, Directions; Contact, Apply), the main one brand amber. Once the details scroll in they become the bar pinned to the bottom with Pass, Undo and Save between them, drawn like the rail (plain icons with a small label, in ink), and the top row gets a solid strip. On phones the bar sits above the page's dock. |
 | Bottom nav | Frosted and semi-transparent everywhere. While the feed is open on a phone the photo runs behind it to the bottom of the screen. |
 
 ## Glossary
