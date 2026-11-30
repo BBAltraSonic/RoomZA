@@ -152,8 +152,9 @@ Server-read env flag `SWIPE_FEED` (`off` | `preview` | `on`, default `off`):
 `readSwipeFeedMode()` in `feature-flag.server.ts`, and `isSwipeFeedEnabled(mode, searchParams)`
 in `feature-flag.ts` for either side. Wiring it into the discovery layout waits for task 11,
 because the unmerged services-removal work also edits `src/app/(discovery)/layout.tsx`.
-`preview` enables it only with `?feed=1`, for testing on staging. The Cloudflare deploy needs
-the variable set too.
+`preview` enables it only with `?feed=1`, for testing on staging. `/` and `/offers` are
+prerendered, so the build reads the flag: it is committed in `.env.production`, and mirrored in
+`wrangler.jsonc` `vars` for anything rendered at request time. Change both in one PR.
 The DB-backed pattern in `features/live-tours/feature-flags.ts` is an alternative if the flag
 must change without a deploy.
 
