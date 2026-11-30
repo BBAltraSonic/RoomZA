@@ -48,6 +48,7 @@ Homes ship first, then Specials (shopping, places, events) reuse the same Feed.
 | Top row (phones) | One row on the photo: Map icon, Specials / Property as text tabs with a short underline under the current one (they leave the app bar while the feed is open), Filters icon with its count, and the position. The photo starts right under the brand row. Filters opens over the feed. |
 | Right rail | Save, Pass and Undo as a column of icons with small labels (and a home's ⋯ menu). |
 | Actions | Small chips under the text on the photo (Book, Directions; Contact, Apply), the main one brand amber. Once the details scroll in they become the bar pinned to the bottom with Pass, Undo and Save between them, drawn like the rail (plain icons with a small label, in ink), and the top row gets a solid strip. On phones the bar sits above the page's dock. |
+| Active filter (phones) | Only the count badge on the Filters icon shows it. The filter's name is not shown on the photo, to keep the design clean. |
 | Bottom nav | Frosted and semi-transparent everywhere. While the feed is open on a phone the photo runs behind it to the bottom of the screen. |
 
 ## Glossary

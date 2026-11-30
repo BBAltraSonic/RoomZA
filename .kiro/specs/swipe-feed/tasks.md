@@ -44,6 +44,8 @@ Test first for each task: write the failing test, make it pass, refactor.
       (the chips row in the Feed is removed by task 24; chips stay on the map and list).
       Behind `SWIPE_FEED_SPECIALS`; guest saves and session passes per the design.
 - [ ] 17a. Preview Specials on production (`SWIPE_FEED_SPECIALS=preview`), then `on`.
+      `preview` is set in `.env.production` and `wrangler.jsonc` (PR #56); `on` waits for a
+      check of the preview on production (`?feed=1`).
 - [ ] 18. Retire the specials detail surface (`SpecialDetailSurface`,
       `discovery-detail-surface.tsx`) once `on` is stable.
 
