@@ -28,9 +28,7 @@ const chips = [
  * details scroll in.
  */
 export function feedDockBarClass(onPhoto: boolean) {
-  // Important, so it beats the bar's own inline safe-area padding: on phones the page's dock
-  // floats over this bar's foot, and the buttons have to sit above it.
-  return onPhoto ? chips : "rounded-none pb-[calc(0.75rem+var(--feed-bottom-inset,0px))]!";
+  return onPhoto ? chips : "rounded-none pb-[calc(0.75rem+var(--feed-bottom-inset,0px))]";
 }
 
 /**
