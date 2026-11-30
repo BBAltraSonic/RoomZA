@@ -3,9 +3,9 @@
 import { getImageProps } from "next/image";
 import { useRouter } from "next/navigation";
 import { useReducedMotion } from "motion/react";
-import { Map as MapIcon, RotateCcw, X } from "lucide-react";
+import { RotateCcw, X } from "lucide-react";
 import { preload } from "react-dom";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,8 @@ import { authPathForRedirect } from "@/lib/redirects";
 import { cn } from "@/lib/utils";
 
 import { FeedCard, type FeedCardHandle } from "./feed-card";
+import type { FeedFilterSummary } from "./feed-filter-label";
+import { FeedOverlayControls } from "./feed-overlay-controls";
 import { createFeedState, feedPosition, feedReducer, upcomingIds } from "./feed-queue";
 import { summaryFromDetail, toFeedSummary, type FeedSummary } from "./feed-summary";
 import { useGuestSaveIds } from "./feed-marks";
@@ -36,8 +38,8 @@ export type FeedViewProps = {
   initialIntent?: "apply" | "message";
   mapApiKey?: string;
   surface: "desktop" | "mobile";
-  /** The quick filter chips, shared with the map view. */
-  chips?: ReactNode;
+  /** The filters that are on, shown as one pill over the photo. */
+  filters?: FeedFilterSummary;
   resultsLoading?: boolean;
   onCursorChange: (id: string | null) => void;
   onClose: () => void;
@@ -50,7 +52,7 @@ export type FeedViewProps = {
  * scrolling up opens the details (requirements 1–10).
  */
 export function FeedView({
-  listings, openListingId, listingMode, initialListing, initialIntent, mapApiKey, surface, chips,
+  listings, openListingId, listingMode, initialListing, initialIntent, mapApiKey, surface, filters,
   resultsLoading, onCursorChange, onClose, onOpenOnMap, onClearFilters,
 }: FeedViewProps) {
   const router = useRouter();
@@ -132,26 +134,24 @@ export function FeedView({
   }, [saves, state.history]);
 
   const cardRef = useRef<FeedCardHandle>(null);
-  useFeedKeys({ cardRef, undo, onClose, surface });
+  useFeedKeys({ cardRef, undo, onClose });
 
   const position = feedPosition(state);
+  // A new card starts at the top, so the top row goes back to its soft shade.
+  const [topSolid, setTopSolid] = useState(false);
+  const [shadeCursor, setShadeCursor] = useState(cursor);
+  if (shadeCursor !== cursor) {
+    setShadeCursor(cursor);
+    setTopSolid(false);
+  }
   const current = cursor ? summaryFor(cursor) : null;
 
   return (
     <section aria-label="Listing feed" data-slot="swipe-feed" className="relative flex h-full min-h-0 flex-col bg-surface-results text-ink">
-      <header className={cn("flex shrink-0 items-center gap-2 px-3 py-2", surface === "desktop" && "pr-28")}>
-        <Button variant="outline" className="min-h-11 shrink-0 rounded-full" onClick={onClose} aria-keyshortcuts="m">
-          <MapIcon className="size-4" aria-hidden="true" />
-          Map
-        </Button>
-        <div className="min-w-0 flex-1 overflow-x-auto scrollbar-hide">{chips}</div>
-        {position.total > 0 && cursor ? (
-          <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">{position.index} / {position.total}</span>
-        ) : null}
-      </header>
+      <FeedOverlayControls solid={topSolid} surface={surface} position={cursor ? position : undefined} filters={filters} onClose={onClose} />
 
       {openedListingGone ? (
-        <div role="status" className="mx-3 mb-2 flex shrink-0 items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink">
+        <div role="status" className={cn("absolute inset-x-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink shadow-[var(--elevation-2)]", surface === "mobile" ? "top-32" : "top-20")}>
           <p className="min-w-0 flex-1"><span className="font-semibold">That listing is no longer available.</span> Here are other homes in this area.</p>
           <Button variant="ghost" className="size-11 shrink-0 p-0" aria-label="Dismiss" onClick={() => setOpenedListingGone(false)}>
             <X className="size-4" aria-hidden="true" />
@@ -159,7 +159,12 @@ export function FeedView({
         </div>
       ) : null}
 
-      <div className="relative min-h-0 flex-1 overflow-hidden">
+      <div className="relative min-h-0 flex-1 overflow-hidden"
+        // Scroll does not bubble; catching it here tells the top row when the card is in its details.
+        onScrollCapture={(event) => {
+          const next = event.target instanceof HTMLElement && event.target.dataset.slot === "feed-card" && event.target.scrollTop > 4;
+          if (next !== topSolid) setTopSolid(next);
+        }}>
         {cursor ? (
           [...next.slice(0, 1).reverse(), cursor].map((id) => (
             <FeedCard
@@ -189,6 +194,7 @@ export function FeedView({
             onRestorePassed={() => dispatch({ type: "restorePassed" })}
             onClearFilters={onClearFilters}
             onClose={onClose}
+            surface={surface}
           />
         )}
       </div>
@@ -200,11 +206,11 @@ export function FeedView({
   );
 }
 
-function FeedEnd({ empty, hasPassed, onRestorePassed, onClearFilters, onClose }: {
-  empty: boolean; hasPassed: boolean; onRestorePassed: () => void; onClearFilters?: () => void; onClose: () => void;
+function FeedEnd({ empty, hasPassed, onRestorePassed, onClearFilters, onClose, surface }: {
+  empty: boolean; hasPassed: boolean; onRestorePassed: () => void; onClearFilters?: () => void; onClose: () => void; surface: "desktop" | "mobile";
 }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+    <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-6 text-center", surface === "mobile" ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-32" : "pt-20")}>
       <h2 className="text-lg font-semibold text-ink">{empty ? "No listings match here" : "You've seen every listing here"}</h2>
       <p className="max-w-[32ch] text-sm text-muted-foreground">Move the map to a new area or loosen your filters to see more.</p>
       <div className="mt-2 flex flex-wrap justify-center gap-2">
@@ -215,7 +221,7 @@ function FeedEnd({ empty, hasPassed, onRestorePassed, onClearFilters, onClose }:
           </Button>
         ) : null}
         {onClearFilters ? <Button variant="outline" className="min-h-11" onClick={onClearFilters}>Clear filters</Button> : null}
-        <Button className="min-h-11" onClick={onClose}>Back to map</Button>
+        <Button className="min-h-11" onClick={onClose}>{surface === "desktop" ? "Back to list" : "Back to map"}</Button>
       </div>
     </div>
   );

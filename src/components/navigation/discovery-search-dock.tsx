@@ -83,6 +83,20 @@ export function DiscoverySheetControlsDock({ onHeightChange }: { onHeightChange?
 }
 
 /**
+ * While the swipe feed covers the sheet on phones, the panels the browse controls
+ * open (Filters) rise over the feed from the bottom instead of waiting for the sheet.
+ */
+export function DiscoveryFeedPanelHost() {
+  const dock = useContext(DockContext);
+  const setSheetPanelTarget = dock?.setSheetPanelTarget;
+  const attachPanel = useCallback((node: HTMLDivElement | null) => setSheetPanelTarget?.(node), [setSheetPanelTarget]);
+  if (!dock || dock.panel) return null;
+  return <div ref={attachPanel} data-slot="discovery-feed-panel"
+    className="absolute inset-x-0 bottom-0 z-40 max-h-[80%] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-panel px-4 pt-4 text-ink shadow-[var(--elevation-3)] empty:hidden lg:hidden"
+    style={{ paddingBottom: "calc(0.75rem + var(--feed-bottom-inset, 0px))" }} />;
+}
+
+/**
  * Renders a panel opened by the browse controls inside the mobile sheet. While
  * the sheet is away (a detail is open) it waits rather than expand the header.
  */

@@ -57,7 +57,7 @@ import type { ViewportContext } from "./lib/viewport-context";
 import { EmptyStateCapture } from "./empty-state-capture";
 import { QuickFilterEmptyState } from "./quick-filter-empty-state";
 import { useFavorites } from "./hooks/use-favorites";
-import { PropertyQuickFilters } from "./desktop-filter-row";
+import { PropertyQuickFilters, propertyQuickFilterLabel } from "./desktop-filter-row";
 import { FilterBar, type FilterState } from "./filter-bar";
 import { PropertyEmptyState } from "./property-empty-state";
 import { LocationSelector } from "./location-selector";
@@ -1936,7 +1936,10 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
             mapApiKey={mapApiKey}
             surface={surface}
             resultsLoading={isLoadingResults}
-            chips={<div className="[&_button]:whitespace-nowrap [&_ul]:flex-nowrap"><PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} /></div>}
+            filters={filterBadgeCount > 0 ? {
+              label: activeFilterCount === 0 ? propertyQuickFilterLabel(activeQuickFilter) : filterBadgeCount === 1 ? "1 filter" : `${filterBadgeCount} filters`,
+              onClear: () => { handleFilterChange({}); handleQuickFilterChange("all"); },
+            } : undefined}
             onCursorChange={handleFeedCursorChange}
             onClose={closeFeed}
             onOpenOnMap={handleFeedOpenOnMap}
@@ -1950,6 +1953,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
           <ListingDetailPanel listing={detailListing} initialIntent={initialIntent} onBack={closeDetailPanel} />
         ) : undefined}
         detailLabel={feedOpen ? "Listing feed" : "Property details"}
+        detailPlacement={feedOpen ? "rail" : "floating"}
         detailExpanded={isDetailPanelExpanded}
         onToggleDetailExpanded={() => setIsDetailPanelExpanded(value => !value)}
         onCloseDetail={feedOpen ? closeFeed : closeDetailPanel}

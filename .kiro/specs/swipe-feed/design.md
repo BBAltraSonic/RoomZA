@@ -114,12 +114,38 @@ causes no React renders.
 
 ## Layout
 
-- **Phone (< 1024px):** Feed_View fills the screen under the app bar. Top: chips row and the
-  Map/Feed toggle. Card: Media_Stage at `100dvh` minus chrome, Detail_Sections below, CTA_Bar
-  sticky at the bottom with the Decision_Bar above it on the Media_Stage.
-- **Desktop (≥ 1024px):** the results panel area holds the Feed as a phone-proportioned card
-  column; the map stays visible beside it and follows the cursor (highlight, pan if the pin
-  is off screen). Keyboard shortcuts are shown once in a hint.
+Revised 30 Nov (full-screen media). The Feed has no header row: the chips row, the
+Map/Feed button and the "1 / 3" counter above the card are gone, and the Media_Stage fills the
+card from top to bottom.
+
+- **Phone (< 1024px):** Feed_View fills the space between the app bar and the bottom dock,
+  which both stay. Card: Media_Stage at the card's full height (`100%`, no longer
+  `calc(100% - 4.75rem)`), Detail_Sections below. On the Media_Stage's bottom gradient: label,
+  title, price, place, time, Decision_Bar, then the first CTA row (Specials: Book, Visit,
+  Directions). Contact and share move into the Detail_Sections; nothing is pinned under the
+  photo while the card is at the top. Once scrolled, the first CTA row stays sticky at the
+  bottom so the actions remain in reach while reading.
+- **Desktop (≥ 1024px):** the Feed **replaces the results list in the left rail**
+  (`discoveryRailClassName`: 380 / 420 / 460px), not a floating card over the map. The rail's
+  toolbar strip is hidden while the Feed is open, so the Media_Stage runs the rail's full
+  height. The map keeps the rest of the screen and follows the cursor (highlight, pan if the
+  pin is off screen). Keyboard shortcuts are shown once in a hint.
+- **Controls over the Media_Stage** (`feed-overlay-controls.tsx`, shared by homes and
+  Specials), on a translucent dark surface, 44px targets, under the photo ticks:
+  - top left: back out, "Map" with a map icon on phones, "List" with a list icon on desktop
+    (`aria-keyshortcuts="m"`). Escape does the same.
+  - top right: position pill, `{index} / {total}`, `tabular-nums`.
+  - when Quick_Chips are on: one filter pill ("Tonight", or "2 filters") with a Clear button.
+    The chips themselves stay on Map_View and the results list.
+- **Shell:** `DiscoveryShell` gains a `railDetail` slot (or `detailPlacement: "rail"`). When
+  set on desktop, the shell renders that content inside the rail container instead of
+  `rail ?? defaultRail`, and does not mount `FloatingDiscoveryDetail`. The list's scroll
+  position is saved when the Feed opens and restored when it closes; the homes rail
+  (`renderDesktopListingsPanel`) does the same through its own scroll container. A single
+  listing or special opened outside the Feed (flag off) still uses the floating card.
+- **Media fit:** photos and video `object-cover`; leaflet pages (phase 3) `object-contain` on
+  the media surface so a price is never cropped. `media-kind.ts` picks the stage; the card
+  layout does not change per kind.
 - **Location in details:** a static MapTiler image (no second WebGL map) with "Open on map",
   which switches to Map_View centred on the pin.
 
@@ -173,8 +199,10 @@ this session, and ♡ saves it (Saved Specials). Specials get their own preview 
   Closing removes it and returns focus to the opener, as the detail surface does today.
 - **Card:** `SpecialFeedCard` reuses the gesture, `PhotoStage` (the special's media) and
   `DecisionBar`. The overlay shows the title, venue or shop, price and dates. Scrolling up
-  shows `SpecialDetailSections` (split out of `special-detail-content.tsx`), with
-  `SpecialActions` (Book, Visit, Directions, contact, share) pinned below. Each card checks
+  shows `SpecialDetailSections` (split out of `special-detail-content.tsx`). The primary
+  `SpecialActions` row (Book, Visit, Directions) sits on the Media_Stage overlay and turns
+  sticky once scrolled; the secondary row (contact, share) is in the details (see Layout,
+  revised 30 Nov). Each card checks
   live availability with `useSpecialDetail`, seeded from the feed item. A special that has
   ended or gone is dropped from the queue, with the same "no longer available" note as homes.
 - **Saves for guests:** saved on this device (`pinpoint.feed.guest-special-saves.v1`,
@@ -188,9 +216,10 @@ this session, and ♡ saves it (Saved Specials). Specials get their own preview 
 
 Delete `listing-detail-panel.tsx`, `discovery-detail-surface.tsx`, `SpecialDetailSurface`,
 their tests and the `ListingDetailPanel` branches in `discovery-page.tsx`; update
-`PRODUCT.md` and `DESIGN.md` (detail panel and map-rule text). Keep
-`floating-discovery-detail.tsx`: it is the shell's desktop container, and the Feed renders
-inside it. `SpecialDetailContent` stays for the `/offers/[id]` and `/specials/[id]` pages.
+`PRODUCT.md` and `DESIGN.md` (detail panel and map-rule text). The Feed no longer renders
+inside `floating-discovery-detail.tsx` (it uses the rail, see Layout). Delete the floating
+container too once no detail uses it. `SpecialDetailContent` stays for the `/offers/[id]`
+and `/specials/[id]` pages.
 
 ## Testing strategy
 
@@ -199,9 +228,13 @@ inside it. `SpecialDetailContent` stays for the `/offers/[id]` and `/specials/[i
   `session-passes`, `guest-saves` merge, `media-kind`, keyboard map.
 - **Render (Testing Library):** `FeedCard` (article label, overlay facts, structured
   sections, CTA_Bar actions, swipe disabled when scrolled), `DecisionBar` (names, pressed
-  state, Undo), `FeedView` empty and end states, chips filtering.
+  state, Undo), `FeedView` empty and end states, chips filtering, no header row, overlay
+  controls (Map on phones / List on desktop, position pill, filter pill and Clear),
+  `DiscoveryShell` rendering the Feed in the rail with no floating card.
 - **E2E (Playwright, phone and desktop projects):** pin → Feed at that listing; ✕ advances and
   dims the pin; Undo restores; guest ♡ keeps without redirect, merges after sign-in; scroll up
   shows CTAs; Map/Feed toggle keeps viewport; `/listing/[id]` and `intent=apply` still work;
-  reduced motion.
+  reduced motion. Full-screen checks: phone width (media meets the app bar and dock, no
+  header row), desktop at 1280 and 1536px (Feed in the rail, pin follows, List returns to the
+  same scroll position), with and without a Quick_Chip on.
 - **Budget:** existing first-load JS size gate must pass with the flag on.

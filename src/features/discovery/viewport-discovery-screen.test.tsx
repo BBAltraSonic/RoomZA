@@ -100,11 +100,15 @@ it("should_open_a_linked_special_in_the_swipe_feed_when_the_specials_flag_is_on"
   const feed=await screen.findByRole("region",{name:"events feed"},{timeout:10000});
   expect(within(feed).getByRole("heading",{name:"Fixture concert"})).toBeVisible();
   expect(screen.queryByRole("group",{name:"Special details"})).not.toBeInTheDocument();
+  // On desktop the feed takes the list's place in the left panel, with no header row and no floating card.
+  expect(feed.closest('[data-slot="discovery-rail-detail"]')).not.toBeNull();
+  expect(document.querySelector('[data-slot="desktop-floating-details"]')).toBeNull();
+  expect(feed.querySelector("header")).toBeNull();
   fireEvent.click(within(feed).getByRole("button",{name:"Pass"}));
   await vi.waitFor(()=>expect(new URL(window.location.href).searchParams.get("detailId")).toBe(secondId),{timeout:10000});
   expect(new URL(window.location.href).searchParams.get("view")).toBe("feed");
   await vi.waitFor(()=>expect(fixture.map?.passedIds?.has(firstId)).toBe(true),{timeout:10000});
-  fireEvent.click(within(feed).getByRole("button",{name:"Map"}));
+  fireEvent.click(within(feed).getByRole("button",{name:"List"}));
   await vi.waitFor(()=>expect(screen.queryByRole("region",{name:"events feed"})).not.toBeInTheDocument(),{timeout:10000});
   expect(new URL(window.location.href).searchParams.has("detailId")).toBe(false);
 });

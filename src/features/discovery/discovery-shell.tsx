@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
-import { DiscoverySearchProvider, DiscoveryToolbarDock } from "@/components/navigation/discovery-search-dock";
+import { DiscoveryFeedPanelHost, DiscoverySearchProvider, DiscoveryToolbarDock } from "@/components/navigation/discovery-search-dock";
 import { MobileBottomSheet } from "@/features/map-discovery/mobile/bottom-sheet";
 import { parseStoredSnap, type SheetSnap } from "@/features/map-discovery/lib/sheet";
+import { cn } from "@/lib/utils";
+
 import { FloatingDiscoveryDetail } from "./floating-discovery-detail";
 
 const desktopQuery = "(min-width: 1024px)";
@@ -26,12 +28,19 @@ export const discoveryRailClassName = "relative order-first m-2 flex min-h-0 w-[
  */
 export function DiscoveryShell({
   header, results, map, resultsLabel, compactResults = false, detail,
-  detailLabel = "Special details", sheetKey = "discovery", resultsSummary,
+  detailLabel = "Special details", detailPlacement = "floating", sheetKey = "discovery", resultsSummary,
   announcements, progress, rail, sheet, onSearchFocus, detailExpanded, onToggleDetailExpanded, onCloseDetail,
 }: {
   /** Content can differ per surface, such as a compact desktop detail. */
   detail?: ReactNode | ((surface: DiscoverySurface) => ReactNode);
   detailLabel?: string;
+  /**
+   * Where the detail sits: floating over the map on desktop and as a rounded sheet on
+   * phones (default), or, as the swipe feed does, in the results rail in place of the
+   * list on desktop and flush under the app bar on phones. The list stays mounted
+   * underneath, so it comes back where it was.
+   */
+  detailPlacement?: "floating" | "rail";
   header: ReactNode;
   results?: ReactNode;
   map: ReactNode;
@@ -66,6 +75,7 @@ export function DiscoveryShell({
   const snap = sheet?.snap ?? ownSnap;
   const expanded = detailExpanded ?? ownDetailExpanded;
   const detailContent = typeof detail === "function" ? detail(desktop ? "desktop" : "mobile") : detail;
+  const detailInRail = desktop && Boolean(detailContent) && detailPlacement === "rail";
   const hadDetail = useRef(Boolean(detailContent));
 
   useEffect(() => {
@@ -119,14 +129,21 @@ export function DiscoveryShell({
       <div className="contents">{header}</div>
       <div ref={mapPane} className="relative isolate flex min-h-0 flex-1 overflow-hidden [container-type:size] lg:flex-row lg:bg-surface-chrome" data-discovery-map-body>
         {progress}
-        {desktop ? rail ?? defaultRail : null}
+        {desktop ? <div data-slot="discovery-rail-stack" className="relative order-first flex min-h-0 shrink-0">
+          <div inert={detailInRail} aria-hidden={detailInRail || undefined} className={cn("flex min-h-0", detailInRail && "invisible")}>{rail ?? defaultRail}</div>
+          {detailInRail ? <aside aria-label={detailLabel} data-slot="discovery-rail-detail"
+            className={cn(discoveryRailClassName, "absolute inset-y-0 left-0 z-[var(--z-controls)] bg-panel animate-in fade-in duration-200 ease-[var(--ease-out-quart)] motion-reduce:animate-none")}>
+            <div className="h-full min-h-0 w-full">{detailContent}</div>
+          </aside> : null}
+        </div> : null}
         <section aria-label="Discovery map" className="relative h-full min-w-0 flex-1">{map}
-          {desktop && detailContent ? <FloatingDiscoveryDetail label={detailLabel} expanded={expanded} onClose={onCloseDetail} onToggleExpanded={onToggleDetailExpanded ?? (() => setOwnDetailExpanded(value => !value))}>{detailContent}</FloatingDiscoveryDetail> : null}
+          {desktop && detailContent && !detailInRail ? <FloatingDiscoveryDetail label={detailLabel} expanded={expanded} onClose={onCloseDetail} onToggleExpanded={onToggleDetailExpanded ?? (() => setOwnDetailExpanded(value => !value))}>{detailContent}</FloatingDiscoveryDetail> : null}
         </section>
-        {!desktop ? detailContent ? <aside aria-label={detailLabel} data-slot="mobile-detail-sheet"
-          className="absolute inset-x-0 bottom-0 z-[var(--z-detail-mobile)] overflow-hidden rounded-t-2xl bg-panel shadow-[var(--elevation-3)] animate-in fade-in slide-in-from-bottom-12 duration-300 ease-[var(--ease-out-quart)] motion-reduce:animate-none"
-          style={{ top: "max(0.5rem, env(safe-area-inset-top))" }}>
+        {!desktop ? detailContent ? <aside aria-label={detailLabel} data-slot="mobile-detail-sheet" data-flush={detailPlacement === "rail" || undefined}
+          className={cn("absolute inset-x-0 bottom-0 z-[var(--z-detail-mobile)] overflow-hidden bg-panel shadow-[var(--elevation-3)] animate-in fade-in slide-in-from-bottom-12 duration-300 ease-[var(--ease-out-quart)] motion-reduce:animate-none", detailPlacement !== "rail" && "rounded-t-2xl")}
+          style={{ top: detailPlacement === "rail" ? 0 : "max(0.5rem, env(safe-area-inset-top))" }}>
           <div className="h-full min-h-0">{detailContent}</div>
+          {detailPlacement === "rail" ? <DiscoveryFeedPanelHost /> : null}
         </aside> : <MobileBottomSheet contained
           aria-label={snap === "full" ? "Show map" : "Open full listings list"}
           header={<div className="px-5 pb-3"><p className="text-sm font-semibold">{resultsLabel}</p>{resultsSummary}</div>}

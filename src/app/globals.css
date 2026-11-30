@@ -400,6 +400,17 @@ body[data-navigation-focus="true"] {
   body[data-mobile-nav="visible"] { --app-mobile-nav-offset: 0px; }
 }
 
+/* The swipe feed on phones runs edge to edge: no band is kept under the floating
+   dock, so the photo carries on behind it, and the feed lifts its own controls
+   clear of the dock instead. */
+:root { --feed-bottom-inset: 0px; }
+@media (max-width: 1023px) {
+  body[data-feed-immersive="true"][data-mobile-nav="visible"] {
+    --app-mobile-nav-offset: 0px;
+    --feed-bottom-inset: calc(var(--mobile-bottom-nav-h) + var(--mobile-safe-bottom));
+  }
+}
+
 /* An open control panel (such as Filters) takes the mobile sheet's room until it closes. */
 [data-motion-sheet]:has([data-slot="discovery-sheet-panel"]:not(:empty)) [data-sheet-body] {
   display: none;

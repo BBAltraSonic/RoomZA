@@ -32,17 +32,44 @@ Test first for each task: write the failing test, make it pass, refactor.
 
 ## Phase 1c — Retire the old detail view
 
-- [ ] 15. Delete `ListingDetailPanel`, floating detail surfaces and their branches/tests.
+- [ ] 15. Delete `ListingDetailPanel`, floating detail surfaces (including
+      `floating-discovery-detail.tsx` once the Feed lives in the rail, task 27) and their
+      branches/tests.
 - [ ] 16. Update `PRODUCT.md` ("Map is always one tap away") and `DESIGN.md`.
 
 ## Phase 1d — Specials on the Feed
 
 - [ ] 17. Map shopping / places / events detail content onto `FeedCard` sections
-      (reuse `special-detail-content.tsx` data), chips from `section-quick-chips.tsx`.
+      (reuse `special-detail-content.tsx` data), chips from `section-quick-chips.tsx`
+      (the chips row in the Feed is removed by task 24; chips stay on the map and list).
       Behind `SWIPE_FEED_SPECIALS`; guest saves and session passes per the design.
 - [ ] 17a. Preview Specials on production (`SWIPE_FEED_SPECIALS=preview`), then `on`.
 - [ ] 18. Retire the specials detail surface (`SpecialDetailSurface`,
       `discovery-detail-surface.tsx`) once `on` is stable.
+
+## Phase 1e — Full-screen media (homes and Specials)
+
+Decisions settled 30 Nov (Requirements, "full-screen media"). Do before 17a and 14 go `on`.
+
+- [x] 24. Remove the Feed's header row (Map button, chips, counter) from `FeedView` and
+      `SpecialFeedView`; drop the `chips` prop and its call sites in `discovery-page.tsx` and
+      `viewport-discovery-screen.tsx`. Update the tests that look for the header.
+- [x] 25. `feed-overlay-controls.tsx`: back out (Map on phones, List on desktop), position
+      pill, filter pill with Clear; shared by both feeds + render tests (Requirement 1.6, 2.4,
+      2.5).
+- [x] 26. Media_Stage fills the card: `feed-card.tsx` and `special-feed-card.tsx` drop
+      `MEDIA_HEIGHT`; the first CTA row moves onto the overlay and turns sticky once scrolled;
+      contact and share move into the details. Ticks under the safe area (Requirement 4.1,
+      4.2, 5.4).
+- [x] 27. `DiscoveryShell` rail placement on desktop: the Feed replaces the list in the rail,
+      toolbar strip hidden, no `FloatingDiscoveryDetail`, list scroll restored on close (homes
+      and Specials rails) + tests (Requirement 1.5, 1.6).
+- [x] 28. Screenshots and E2E: phone width, desktop 1280 / 1536px, with and without a chip
+      on; reduced motion; size gate.
+
+- [x] 29. Short-video overlay (decisions "later", 30 Nov): categories and Filters on the photo
+      in one row with Map and the position, side rail for ✕ ↶ ♡, action chips, solid top strip
+      while reading, frosted dock with the photo running behind it, Filters over the feed.
 
 ## Phase 2 — Video
 

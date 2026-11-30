@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarDays } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,8 @@ type ListingActionBarProps = {
   onPurchaseStage?: (stage: PurchaseStage) => void;
   /** The swipe feed keeps its chrome minimal and leaves Piko to the dock. */
   askPiko?: boolean;
+  /** Shown between the two actions in one row, as the swipe feed's ✕ ↶ ♡ are. */
+  middle?: ReactNode;
   className?: string;
 };
 
@@ -42,7 +44,7 @@ type ListingActionBarProps = {
  * Two actions only. Contact (secondary) holds every way to reach the lister; the
  * primary moves the renter or buyer forward. Share and Report sit in a menu elsewhere.
  */
-export function ListingActionBar({ listing, authenticated, initialIntent, compact, onPurchaseStage, askPiko = true, className }: ListingActionBarProps) {
+export function ListingActionBar({ listing, authenticated, initialIntent, compact, onPurchaseStage, askPiko = true, middle, className }: ListingActionBarProps) {
   const router = useRouter();
   const isSale = listing.listing_type === "sale";
   const [isMessaging, setIsMessaging] = useState(false);
@@ -114,8 +116,9 @@ export function ListingActionBar({ listing, authenticated, initialIntent, compac
         </div>
       ) : null}
       {askPiko ? <AskPikoButton className="mb-2" /> : null}
-      <div data-slot="listing-detail-actions" role="group" aria-label="Property actions" className="grid grid-cols-2 gap-2">
-        <ContactSheet
+      <div data-slot="listing-detail-actions" role="group" aria-label="Property actions" data-split={middle !== undefined || undefined}
+        className={middle !== undefined ? "flex items-center gap-2 [&>[data-side]]:flex [&>[data-side]]:min-w-0 [&>[data-side]]:flex-1 [&>[data-side]>*]:w-full [&>[data-side]>*]:min-w-0" : "grid grid-cols-2 gap-2"}>
+        <Side split={middle !== undefined}><ContactSheet
           listingId={listing.id}
           title={listing.title}
           kind={isSale ? "sale" : "rent"}
@@ -128,8 +131,9 @@ export function ListingActionBar({ listing, authenticated, initialIntent, compac
           onMessage={handleMessage}
           isMessaging={isMessaging}
           initialOpen={initialIntent === "message"}
-        />
-        {isSale ? (
+        /></Side>
+        {middle}
+        <Side split={middle !== undefined}>{isSale ? (
           <Button
             data-emphasis="primary"
             onClick={handleScheduleViewing}
@@ -149,8 +153,13 @@ export function ListingActionBar({ listing, authenticated, initialIntent, compac
               </Button>
             }
           />
-        )}
+        )}</Side>
       </div>
     </div>
   );
+}
+
+/** In the split row each action takes one equal side, so the middle stays centred. */
+function Side({ split, children }: { split: boolean; children: ReactNode }) {
+  return split ? <div data-side>{children}</div> : <>{children}</>;
 }

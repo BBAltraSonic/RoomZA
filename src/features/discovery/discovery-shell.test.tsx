@@ -126,3 +126,41 @@ it("keeps desktop results and map operable while details float over the map", ()
   expect(document.querySelector('[data-slot="desktop-floating-details"]')).toBeNull();
   expect(screen.getByText("Listing cards")).toBeVisible();
 });
+
+it("puts a rail detail in place of the desktop list and brings the list back where it was", () => {
+  vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query.includes("min-width"), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+  function RailBrowse() {
+    const [open, setOpen] = useState(false);
+    return <DiscoveryShell sheetKey="rail" resultsLabel="Nearby results" detailLabel="Listing feed" detailPlacement={open ? "rail" : "floating"}
+      header={<header>Navigation</header>} map={<button>Map marker</button>}
+      results={<div><button onClick={() => setOpen(true)}>Open feed</button><p>Listing cards</p></div>}
+      detail={open ? <button onClick={() => setOpen(false)}>List</button> : undefined} />;
+  }
+  render(<RailBrowse />);
+  const list = screen.getByRole("complementary", { name: "Nearby results" });
+  fireEvent.click(screen.getByRole("button", { name: "Open feed" }));
+  const feed = screen.getByRole("complementary", { name: "Listing feed" });
+  expect(feed).toHaveAttribute("data-slot", "discovery-rail-detail");
+  expect(feed.closest('[aria-label="Discovery map"]')).toBeNull();
+  expect(document.querySelector('[data-slot="desktop-floating-details"]')).toBeNull();
+  expect(screen.getByRole("button", { name: "Map marker" })).toBeVisible();
+  // The list stays mounted under the feed, out of reach, so it returns as it was.
+  expect(list).toBeInTheDocument();
+  expect(list.parentElement).toHaveAttribute("inert");
+  expect(screen.queryByRole("button", { name: "Open feed" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "List" }));
+  expect(screen.queryByRole("complementary", { name: "Listing feed" })).not.toBeInTheDocument();
+  expect(screen.getByRole("complementary", { name: "Nearby results" })).toBe(list);
+  expect(list.parentElement).not.toHaveAttribute("inert");
+});
+
+it("puts a rail detail flush under the app bar on phones", () => {
+  render(<DiscoveryShell sheetKey="rail-phone" resultsLabel="Nearby results" detailLabel="Listing feed" detailPlacement="rail"
+    header={<header>Navigation</header>} map={<button>Map marker</button>} results={<p>Listing cards</p>} detail={<p>Feed</p>} />);
+  const sheet = screen.getByRole("complementary", { name: "Listing feed" });
+  expect(sheet).toHaveAttribute("data-flush", "true");
+  expect(sheet.style.top).toBe("0px");
+  expect(sheet.className).not.toContain("rounded-t-2xl");
+  // Filters opened from the bar rise over the feed, since the sheet they normally open in is away.
+  expect(sheet.querySelector('[data-slot="discovery-feed-panel"]')).not.toBeNull();
+});

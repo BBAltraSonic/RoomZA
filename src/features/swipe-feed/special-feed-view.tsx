@@ -1,8 +1,8 @@
 "use client";
 
 import { useReducedMotion } from "motion/react";
-import { Map as MapIcon, RotateCcw, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { RotateCcw, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { authPathForRedirect } from "@/lib/redirects";
 import { cn } from "@/lib/utils";
 
 import type { FeedCardHandle } from "./feed-card";
+import type { FeedFilterSummary } from "./feed-filter-label";
+import { FeedOverlayControls } from "./feed-overlay-controls";
 import { createFeedState, feedPosition, feedReducer, upcomingIds } from "./feed-queue";
 import { addGuestSpecialSave, mergeGuestSpecialSaves, readGuestSpecialSaves, removeGuestSpecialSave, useGuestSpecialSaveKeys } from "./guest-special-saves";
 import { readSessionPasses, SPECIAL_SESSION_PASSES_KEY, writeSessionPasses } from "./session-passes";
@@ -28,7 +30,8 @@ export type SpecialFeedViewProps = {
   /** The special the URL names: a card, pin or shared link. */
   openId?: string | null;
   surface: "desktop" | "mobile";
-  chips?: ReactNode;
+  /** The quick filters that are on, shown as one pill over the photo. */
+  filters?: FeedFilterSummary;
   resultsLoading?: boolean;
   onCursorChange: (id: string | null) => void;
   onClose: () => void;
@@ -41,7 +44,7 @@ export type SpecialFeedViewProps = {
  * ♡ saves, both move on, and scrolling up shows the details (phase 1d).
  */
 export function SpecialFeedView({
-  items, serverNow, noun, openId, surface, chips, resultsLoading, onCursorChange, onClose, onOpenOnMap, onClearFilters,
+  items, serverNow, noun, openId, surface, filters, resultsLoading, onCursorChange, onClose, onOpenOnMap, onClearFilters,
 }: SpecialFeedViewProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const byId = useMemo(() => new Map(items.map((item) => [specialFeedId(item), item])), [items]);
@@ -109,9 +112,16 @@ export function SpecialFeedView({
   }, [itemFor, saves, state.history]);
 
   const cardRef = useRef<FeedCardHandle>(null);
-  useFeedKeys({ cardRef, undo, onClose, surface });
+  useFeedKeys({ cardRef, undo, onClose });
 
   const position = feedPosition(state);
+  // A new card starts at the top, so the top row goes back to its soft shade.
+  const [topSolid, setTopSolid] = useState(false);
+  const [shadeCursor, setShadeCursor] = useState(cursor);
+  if (shadeCursor !== cursor) {
+    setShadeCursor(cursor);
+    setTopSolid(false);
+  }
   const current = cursor ? itemFor(cursor) : undefined;
   const cards = cursor ? [...next.slice(0, 1).reverse(), cursor].flatMap((id) => {
     const item = itemFor(id);
@@ -120,19 +130,10 @@ export function SpecialFeedView({
 
   return (
     <section aria-label={`${noun.plural} feed`} data-slot="swipe-feed" className="relative flex h-full min-h-0 flex-col bg-surface-results text-ink">
-      <header className={cn("flex shrink-0 items-center gap-2 px-3 py-2", surface === "desktop" && "pr-28")}>
-        <Button variant="outline" className="min-h-11 shrink-0 rounded-full" onClick={onClose} aria-keyshortcuts="m">
-          <MapIcon className="size-4" aria-hidden="true" />
-          Map
-        </Button>
-        <div className="min-w-0 flex-1 overflow-x-auto scrollbar-hide">{chips}</div>
-        {position.total > 0 && cursor ? (
-          <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">{position.index} / {position.total}</span>
-        ) : null}
-      </header>
+      <FeedOverlayControls solid={topSolid} surface={surface} position={cards.length > 0 ? position : undefined} filters={filters} onClose={onClose} />
 
       {openedGone ? (
-        <div role="status" className="mx-3 mb-2 flex shrink-0 items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink">
+        <div role="status" className={cn("absolute inset-x-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink shadow-[var(--elevation-2)]", surface === "mobile" ? "top-32" : "top-20")}>
           <p className="min-w-0 flex-1"><span className="font-semibold">That {noun.singular} is no longer available.</span> Here are other {noun.plural} in this area.</p>
           <Button variant="ghost" className="size-11 shrink-0 p-0" aria-label="Dismiss" onClick={() => setOpenedGone(false)}>
             <X className="size-4" aria-hidden="true" />
@@ -140,7 +141,12 @@ export function SpecialFeedView({
         </div>
       ) : null}
 
-      <div className="relative min-h-0 flex-1 overflow-hidden">
+      <div className="relative min-h-0 flex-1 overflow-hidden"
+        // Scroll does not bubble; catching it here tells the top row when the card is in its details.
+        onScrollCapture={(event) => {
+          const next = event.target instanceof HTMLElement && event.target.dataset.slot === "feed-card" && event.target.scrollTop > 4;
+          if (next !== topSolid) setTopSolid(next);
+        }}>
         {cards.length > 0 ? (
           cards.map(({ id, item }) => (
             <SpecialFeedCard
@@ -161,7 +167,7 @@ export function SpecialFeedView({
         ) : resultsLoading && order.length === 0 ? (
           <div role="status" aria-label={`Loading ${noun.plural}`} className="absolute inset-3 animate-pulse rounded-2xl bg-muted motion-reduce:animate-none" />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-6 text-center", surface === "mobile" ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-32" : "pt-20")}>
             <h2 className="text-lg font-semibold text-ink">{order.length === 0 ? `No ${noun.plural} match here` : `You've seen every ${noun.singular} here`}</h2>
             <p className="max-w-[32ch] text-sm text-muted-foreground">Move the map to a new area or loosen your filters to see more.</p>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
@@ -172,7 +178,7 @@ export function SpecialFeedView({
                 </Button>
               ) : null}
               {onClearFilters ? <Button variant="outline" className="min-h-11" onClick={onClearFilters}>Clear filters</Button> : null}
-              <Button className="min-h-11" onClick={onClose}>Back to map</Button>
+              <Button className="min-h-11" onClick={onClose}>{surface === "desktop" ? "Back to list" : "Back to map"}</Button>
             </div>
           </div>
         )}

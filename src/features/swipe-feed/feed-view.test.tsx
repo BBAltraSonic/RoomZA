@@ -155,11 +155,88 @@ describe("FeedView", () => {
     await waitFor(() => expect(currentCard()).toHaveAccessibleName("Garden cottage"));
   });
 
-  it("should_go_back_to_the_map_from_the_header_and_the_m_key", () => {
+  it("should_go_back_to_the_map_from_the_photo_and_with_m_or_escape", () => {
     const { onClose } = renderFeed();
     fireEvent.click(screen.getByRole("button", { name: "Map" }));
     fireEvent.keyDown(window, { key: "m" });
-    expect(onClose).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it("should_fill_the_card_with_the_photo_and_keep_no_header_row", () => {
+    renderFeed();
+    const feed = screen.getByRole("region", { name: "Listing feed" });
+    expect(feed.querySelector("header")).toBeNull();
+    const stage = within(currentCard()).getByText("Garden cottage").closest<HTMLElement>('[data-slot="feed-media-stage"]')!;
+    expect(stage.style.height).toBe("100%");
+    // The controls sit over the photo, not in a row above it.
+    expect(document.querySelector('[data-slot="feed-overlay-controls"]')).toContainElement(screen.getByRole("button", { name: "Map" }));
+    expect(document.querySelector('[data-slot="feed-action-dock"]')).toHaveAttribute("data-on-photo", "true");
+  });
+
+  it("should_run_edge_to_edge_on_phones_while_open", () => {
+    renderFeed();
+    // The page lets the photo run under the dock and floats the categories on it (globals.css).
+    expect(document.body.dataset.feedImmersive).toBe("true");
+    cleanup();
+    expect(document.body.dataset.feedImmersive).toBeUndefined();
+  });
+
+  it("should_leave_the_desktop_page_as_it_is", () => {
+    renderFeed({ surface: "desktop" });
+    expect(document.body.dataset.feedImmersive).toBeUndefined();
+  });
+
+  it("should_say_list_on_desktop_where_the_list_comes_back", () => {
+    renderFeed({ surface: "desktop" });
+    expect(screen.getByRole("button", { name: "List" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Map" })).not.toBeInTheDocument();
+  });
+
+  it("should_name_the_filters_that_are_on_and_clear_them_on_desktop", () => {
+    const onClear = vi.fn();
+    renderFeed({ surface: "desktop", filters: { label: "Furnished", onClear } });
+    expect(screen.getByRole("group", { name: "Filters on" })).toHaveTextContent("Furnished");
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters: Furnished" }));
+    expect(onClear).toHaveBeenCalledOnce();
+  });
+
+  it("should_leave_the_filter_count_to_the_filters_button_on_phones", () => {
+    // The top row is full on a phone: Map, the categories, Filters (with its count) and the position.
+    renderFeed({ filters: { label: "Furnished", onClear: vi.fn() } });
+    expect(screen.queryByRole("group", { name: "Filters on" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Map" })).toHaveTextContent("");
+  });
+
+  it("should_keep_pass_undo_and_save_on_the_side_rail_then_in_the_bar_once_scrolled", () => {
+    renderFeed();
+    const card = currentCard();
+    const rail = card.querySelector<HTMLElement>('[data-slot="feed-side-rail"]')!;
+    for (const name of ["Pass", "Undo", "Save"]) expect(within(rail).getByRole("button", { name })).toBeInTheDocument();
+    const dock = card.querySelector<HTMLElement>('[data-slot="feed-action-dock"]')!;
+    expect(within(dock).queryByRole("button", { name: "Pass" })).not.toBeInTheDocument();
+    // Reading the details: the rail scrolls away with the photo, so the bar takes ✕ ↶ ♡.
+    card.scrollTop = 200;
+    fireEvent.scroll(card);
+    for (const name of ["Pass", "Undo", "Save"]) expect(within(dock).getByRole("button", { name })).toBeInTheDocument();
+  });
+
+  it("should_give_the_top_row_a_solid_strip_while_reading_the_details", () => {
+    renderFeed();
+    const shade = document.querySelector('[data-slot="feed-top-shade"]')!;
+    expect(shade).not.toHaveAttribute("data-solid");
+    const card = currentCard();
+    card.scrollTop = 200;
+    fireEvent.scroll(card);
+    expect(shade).toHaveAttribute("data-solid", "true");
+    card.scrollTop = 0;
+    fireEvent.scroll(card);
+    expect(shade).not.toHaveAttribute("data-solid");
+  });
+
+  it("should_show_no_filter_pill_when_no_filter_is_on", () => {
+    renderFeed();
+    expect(screen.queryByRole("group", { name: "Filters on" })).not.toBeInTheDocument();
   });
 
   it("should_offer_passed_listings_again_at_the_end", async () => {
@@ -193,7 +270,8 @@ describe("FeedView", () => {
     const { onCursorChange } = renderFeed({ openListingId: "gone" });
 
     expect(await screen.findByText("That listing is no longer available.")).toBeInTheDocument();
-    expect(currentCard()).toHaveAccessibleName("Garden cottage");
+    // The queue moves past the gone listing on the next tick.
+    await waitFor(() => expect(currentCard()).toHaveAccessibleName("Garden cottage"));
     expect(screen.getByText("1 / 3")).toBeInTheDocument();
     expect(onCursorChange).toHaveBeenLastCalledWith("a");
 

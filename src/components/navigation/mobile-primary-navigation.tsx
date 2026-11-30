@@ -33,7 +33,8 @@ const pillDestinations: Destination[] = [
 const hrefFor = (href: string, isAuthenticated: boolean) => isAuthenticated || href === "/" ? href : authPathForRedirect(href);
 
 const elevation = "shadow-[0_8px_24px_oklch(0.2_0.02_265/12%),0_1px_3px_oklch(0.2_0.02_265/8%)]";
-const floatingSurface = cn("pointer-events-auto border border-border/60 bg-panel text-ink", elevation);
+/** Frosted glass: what is behind the dock (the map, a feed photo) shows through, softened. */
+const floatingSurface = cn("pointer-events-auto border border-border/50 bg-panel/70 text-ink backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(1px))]:bg-panel", elevation);
 /** The Create and assistant circles match the pill's height. */
 const circleSize = "size-12 shrink-0";
 const iconButton = "relative flex items-center justify-center rounded-full outline-none transition-[background-color,color,transform,filter] duration-150 touch-manipulation focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transform-none";
