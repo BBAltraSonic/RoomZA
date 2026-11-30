@@ -35,8 +35,9 @@ export function DiscoveryShell({
   detail?: ReactNode | ((surface: DiscoverySurface) => ReactNode);
   detailLabel?: string;
   /**
-   * Where the detail sits on desktop: floating over the map (default), or in the
-   * results rail in place of the list, as the swipe feed does. The list stays mounted
+   * Where the detail sits: floating over the map on desktop and as a rounded sheet on
+   * phones (default), or, as the swipe feed does, in the results rail in place of the
+   * list on desktop and flush under the app bar on phones. The list stays mounted
    * underneath, so it comes back where it was.
    */
   detailPlacement?: "floating" | "rail";
@@ -138,9 +139,9 @@ export function DiscoveryShell({
         <section aria-label="Discovery map" className="relative h-full min-w-0 flex-1">{map}
           {desktop && detailContent && !detailInRail ? <FloatingDiscoveryDetail label={detailLabel} expanded={expanded} onClose={onCloseDetail} onToggleExpanded={onToggleDetailExpanded ?? (() => setOwnDetailExpanded(value => !value))}>{detailContent}</FloatingDiscoveryDetail> : null}
         </section>
-        {!desktop ? detailContent ? <aside aria-label={detailLabel} data-slot="mobile-detail-sheet"
-          className="absolute inset-x-0 bottom-0 z-[var(--z-detail-mobile)] overflow-hidden rounded-t-2xl bg-panel shadow-[var(--elevation-3)] animate-in fade-in slide-in-from-bottom-12 duration-300 ease-[var(--ease-out-quart)] motion-reduce:animate-none"
-          style={{ top: "max(0.5rem, env(safe-area-inset-top))" }}>
+        {!desktop ? detailContent ? <aside aria-label={detailLabel} data-slot="mobile-detail-sheet" data-flush={detailPlacement === "rail" || undefined}
+          className={cn("absolute inset-x-0 bottom-0 z-[var(--z-detail-mobile)] overflow-hidden bg-panel shadow-[var(--elevation-3)] animate-in fade-in slide-in-from-bottom-12 duration-300 ease-[var(--ease-out-quart)] motion-reduce:animate-none", detailPlacement !== "rail" && "rounded-t-2xl")}
+          style={{ top: detailPlacement === "rail" ? 0 : "max(0.5rem, env(safe-area-inset-top))" }}>
           <div className="h-full min-h-0">{detailContent}</div>
         </aside> : <MobileBottomSheet contained
           aria-label={snap === "full" ? "Show map" : "Open full listings list"}

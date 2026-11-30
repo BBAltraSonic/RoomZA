@@ -64,7 +64,7 @@ Decisions settled 30 Nov (Requirements, "full-screen media"). Do before 17a and 
 - [x] 27. `DiscoveryShell` rail placement on desktop: the Feed replaces the list in the rail,
       toolbar strip hidden, no `FloatingDiscoveryDetail`, list scroll restored on close (homes
       and Specials rails) + tests (Requirement 1.5, 1.6).
-- [ ] 28. Screenshots and E2E: phone width, desktop 1280 / 1536px, with and without a chip
+- [x] 28. Screenshots and E2E: phone width, desktop 1280 / 1536px, with and without a chip
       on; reduced motion; size gate.
 
 ## Phase 2 — Video

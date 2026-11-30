@@ -153,3 +153,12 @@ it("puts a rail detail in place of the desktop list and brings the list back whe
   expect(screen.getByRole("complementary", { name: "Nearby results" })).toBe(list);
   expect(list.parentElement).not.toHaveAttribute("inert");
 });
+
+it("puts a rail detail flush under the app bar on phones", () => {
+  render(<DiscoveryShell sheetKey="rail-phone" resultsLabel="Nearby results" detailLabel="Listing feed" detailPlacement="rail"
+    header={<header>Navigation</header>} map={<button>Map marker</button>} results={<p>Listing cards</p>} detail={<p>Feed</p>} />);
+  const sheet = screen.getByRole("complementary", { name: "Listing feed" });
+  expect(sheet).toHaveAttribute("data-flush", "true");
+  expect(sheet.style.top).toBe("0px");
+  expect(sheet.className).not.toContain("rounded-t-2xl");
+});

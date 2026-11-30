@@ -26,7 +26,8 @@ export function FeedOverlayControls({ surface, position, filters, onClose, class
   // Move focus into the feed when it opens, and hand it back to the opener when it closes.
   useLayoutEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    back.current?.focus({ preventScroll: true });
+    // No focus ring unless the visitor is using a keyboard; focus still moves for assistive tech.
+    back.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
     return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
   }, []);
 
