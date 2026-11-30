@@ -1,11 +1,16 @@
 import { Search } from "lucide-react";
 
 import { BrandLogo } from "@/components/brand-logo";
+import { FeedCardSkeleton } from "@/features/swipe-feed/feed-card-skeleton";
 
 import { ListingCarouselSkeleton, MapLoadingSkeleton } from "./discovery-loading";
 
-/** Mirrors the discovery workspace: one dark bar, a results card and the map stage. */
-export function DiscoveryPageFallback() {
+/**
+ * Mirrors the discovery workspace: one dark bar, a results card and the map stage.
+ * With the swipe feed on (`feed`), the feed is the page: a feed card takes the results
+ * card's place on desktop and fills the screen on phones, so nothing hints at a list.
+ */
+export function DiscoveryPageFallback({ feed = false }: { feed?: boolean }) {
   return (
     <main className="relative flex h-dvh flex-col overflow-hidden bg-surface-chrome text-ink">
       <h1 className="sr-only" tabIndex={-1}>Homes in view</h1>
@@ -21,7 +26,17 @@ export function DiscoveryPageFallback() {
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1 lg:flex">
+      {feed ? (
+        <div className="relative min-h-0 flex-1 lg:flex">
+          {/* On phones the bottom nav floats over the card, so its actions sit just above it, as the feed's do. */}
+          <aside className="relative flex h-full min-h-0 flex-col overflow-hidden max-lg:[--feed-bottom-inset:calc(var(--mobile-bottom-nav-h)+var(--mobile-safe-bottom))] lg:m-2 lg:h-auto lg:w-[380px] lg:shrink-0 lg:rounded-[var(--radius-panel)] lg:border lg:border-border/70 xl:w-[420px] 2xl:w-[460px]">
+            <FeedCardSkeleton label="Loading listings" />
+          </aside>
+          <section className="relative hidden min-h-0 flex-1 bg-muted lg:block">
+            <MapLoadingSkeleton />
+          </section>
+        </div>
+      ) : <div className="relative min-h-0 flex-1 lg:flex">
         <aside className="m-2 hidden w-[380px] shrink-0 flex-col gap-3 overflow-hidden rounded-[var(--radius-panel)] border border-border/70 bg-surface-results pt-4 lg:flex xl:w-[420px] 2xl:w-[460px]">
           <div className="px-4">
             <div className="h-6 w-48 animate-pulse rounded bg-muted" />
@@ -37,7 +52,7 @@ export function DiscoveryPageFallback() {
         <section className="relative min-h-0 flex-1 bg-muted">
           <MapLoadingSkeleton />
         </section>
-      </div>
+      </div>}
     </main>
   );
 }

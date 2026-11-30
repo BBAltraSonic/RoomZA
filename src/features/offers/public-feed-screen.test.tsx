@@ -26,7 +26,7 @@ describe("selected-place offer map", () => {
       offer("dddddddd-dddd-4ddd-8ddd-dddddddddddd", "Ends first", "2026-10-02T12:00:00Z", "2026-10-01T11:00:00Z", -34.1),
     ];
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...empty, totalCount: 3, items }))));
-    render(<PublicOfferFeedScreen areaId={id} place={place} initial={null} cursor={null} view="feed" />);
+    render(<PublicOfferFeedScreen areaId={id} place={place} initial={null} cursor={null} />);
     await screen.findByRole("heading", { name: "Ends first" });
     expect(screen.getByRole("region", { name: "Discovery map" })).toBeInTheDocument();
     const titles = () => screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
@@ -56,7 +56,7 @@ describe("selected-place offer map", () => {
     fireEvent.click(screen.getByRole("button", { name: "Select fixture place" }));
     const url = new URL(push.mock.calls[0]![0], "https://example.test");
     expect(url.searchParams.get("areaId")).toBe(id);
-    expect(url.searchParams.get("view")).toBe("map");
+    expect(url.searchParams.has("view")).toBe(false);
     expect(url.searchParams.get("q")).toBe("coffee");
     expect(url.searchParams.get("sort")).toBe("Latest");
   });
@@ -67,7 +67,7 @@ describe("selected-place offer map", () => {
     expect(screen.getByText(/^0 offers ·/)).toBeVisible();
     const url = new URL(screen.getByRole("link", { name: "Browse Property in this area" }).getAttribute("href")!, "https://pinpoint.example");
     expect(url.searchParams.get("areaId")).toBe(id);
-    expect(url.searchParams.get("view")).toBe("map");
+    expect(url.searchParams.has("view")).toBe(false);
   });
   it("rejects a response for the wrong area and offers recovery without calling it empty", async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ...empty, areaId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }))).mockResolvedValueOnce(new Response(JSON.stringify(empty)));

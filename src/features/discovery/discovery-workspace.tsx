@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 import { DiscoveryPageFallback } from "@/features/map-discovery/discovery-page-fallback";
-import type { SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
+import { isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
 import { PropertyDiscovery } from "@/features/map-discovery/property-discovery";
 import { DiscoveryStage } from "./discovery-stage";
 import { useBrowserPathname, useDiscoverySearchParams } from "./use-discovery-search-params";
@@ -75,7 +75,7 @@ export function DiscoveryWorkspace({ mapApiKey, swipeFeedMode, specialsFeedMode,
           <Activity key={vertical} mode={vertical === active ? "visible" : "hidden"}>
             {vertical === "property"
               ? <PropertyDiscovery mapApiKey={mapApiKey} swipeFeedMode={swipeFeedMode} />
-              : ViewportScreen ? <ViewportScreen category={vertical} mapApiKey={mapApiKey} specialsFeedMode={specialsFeedMode} /> : <DiscoveryPageFallback />}
+              : ViewportScreen ? <ViewportScreen category={vertical} mapApiKey={mapApiKey} specialsFeedMode={specialsFeedMode} /> : <DiscoveryPageFallback feed={isSwipeFeedEnabled(specialsFeedMode ?? "off", params)} />}
           </Activity>
         ))}
         {children}
