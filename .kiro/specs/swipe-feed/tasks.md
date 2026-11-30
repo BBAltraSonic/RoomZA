@@ -28,7 +28,7 @@ Test first for each task: write the failing test, make it pass, refactor.
 - [x] 13. Playwright flows (phone + desktop) and size gate with flag on.
       `e2e/swipe-feed.spec.ts` runs when the server has `SWIPE_FEED=on` or `preview`; the build
       needs `NEXT_PUBLIC_MAPTILER_API_KEY` set (any value, the spec stubs the style) or no results load.
-- [ ] 14. Staging with `preview`, then `on`.
+- [x] 14. Staging with `preview`, then `on` (30 Nov).
 
 ## Phase 1c — Retire the old detail view
 
@@ -43,9 +43,9 @@ Test first for each task: write the failing test, make it pass, refactor.
       (reuse `special-detail-content.tsx` data), chips from `section-quick-chips.tsx`
       (the chips row in the Feed is removed by task 24; chips stay on the map and list).
       Behind `SWIPE_FEED_SPECIALS`; guest saves and session passes per the design.
-- [ ] 17a. Preview Specials on production (`SWIPE_FEED_SPECIALS=preview`), then `on`.
-      `preview` is set in `.env.production` and `wrangler.jsonc` (PR #56); `on` waits for a
-      check of the preview on production (`?feed=1`).
+- [x] 17a. Preview Specials on production (`SWIPE_FEED_SPECIALS=preview`), then `on`.
+      `preview` shipped in PR #56; both flags are `on` in `.env.production` and
+      `wrangler.jsonc` since 30 Nov.
 - [ ] 18. Retire the specials detail surface (`SpecialDetailSurface`,
       `discovery-detail-surface.tsx`) once `on` is stable.
 
