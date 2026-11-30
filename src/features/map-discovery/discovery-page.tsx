@@ -1,6 +1,6 @@
 "use client";
 import { DiscoveryShell, discoveryRailClassName } from "@/features/discovery/discovery-shell";
-import { DiscoverySheetPanel, DiscoveryToolbarDock } from "@/components/navigation/discovery-search-dock";
+import { DiscoverySheetOnly, DiscoverySheetPanel, DiscoveryToolbarDock } from "@/components/navigation/discovery-search-dock";
 import { focusDockAssistant, useRegisterDockAssistant } from "@/features/piko/dock-assistant";
 import { countNewSince } from "@/features/assistant/welcome-back";
 import { pikoTip } from "@/features/piko/tips";
@@ -854,6 +854,12 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     }
   }, [setSelectedListingId, setPreviewedListingId, setClusterPreview]);
 
+  // While the feed is the view, a pin opens its listing in the feed; there is no map card to show.
+  const handleFeedPinSelect = useCallback((listingId: string) => {
+    if (listingId) handleViewDetail(listingId);
+    else handleSelectListing(listingId);
+  }, [handleSelectListing, handleViewDetail]);
+
   useEffect(() => {
     const listingIdParam = searchParams.get("listingId");
     detailLinkKeyRef.current = listingIdParam ? `${listingMode}:${listingIdParam}` : null;
@@ -1694,7 +1700,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     listings: markerListings,
     selectedListingId,
     previewedListingId,
-    onSelectListing: handleSelectListing,
+    onSelectListing: feedOpen ? handleFeedPinSelect : handleSelectListing,
     onPreviewListingChange: setPreviewedListingId,
     onViewListing: handleViewDetail,
     onBoundsChange: handleMapBoundsChange,
@@ -1713,7 +1719,8 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     passedListingIds: feedEnabled ? feedPassedIds : undefined,
   };
 
-  // Rent/Buy and Sort. They dock in the results panel or sheet, and sit on the feed's top row while it is open.
+  // Rent/Buy and Sort. They dock in the results panel or sheet. While the feed is open they sit on its
+  // top row on desktop and in the Filters panel on phones.
   const browseControls = (
     <>
       <div role="group" aria-label="Listing market" className="inline-flex shrink-0 items-center rounded-full border border-border bg-panel">
@@ -1870,6 +1877,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
               </button>
             </div>
           </div>
+          {feedOpen ? <DiscoverySheetOnly><div data-slot="filters-browse-controls" className="mb-4 flex flex-wrap items-center gap-2">{browseControls}</div></DiscoverySheetOnly> : null}
           <div className="mb-4"><PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} /></div>
           <FilterBar
             filters={filters}
@@ -1919,7 +1927,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
               label: activeFilterCount === 0 ? propertyQuickFilterLabel(activeQuickFilter) : filterBadgeCount === 1 ? "1 filter" : `${filterBadgeCount} filters`,
               onClear: () => { handleFilterChange({}); handleQuickFilterChange("all"); },
             } : undefined}
-            toolbar={browseControls}
+            toolbar={surface === "desktop" ? browseControls : undefined}
             onCursorChange={handleFeedCursorChange}
             onClearFilters={activeQuickFilter !== "all" || activeFilterCount > 0 ? () => { handleFilterChange({}); handleQuickFilterChange("all"); } : undefined}
           />

@@ -94,8 +94,8 @@
 /* While the swipe feed is open on a phone, the categories and Filters leave the bar and
    sit on the photo in one row with the feed's own controls, drawn the way short-video apps
    draw theirs: plain text tabs with a short underline under the current one, plain icons,
-   a soft shadow and no pills. Filters and the feed's position (48px) are on the right; the
-   browse controls take the line under the row (feed-overlay-controls.tsx). The photo starts right under the brand row. */
+   a soft shadow and no pills. Filters and the feed's position (48px) are on the right
+   (feed-overlay-controls.tsx); the browse controls (Rent/Buy, Sort) live in the Filters panel. The photo starts right under the brand row. */
 @media (max-width: 1023px) {
   :global(body[data-feed-immersive="true"]) .header { padding-bottom: 10px; }
   :global(body[data-feed-immersive="true"]) .categories,

@@ -1,5 +1,6 @@
 "use client";
 import { SpecialDetailsProvider, SpecialDetailSurface, useSpecialDetails } from "@/features/discovery/special-details";
+import { DiscoverySheetOnly } from "@/components/navigation/discovery-search-dock";
 import { DiscoveryClock } from "./discovery-clock";
 import { SavedSpecialsProvider } from "./saved-specials-client";
 import { formatDealPrice } from "./deal-format";
@@ -215,14 +216,16 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     });
   }, [allFeedItems, bounds, category, controls.query, controls.sort, feedServerNow]);
   const openFromAssistant = (id: string) => { if (window.matchMedia?.("(max-width: 1023px)").matches) setAssistantOpen(false); details?.open(id); };
+  const sortControls = <DiscoverySortPills options={specialSorts} value={controls.sort} onChange={controls.setSort} />;
   // The Filters panel opens in the results. While the feed covers them it drops under the header on
   // desktop (as Property's "More filters" does) and rises over the feed on a phone.
   const filtersPanel = filtersOpen ? <SectionFiltersPanel onClose={() => setFiltersOpen(false)} className={feedOpen ? sectionFiltersDropdownClassName : undefined}>
         <nav aria-label="Special type" className="flex flex-wrap gap-2">{(["shopping", "tourism", "event"] as const).map(kind => <Link key={kind} prefetch={false} aria-current={kind === category ? "page" : undefined} href={categoryHref(kind)} onNavigate={navigation ? event => { event.preventDefault(); navigation.go(categoryHref(kind), kind); } : undefined} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold aria-[current=page]:bg-selection aria-[current=page]:text-selection-foreground">{kind === "shopping" ? "Shopping" : kind === "tourism" ? "Places" : "Events"}</Link>)}</nav>
         <SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />
+        {/* On phones the feed's top row has no room for the sort, so it lives here. */}
+        {feedOpen ? <DiscoverySheetOnly><div data-slot="filters-browse-controls" className="space-y-2"><p className="text-xs font-semibold text-muted-foreground">Sort</p>{sortControls}</div></DiscoverySheetOnly> : null}
       </SectionFiltersPanel> : null;
   const toggleFilters = () => setFiltersOpen(open => !open);
-  const sortControls = <DiscoverySortPills options={specialSorts} value={controls.sort} onChange={controls.setSort} />;
   return <PikoTipProvider tip={openTip}><DiscoveryClock serverNow={activeFeed?.serverNow ?? initialClock}><SavedSpecialsProvider>{assistantOpen ? <SectionAssistantPanel category={category} onClose={() => { setAssistantOpen(false); focusDockAssistant(); }} resultCount={!loading && !error && feedItems ? feedItems.length : undefined} openItem={openFeedItem ? pikoItemFromFeed(openFeedItem) : null} topPicks={assistantPicks} onOpenItem={openFromAssistant} countMatches={countAssistantMatches} openItemTip={openTip} /> : null}<DiscoveryShell
     sheetKey={category}
     resultsSummary={<DiscoveryResultsSummary label="Specials" count={activeFeed?.items.length} totalCount={activeFeed?.totalCount}
@@ -230,7 +233,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       message={invalid ? "This map link is invalid. Choose a location above." : placeError && !urlBounds ? "The linked location could not be loaded." : undefined}
       onRetry={() => { refresh(); setPlaceRetry(value => value + 1); }} />}
     detail={feedOpen ? (surface: "desktop" | "mobile") => <SpecialFeedView items={feedItems ?? []} serverNow={activeFeed?.serverNow ?? initialClock} noun={{ singular, plural }}
-      openId={details?.id} surface={surface} resultsLoading={loading || !bounds} toolbar={sortControls} onCursorChange={followFeed}
+      openId={details?.id} surface={surface} resultsLoading={loading || !bounds} toolbar={surface === "desktop" ? sortControls : undefined} onCursorChange={followFeed}
       filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
       onClearFilters={quick.active.length ? clearQuick : undefined} />
       : details?.id ? <SpecialDetailSurface /> : undefined}

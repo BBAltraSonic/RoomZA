@@ -96,6 +96,12 @@ export function DiscoveryFeedPanelHost() {
     style={{ paddingBottom: "calc(0.75rem + var(--feed-bottom-inset, 0px))" }} />;
 }
 
+/** Renders only where the controls live in a sheet or over the feed (phones), never beside a results panel. */
+export function DiscoverySheetOnly({ children }: { children: ReactNode }) {
+  const dock = useContext(DockContext);
+  return dock && !dock.panel ? children : null;
+}
+
 /**
  * Renders a panel opened by the browse controls inside the mobile sheet. While
  * the sheet is away (a detail is open) it waits rather than expand the header.

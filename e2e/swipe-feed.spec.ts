@@ -107,11 +107,16 @@ test("phone: the feed is the page; pass, undo, save as a guest and read details"
   await currentCard(page).getByRole("button", { name: "Details" }).click();
   await expect(currentCard(page).getByRole("group", { name: "Property actions" })).toBeVisible();
 
-  // No way back to the old map and list; Rent/Buy and Sort ride on the feed's top row.
+  // No way back to the old map and list. On a phone Rent/Buy and Sort live in the Filters panel, which rises over the feed.
   await expect(feed(page).getByRole("button", { name: "Map", exact: true })).toHaveCount(0);
-  const toolbar = feed(page).locator('[data-slot="feed-toolbar"]');
-  await expect(toolbar.getByRole("group", { name: "Listing market" })).toBeVisible();
-  await expect(toolbar.getByRole("combobox", { name: "Sort listings" })).toBeVisible();
+  await expect(feed(page).locator('[data-slot="feed-toolbar"]')).toHaveCount(0);
+  await page.getByRole("button", { name: /Filters/ }).click();
+  const panel = page.locator('[data-slot="discovery-feed-panel"]');
+  await expect(panel.getByRole("group", { name: "Listing market" })).toBeVisible();
+  await expect(panel.getByRole("combobox", { name: "Sort listings" })).toBeVisible();
+  await panel.getByRole("button", { name: "Buy", exact: true }).click();
+  await expect(page).toHaveURL(/mode=buy/);
+  await expect(feed(page)).toBeVisible();
 });
 
 test("desktop: the feed opens in the left panel beside the map, a pin opens its listing, keys decide, and the passed pin dims", async ({ page }, testInfo) => {
