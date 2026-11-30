@@ -54,9 +54,14 @@ export function SpecialDetailSections({ item, label = specialLabel(item.category
 }
 
 type SaveControl = { saved: boolean; pending: boolean; toggle: () => unknown };
-/** Book, Visit and Directions, then contact, save and share. The swipe feed leaves out save: its ♡ is in the decision bar. */
-export function SpecialActions({ item, disabled, acting, contained, onDirections, save }: {
+/**
+ * Book, Visit and Directions, then contact, save and share. The swipe feed pins only the
+ * first row ("primary") under the photo and shows the rest in its details ("secondary"),
+ * and leaves out save: its ♡ is in the decision bar.
+ */
+export function SpecialActions({ item, disabled, acting, contained, onDirections, save, part = "all" }: {
   item: SpecialDetailData; disabled: boolean; acting: boolean; contained?: boolean; onDirections: () => void; save?: SaveControl;
+  part?: "all" | "primary" | "secondary";
 }) {
   const [shareMessage, setShareMessage] = useState("");
   async function share() {
@@ -66,13 +71,18 @@ export function SpecialActions({ item, disabled, acting, contained, onDirections
   }
   const external = (name: string, url: string, primary: boolean) => disabled ? <span aria-disabled="true" className="flex min-h-11 flex-1 items-center justify-center rounded-full border border-border px-3 text-sm text-muted-foreground">{name}</span>
     : <a href={url} target="_blank" rel="noopener noreferrer" title={name + " (opens in a new tab)"} className={cn("flex min-h-11 flex-1 items-center justify-center rounded-full border border-border px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring", primary ? "bg-forest text-primary-foreground" : "text-forest")}>{name}</a>;
-  return <footer className="shrink-0 space-y-2 border-t border-border bg-panel px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <div role="group" aria-label="Special actions" className="flex items-center gap-2">
+  const primary = <div role="group" aria-label="Special actions" className="flex items-center gap-2">
         {item.bookingUrl ? external("Book", item.bookingUrl, true) : null}
         {item.visitUrl ? external("Visit", item.visitUrl, !item.bookingUrl) : null}
         <Button disabled={disabled} variant={item.bookingUrl || item.visitUrl ? "outline" : "default"} onClick={onDirections} className="min-h-11 min-w-0 flex-1 rounded-full px-3">{acting ? "Checking…" : contained ? "Directions" : item.category === "shopping" ? "Get directions" : "Get venue directions"}</Button>
-      </div>
+      </div>;
+  const secondary = <>
       <div className="flex items-center justify-between gap-2"><DirectContactSheet contact={item.contact} title={item.title} name={item.identity} disabled={disabled} className="w-auto flex-1 justify-start rounded-full px-4" /><div className="flex shrink-0 gap-1">{save ? <Button variant="ghost" className="min-h-11 min-w-11" aria-label={save.saved ? "Remove Special from saved" : "Save Special"} aria-pressed={save.saved} disabled={disabled || save.pending} onClick={() => void save.toggle()}><Heart size={18} className={save.saved ? "fill-current" : ""} aria-hidden="true" /></Button> : null}<Button variant="ghost" className="min-h-11 min-w-11" aria-label="Share Special" disabled={disabled} onClick={() => void share()}><Share2 size={18} aria-hidden="true" /></Button></div></div>
       {shareMessage ? <p aria-live="polite" className="text-xs">{shareMessage}</p> : null}
+    </>;
+  if (part === "secondary") return <div className="space-y-2">{secondary}</div>;
+  return <footer className="shrink-0 space-y-2 border-t border-border bg-panel px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {primary}
+      {part === "all" ? secondary : null}
     </footer>;
 }

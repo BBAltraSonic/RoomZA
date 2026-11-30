@@ -17,11 +17,8 @@ import { PhotoStage } from "./photo-stage";
 import type { SwipeDecision } from "./swipe-physics";
 import { useSwipeGesture } from "./use-swipe-gesture";
 
-/**
- * Leaves room under the photo for the pinned actions. A special's footer has two rows
- * (Book / Visit / Directions, then contact and share), so it needs more than a home's.
- */
-const MEDIA_HEIGHT = "calc(100% - 8.25rem - env(safe-area-inset-bottom, 0px))";
+/** Leaves room under the photo for the pinned action row, as on a home's card. */
+const MEDIA_HEIGHT = "calc(100% - 4.75rem - env(safe-area-inset-bottom, 0px))";
 
 type SpecialFeedCardProps = {
   target: SpecialDetailTarget;
@@ -143,6 +140,7 @@ export function SpecialFeedCard({
           {checking ? "Checking current availability…" : error ? "Availability could not be checked." : upcoming ? "Upcoming" : "Available now"}
         </p>
         <SpecialDetailSections item={shown} />
+        <SpecialActions item={shown} disabled={checking || acting || !item} acting={acting} contained onDirections={() => void directions()} part="secondary" />
         {error ? (
           <div className="rounded-xl border border-status-warning-border bg-status-warning-surface p-4 text-sm text-status-warning-text">
             <p role="alert">{error}</p>
@@ -156,7 +154,7 @@ export function SpecialFeedCard({
       </div>
 
       <div className="sticky bottom-0 z-20">
-        <SpecialActions item={shown} disabled={checking || acting || !item} acting={acting} contained onDirections={() => void directions()} />
+        <SpecialActions item={shown} disabled={checking || acting || !item} acting={acting} contained onDirections={() => void directions()} part="primary" />
       </div>
     </article>
   );
