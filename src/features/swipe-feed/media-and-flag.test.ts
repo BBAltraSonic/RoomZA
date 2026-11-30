@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { isSwipeFeedEnabled, parseSwipeFeedMode } from "./feature-flag";
-import { readSwipeFeedMode } from "./feature-flag.server";
+import { readSpecialsFeedMode, readSwipeFeedMode } from "./feature-flag.server";
 import { mediaKind } from "./media-kind";
 
 describe("mediaKind", () => {
@@ -51,5 +51,12 @@ describe("readSwipeFeedMode", () => {
   it("should_read_the_server_environment", () => {
     expect(readSwipeFeedMode({ SWIPE_FEED: "preview" })).toBe("preview");
     expect(readSwipeFeedMode({})).toBe("off");
+  });
+});
+
+describe("readSpecialsFeedMode", () => {
+  it("should_read_its_own_variable_so_specials_preview_separately", () => {
+    expect(readSpecialsFeedMode({ SWIPE_FEED_SPECIALS: "preview", SWIPE_FEED: "on" })).toBe("preview");
+    expect(readSpecialsFeedMode({ SWIPE_FEED: "on" })).toBe("off");
   });
 });

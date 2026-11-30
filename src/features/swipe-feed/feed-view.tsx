@@ -23,6 +23,7 @@ import { addGuestSave, mergeGuestSaves, readGuestSaves, removeGuestSave } from "
 import { FEED_IMAGE_SIZES } from "./photo-stage";
 import { readSessionPasses, writeSessionPasses } from "./session-passes";
 import type { SwipeDecision } from "./swipe-physics";
+import { useFeedKeys } from "./use-feed-keys";
 import { useListingDetails } from "./use-listing-details";
 
 export type FeedViewProps = {
@@ -131,20 +132,7 @@ export function FeedView({
   }, [saves, state.history]);
 
   const cardRef = useRef<FeedCardHandle>(null);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
-      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
-      if (event.key === "ArrowLeft") cardRef.current?.decide("pass");
-      else if (event.key === "ArrowRight") cardRef.current?.decide("save");
-      else if (event.key === "z" || event.key === "Z") undo();
-      else if (event.key === "m" || event.key === "M" || (event.key === "Escape" && surface === "mobile")) onClose();
-      else return;
-      event.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, surface, undo]);
+  useFeedKeys({ cardRef, undo, onClose, surface });
 
   const position = feedPosition(state);
   const current = cursor ? summaryFor(cursor) : null;
@@ -231,11 +219,6 @@ function FeedEnd({ empty, hasPassed, onRestorePassed, onClearFilters, onClose }:
       </div>
     </div>
   );
-}
-
-function isTyping(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
 /**

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import { localStore, sessionStore, subscribeToKey } from "./browser-storage";
 import { GUEST_SAVES_KEY, readGuestSaves } from "./guest-saves";
-import { readSessionPasses, SESSION_PASSES_KEY } from "./session-passes";
+import { readSessionPasses, SESSION_PASSES_KEY, SPECIAL_SESSION_PASSES_KEY } from "./session-passes";
 
 /**
  * What the feed has marked, for the surfaces around it: the map dims passed
@@ -38,12 +38,18 @@ function idSetStore(key: string, storage: () => Storage | null, read: (storage: 
 }
 
 const passes = idSetStore(SESSION_PASSES_KEY, sessionStore, readSessionPasses);
+const specialPasses = idSetStore(SPECIAL_SESSION_PASSES_KEY, sessionStore, (store) => readSessionPasses(store, SPECIAL_SESSION_PASSES_KEY));
 const guestSaves = idSetStore(GUEST_SAVES_KEY, localStore, (store) => readGuestSaves(store).map((save) => save.id));
 const serverSnapshot = () => NONE;
 
 /** Listings passed with ✕ in this browser session. */
 export function usePassedListingIds(): ReadonlySet<string> {
   return useSyncExternalStore(passes.subscribe, passes.getSnapshot, serverSnapshot);
+}
+
+/** Specials passed with ✕ in this browser session, for dimming their pins. */
+export function usePassedSpecialIds(): ReadonlySet<string> {
+  return useSyncExternalStore(specialPasses.subscribe, specialPasses.getSnapshot, serverSnapshot);
 }
 
 /** Listings a signed-out visitor saved with ♡ on this device. */

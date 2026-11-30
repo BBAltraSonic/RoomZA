@@ -15,7 +15,7 @@ import { WorkspaceNavigationContext } from "./workspace-navigation";
 const environmentOrder: DiscoveryVertical[] = ["property", "shopping", "tourism", "event"];
 const PRELOAD_DELAY_MS = 1200;
 
-type ViewportScreen = ComponentType<{ category: ViewportCategory; mapApiKey?: string }>;
+type ViewportScreen = ComponentType<{ category: ViewportCategory; mapApiKey?: string; specialsFeedMode?: SwipeFeedMode }>;
 
 /**
  * Outside the landing route's initial bundle, but fetched soon after it. Held as
@@ -36,7 +36,7 @@ async function loadViewportScreen() {
  * stay mounted but hidden, so returning to one is instant and keeps its scroll,
  * filters and results.
  */
-export function DiscoveryWorkspace({ mapApiKey, swipeFeedMode, children }: { mapApiKey?: string; swipeFeedMode?: SwipeFeedMode; children?: ReactNode }) {
+export function DiscoveryWorkspace({ mapApiKey, swipeFeedMode, specialsFeedMode, children }: { mapApiKey?: string; swipeFeedMode?: SwipeFeedMode; specialsFeedMode?: SwipeFeedMode; children?: ReactNode }) {
   const routerPath = usePathname();
   const browserPath = useBrowserPathname();
   const params = useDiscoverySearchParams();
@@ -75,7 +75,7 @@ export function DiscoveryWorkspace({ mapApiKey, swipeFeedMode, children }: { map
           <Activity key={vertical} mode={vertical === active ? "visible" : "hidden"}>
             {vertical === "property"
               ? <PropertyDiscovery mapApiKey={mapApiKey} swipeFeedMode={swipeFeedMode} />
-              : ViewportScreen ? <ViewportScreen category={vertical} mapApiKey={mapApiKey} /> : <DiscoveryPageFallback />}
+              : ViewportScreen ? <ViewportScreen category={vertical} mapApiKey={mapApiKey} specialsFeedMode={specialsFeedMode} /> : <DiscoveryPageFallback />}
           </Activity>
         ))}
         {children}
