@@ -25,6 +25,7 @@ vi.mock("@/features/chat/unread-messages", () => ({
 }));
 
 const headerAccountTriggers = () => document.querySelectorAll('[data-placement="header"]');
+const dockSearch = () => document.querySelector<HTMLElement>("[data-mobile-navigation] [data-mobile-search]");
 const dockAssistant = () => document.querySelector<HTMLElement>("[data-mobile-navigation] [data-mobile-assistant]");
 const workspaceHeader = () => document.querySelector<HTMLElement>('[data-slot="workspace-header"]')!;
 
@@ -131,7 +132,9 @@ describe("route ownership and workspace chrome", () => {
       expect(within(workspaceHeader()).getByRole("link", { name: "Notifications" })).toHaveAttribute("href", "/profile/notifications");
       const tabsVisible = !["/applications", "/post/offers", "/post/entries/tourism"].includes(route);
       expect(Boolean(document.querySelector("[data-mobile-navigation]"))).toBe(tabsVisible);
-      expect(Boolean(dockAssistant())).toBe(tabsVisible);
+      expect(Boolean(dockSearch())).toBe(tabsVisible);
+      // The assistant is switched off across the app.
+      expect(dockAssistant()).toBeNull();
       // The profile circle stays in the header on every screen size.
       expect(headerAccountTriggers()[0]?.classList.contains("max-lg:hidden!")).toBe(false);
       expect(document.body).toHaveAttribute("data-mobile-nav", tabsVisible ? "visible" : "hidden");
@@ -173,7 +176,7 @@ describe("route ownership and workspace chrome", () => {
       expect(headerAccountTriggers()).toHaveLength(1);
       expect(within(workspaceHeader()).getByRole("link", { name: "Notifications" })).toHaveAttribute("href", "/profile/notifications");
       expect(document.querySelector("[data-mobile-navigation]")).not.toBeNull();
-      expect(dockAssistant()).not.toBeNull();
+      expect(dockSearch()).not.toBeNull();
     },
   );
 
@@ -215,7 +218,7 @@ describe("route ownership and workspace chrome", () => {
 
 describe("primary mobile destinations", () => {
   const dockNav = () => screen.getByRole("navigation", { name: "Primary mobile navigation" });
-  const assistantSlot = () => dockNav().querySelector<HTMLElement>("[data-mobile-assistant]")!;
+  const searchSlot = () => dockNav().querySelector<HTMLElement>("[data-mobile-search]")!;
 
   const pillLinks = () => within(dockNav().querySelector<HTMLElement>("[data-mobile-pill]")!).getAllByRole("link");
 
@@ -229,15 +232,15 @@ describe("primary mobile destinations", () => {
     expect(dockNav()).not.toHaveAttribute("data-over-map");
     expect(dockNav().className).toContain("lg:hidden");
   });
-  it("sends the assistant circle to Explore on pages without an assistant, asking it to open there", () => {
+  it("sends Search to Explore on pages without a search field, asking it to open there", () => {
     pathname = "/saved";
     render(<Navigation isAuthenticated><main>Saved</main></Navigation>);
-    expect(assistantSlot()).toHaveAttribute("href", "/");
-    assistantSlot().click();
-    expect(sessionStorage.getItem("pinpoint:open-assistant")).toBe("1");
+    expect(searchSlot()).toHaveAttribute("href", "/");
+    searchSlot().click();
+    expect(sessionStorage.getItem("pinpoint:open-search")).toBe("1");
     sessionStorage.clear();
   });
-  it("lays out a yellow Create, the Explore/Saved/Notifications/Messages pill, then the assistant circle", () => {
+  it("lays out Search, the Explore/Saved/Notifications/Messages pill, then a yellow Create, with no assistant", () => {
     pathname = "/";
     render(<Navigation isAuthenticated><main>Map</main></Navigation>);
     const nav = dockNav();
@@ -247,13 +250,15 @@ describe("primary mobile destinations", () => {
       ["Notifications", "/profile/notifications"],
       ["Messages", "/messages"],
     ]);
+    const row = nav.firstElementChild!;
+    expect(row.firstElementChild).toBe(searchSlot());
+    expect(searchSlot()).toHaveAccessibleName("Search");
     const create = within(nav).getByRole("link", { name: "Create" });
-    expect(within(nav).getAllByRole("link")[0]).toBe(create);
+    expect(row.lastElementChild).toBe(create);
     expect(create).toHaveAttribute("href", "/post");
     expect(create).toHaveAttribute("data-accent", "brand");
-    // The circle shares its last slot with Piko's pop-up, which floats above it.
-    expect(nav.lastElementChild?.lastElementChild?.lastElementChild).toBe(assistantSlot());
-    expect(assistantSlot()).toHaveAccessibleName("Ask Piko");
+    expect(within(nav).queryByRole("link", { name: "Ask Piko" })).not.toBeInTheDocument();
+    expect(nav.querySelector("[data-dock-assistant-slot]")).toBeNull();
     expect(within(nav).queryByRole("button", { name: "Account menu" })).not.toBeInTheDocument();
   });
   it("shows guests the same dock and sends protected destinations through sign-in", () => {
@@ -313,8 +318,8 @@ describe("primary mobile destinations", () => {
   });
 });
 
-describe("Piko's dock alert", () => {
-  it("pops Piko up above the assistant circle when a saved search has a new match", async () => {
+describe("dock with the assistant switched off", () => {
+  it("shows no Piko pop-up for saved-search matches, leaving them to the usual toast", async () => {
     const { NotificationContext } = await import("@/features/notifications/notification-provider");
     const { MobilePrimaryNavigation } = await import("./mobile-primary-navigation");
     localStorage.clear();
@@ -323,42 +328,38 @@ describe("Piko's dock alert", () => {
       items: [{ id: "m1", title: "Saved search match", message: "A new home matches your saved search.", createdAt: "2026-11-24T10:00:00Z", unread: true, href: "/listing/x", category: "saved_searches" }],
     };
     render(<NotificationContext.Provider value={value}><MobilePrimaryNavigation pathname="/" isAuthenticated overMap /></NotificationContext.Provider>);
-    const slot = document.querySelector<HTMLElement>("[data-mobile-navigation] [data-dock-assistant-slot]")!;
-    // The pop-up loads on its own chunk, so it arrives a moment after the dock.
-    expect(await within(slot).findByRole("status")).toHaveTextContent("Something interesting just popped up!");
-    expect(within(slot).getByRole("link", { name: "See the match" })).toHaveAttribute("href", "/listing/x");
-    expect(slot.querySelector("[data-mobile-assistant]")).not.toBeNull();
-  });
-});
-
-describe("dock beside Piko's chat on desktop", () => {
-  it("ends the floating dock at the open chat's left edge instead of under it", async () => {
-    const { useRegisterDockAssistant } = await import("@/features/piko/dock-assistant");
-    const { MobilePrimaryNavigation } = await import("./mobile-primary-navigation");
-    function Page({ open }: { open: boolean }) {
-      useRegisterDockAssistant(open, () => {});
-      return <MobilePrimaryNavigation pathname="/" isAuthenticated={false} overMap />;
-    }
-    const { rerender } = render(<Page open={false} />);
-    const nav = screen.getByRole("navigation", { name: "Primary mobile navigation" });
-    expect(nav).not.toHaveAttribute("data-assistant-open");
-    expect(nav.className).not.toContain("--assistant-panel-width");
-    rerender(<Page open />);
-    expect(nav).toHaveAttribute("data-assistant-open", "true");
-    expect(nav.className).toContain("lg:right-[calc(var(--assistant-panel-width)+1rem)]");
-    // Too narrow beside the chat below 1280px: the dock steps away until the chat closes.
-    expect(nav.className).toContain("lg:max-xl:hidden");
+    expect(document.querySelector("[data-dock-assistant-slot]")).toBeNull();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("leaves phones alone, where the chat already sits above the dock", async () => {
+  it("never steps aside for Piko's chat, which can't open", async () => {
     const { useRegisterDockAssistant } = await import("@/features/piko/dock-assistant");
     const { MobilePrimaryNavigation } = await import("./mobile-primary-navigation");
     function Page() {
       useRegisterDockAssistant(true, () => {});
-      return <MobilePrimaryNavigation pathname="/saved" isAuthenticated={false} />;
+      return <MobilePrimaryNavigation pathname="/" isAuthenticated={false} overMap />;
     }
     render(<Page />);
     const nav = screen.getByRole("navigation", { name: "Primary mobile navigation" });
     expect(nav).not.toHaveAttribute("data-assistant-open");
+  });
+});
+
+describe("dock Search", () => {
+  it("toggles the page's search field open and closed", async () => {
+    const { fireEvent, act } = await import("@testing-library/react");
+    const { useRegisterDockSearch } = await import("@/features/discovery/dock-search");
+    const { MobilePrimaryNavigation } = await import("./mobile-primary-navigation");
+    function Page() {
+      useRegisterDockSearch(true);
+      return <><input type="search" aria-label="Search listings" /><MobilePrimaryNavigation pathname="/" isAuthenticated={false} overMap /></>;
+    }
+    render(<Page />);
+    const search = screen.getByRole("button", { name: "Search" });
+    expect(search).toHaveAttribute("aria-expanded", "false");
+    act(() => { fireEvent.click(search); });
+    expect(search).toHaveAttribute("aria-expanded", "true");
+    act(() => { fireEvent.click(search); });
+    expect(search).toHaveAttribute("aria-expanded", "false");
   });
 });

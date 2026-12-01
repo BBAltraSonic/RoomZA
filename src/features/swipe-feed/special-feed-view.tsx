@@ -1,7 +1,7 @@
 "use client";
 
 import { useReducedMotion } from "motion/react";
-import { RotateCcw, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 import type { FeedCardHandle } from "./feed-card";
 import { FeedCardSkeleton } from "./feed-card-skeleton";
+import { FeedEmptyState, type FeedEmptyContext } from "./feed-empty-state";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { FeedOverlayControls } from "./feed-overlay-controls";
 import { useFeedRestart, useQueueReport, type FeedQueue } from "./feed-map";
@@ -44,6 +45,8 @@ export type SpecialFeedViewProps = {
   /** Without it the details show no "Open on map". */
   onOpenOnMap?: (id: string) => void;
   onClearFilters?: () => void;
+  /** Where the feed is looking and what narrows it, for the empty state. */
+  emptyContext?: FeedEmptyContext;
 };
 
 /**
@@ -51,7 +54,7 @@ export type SpecialFeedViewProps = {
  * ♡ saves, both move on, and scrolling up shows the details (phase 1d).
  */
 export function SpecialFeedView({
-  items, serverNow, noun, openId, surface, filters, resultsLoading, toolbar, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters,
+  items, serverNow, noun, openId, surface, filters, resultsLoading, toolbar, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext,
 }: SpecialFeedViewProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const byId = useMemo(() => new Map(items.map((item) => [specialFeedId(item), item])), [items]);
@@ -180,20 +183,16 @@ export function SpecialFeedView({
         ) : resultsLoading && order.length === 0 ? (
           <FeedCardSkeleton label={`Loading ${noun.plural}`} className="absolute inset-0" />
         ) : (
-          <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-6 text-center", surface === "mobile" ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-32" : "pt-20")}>
-            <h2 className="text-lg font-semibold text-ink">{order.length === 0 ? `No ${noun.plural} match here` : `You've seen every ${noun.singular} here`}</h2>
-            <p className="max-w-[32ch] text-sm text-muted-foreground">Choose another area or loosen your filters to see more.</p>
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
-              {state.passed.size > 0 ? (
-                <Button variant="outline" className="min-h-11" onClick={() => dispatch({ type: "restorePassed" })}>
-                  <RotateCcw className="size-4" aria-hidden="true" />
-                  Show passed {noun.plural}
-                </Button>
-              ) : null}
-              {onClearFilters ? <Button variant="outline" className="min-h-11" onClick={onClearFilters}>Clear filters</Button> : null}
-              {onClose ? <Button className="min-h-11" onClick={onClose}>{surface === "desktop" ? "Back to list" : "Back to map"}</Button> : null}
-            </div>
-          </div>
+          <FeedEmptyState
+            noun={noun}
+            seenAll={order.length > 0}
+            passedCount={state.passed.size}
+            onRestorePassed={() => dispatch({ type: "restorePassed" })}
+            onClearFilters={onClearFilters}
+            onClose={onClose}
+            surface={surface}
+            context={emptyContext}
+          />
         )}
       </div>
 

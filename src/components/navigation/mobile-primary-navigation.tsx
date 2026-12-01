@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Heart, Map, MessageCircle, Plus, type LucideIcon } from "lucide-react";
+import { Bell, Heart, Map, MessageCircle, Plus, Search, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { DOCK_FACE_SRC, PikoFaceFrame } from "@/features/piko/face-frame";
 import { useNotifications } from "@/features/notifications/notification-provider";
 import { authPathForRedirect } from "@/lib/redirects";
 import { cn } from "@/lib/utils";
 import { requestAssistantOnArrival, setDockAssistantTrigger, useDockAssistant } from "@/features/piko/dock-assistant";
+import { ASSISTANT_ENABLED } from "@/features/assistant/availability";
+import { closeDockSearch, openDockSearch, requestSearchOnArrival, useDockSearch } from "@/features/discovery/dock-search";
 
 // Piko's pop-up for new saved-search matches loads on its own: the dock is on every page and the
 // pop-up, with Piko's lines and art, would otherwise weigh on each page's first load.
@@ -35,7 +37,7 @@ const hrefFor = (href: string, isAuthenticated: boolean) => isAuthenticated || h
 const elevation = "shadow-[0_8px_24px_oklch(0.2_0.02_265/12%),0_1px_3px_oklch(0.2_0.02_265/8%)]";
 /** Frosted glass: what is behind the dock (the map, a feed photo) shows through, softened. */
 const floatingSurface = cn("pointer-events-auto border border-border/50 bg-panel/70 text-ink backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(1px))]:bg-panel", elevation);
-/** The Create and assistant circles match the pill's height. */
+/** The Search, Create and assistant circles match the pill's height. */
 const circleSize = "size-12 shrink-0";
 const iconButton = "relative flex items-center justify-center rounded-full outline-none transition-[background-color,color,transform,filter] duration-150 touch-manipulation focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transform-none";
 
@@ -83,6 +85,22 @@ function PillLink({ destination, pathname, isAuthenticated, unread }: {
   </Link>;
 }
 
+/**
+ * Search: on a discovery page it opens that page's search field (phones keep it tucked away
+ * behind the swipe feed); elsewhere it goes to Explore, which opens its search on arrival.
+ */
+function SearchCircle() {
+  const search = useDockSearch();
+  const className = cn(iconButton, circleSize, floatingSurface, "hover:brightness-105",
+    search.open && "ring-2 ring-[var(--brand-amber)] ring-offset-2 ring-offset-background");
+  const icon = <><Search aria-hidden="true" className="size-5" strokeWidth={2.2} /><span className="sr-only">Search</span></>;
+  if (search.available) {
+    return <button type="button" data-mobile-search aria-expanded={search.open}
+      onClick={() => search.open ? closeDockSearch() : openDockSearch()} className={className}>{icon}</button>;
+  }
+  return <Link prefetch={false} href="/" data-mobile-search onClick={requestSearchOnArrival} className={className}>{icon}</Link>;
+}
+
 /** Piko's home: opens the page's assistant; pages without one hand over to Explore, which opens it on arrival. */
 function AssistantCircle() {
   const assistant = useDockAssistant();
@@ -98,9 +116,10 @@ function AssistantCircle() {
 }
 
 /**
- * Floating dock: a brand-yellow Create circle, a pill of Explore / Saved / Notifications / Messages
- * (the selected one shows its name), and Piko's circle (the assistant). Phones get it on every
- * dock page; desktop gets it floating over the discovery map, beside the results panel.
+ * Floating dock: a Search circle, a pill of Explore / Saved / Notifications / Messages (the
+ * selected one shows its name), then the brand-yellow Create circle, and Piko's circle when the
+ * assistant is switched on. Phones get it on every dock page; desktop gets it floating over the
+ * discovery map, beside the results panel.
  */
 export function MobilePrimaryNavigation({ pathname, isAuthenticated, unreadMessages = 0, overMap = false }: {
   pathname: string; isAuthenticated: boolean; unreadMessages?: number; overMap?: boolean;
@@ -121,18 +140,20 @@ export function MobilePrimaryNavigation({ pathname, isAuthenticated, unreadMessa
       besideChat && "lg:right-[calc(var(--assistant-panel-width)+1rem)] lg:max-xl:hidden")}
     style={{ paddingBottom: "calc(var(--mobile-safe-bottom) + 0.75rem)" }}>
     <div className="mx-auto flex w-full max-w-md items-center justify-between gap-1.5 min-[360px]:gap-2">
-      <CreateLink pathname={pathname} isAuthenticated={isAuthenticated} />
+      <SearchCircle />
 
       <div data-mobile-pill className={cn(floatingSurface, "flex h-12 min-w-0 flex-1 items-center gap-0.5 rounded-full p-1")}>
         {pillDestinations.map(destination => <PillLink key={destination.href} destination={destination} pathname={pathname}
           isAuthenticated={isAuthenticated} unread={unreadCounts[destination.href] ?? 0} />)}
       </div>
 
+      <CreateLink pathname={pathname} isAuthenticated={isAuthenticated} />
+
       {/* Piko pops up from here when a saved search has a new match. Guests have no alerts. */}
-      <div data-dock-assistant-slot className="relative">
+      {ASSISTANT_ENABLED ? <div data-dock-assistant-slot className="relative">
         {isAuthenticated ? <PikoDockAlert onDesktop={overMap} /> : null}
         <AssistantCircle />
-      </div>
+      </div> : null}
     </div>
   </nav>;
 }

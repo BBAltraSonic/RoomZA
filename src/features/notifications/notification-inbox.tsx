@@ -106,7 +106,31 @@ export function NotificationInbox({compact=false,onNavigate}:{compact?:boolean;o
      </div>
     </li>;
    })}
-  </ol>:!issue?<div className={styles.empty}><span className={styles.emptyIcon} aria-hidden="true"><BellOff size={22}/></span><p>{unread?"You’re all caught up":"No notifications yet"}</p><span>Messages, important updates, and reminders appear here.</span></div>:null}
+  </ol>:!issue?<EmptyInbox unread={unread} category={category} onShowAll={()=>{setUnread(false);setCategory("");}} onNavigate={onNavigate}/>:null}
   {!compact && currentPage?.next?<button type="button" className={styles.loadMore} disabled={busy} onClick={()=>void older()}>Load older notifications</button>:null}
+ </div>;
+}
+
+/**
+ * Says why the list is empty (a filter, everything read, or nothing yet) and what to do next:
+ * widen the filter, or start the things that send notifications.
+ */
+function EmptyInbox({unread,category,onShowAll,onNavigate}:{unread:boolean;category:string;onShowAll:()=>void;onNavigate?:()=>void}) {
+ const label=category?notificationCategoryLabels[category as keyof typeof notificationCategoryLabels]:null;
+ const filtered=unread||Boolean(category);
+ const title=unread&&!category?"You’re all caught up":label?`No ${unread?"unread ":""}${label.toLowerCase()} notifications`:"No notifications yet";
+ const description=filtered
+  ?unread&&!category?"Everything has been read. Older notifications are still under All.":"Other categories may have something. Show everything to check."
+  :"You’ll hear here when someone messages you, an application or viewing moves, or a saved search finds a new match.";
+ return <div role="status" className={styles.empty}>
+  <span className={styles.emptyIcon} aria-hidden="true"><BellOff size={22}/></span>
+  <p>{title}</p>
+  <span>{description}</span>
+  <div className={styles.emptyActions}>
+   {filtered
+    ?<button type="button" className={styles.emptyPrimary} onClick={onShowAll}>Show all notifications</button>
+    :<Link href="/" prefetch={false} className={styles.emptyPrimary} onClick={onNavigate}>Explore and save a search</Link>}
+   <Link href="/settings/notifications" prefetch={false} className={styles.emptySecondary} onClick={onNavigate}>Choose what you hear about</Link>
+  </div>
  </div>;
 }

@@ -124,7 +124,7 @@ describe("SpecialFeedView", () => {
   it("should_offer_passed_specials_again_at_the_end", async () => {
     renderFeed({ items: [event(ids.a)] });
     press("Pass");
-    expect(await screen.findByRole("heading", { name: "You've seen every event here" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "You've seen every event in this area" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Show passed events" }));
     await waitFor(() => expect(within(currentCard()).getByRole("heading", { name: "Jazz on the lawn" })).toBeVisible());
   });

@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { isDraftListing } from "@/features/listings/listing-status";
+import { EmptyActions } from "@/components/ui/empty-actions";
 import { Users } from "lucide-react";
 
 import { AppShell, BackLink, EmptyState, PageHeader, StatusBadge } from "@/components/premium/primitives";
@@ -24,7 +26,8 @@ export default async function ListingApplicantsPage({ params }: { params: Promis
       <AppShell width="xl" className="pt-2 md:pt-20">
         <BackLink href={PROPERTY_LISTINGS_HREF}>My listings</BackLink>
         <PageHeader eyebrow="Applicant queue" title={listing.title} description={listing.address} />
-        <EmptyState icon={Users} title="Unable to load applicants" description="The dashboard could not load the applicants for this listing. Refresh the page or try again later." />
+        <EmptyState icon={Users} title="Unable to load applicants" description="Applications for this home are unchanged; this page just could not reach them. Try again, or go back to your listings."
+          action={<EmptyActions actions={[{ label: "Try again", href: `/dashboard/listings/${id}/applicants` }, { label: "My listings", href: PROPERTY_LISTINGS_HREF }]} />} />
       </AppShell>
     );
   }
@@ -51,8 +54,13 @@ export default async function ListingApplicantsPage({ params }: { params: Promis
       {applicants.length === 0 ? (
         <EmptyState mood="empty"
           icon={Users}
-          title="No applicants yet"
-          description="Applications, document readiness, and viewing actions will appear here once renters apply."
+          title={isDraftListing(listing.status) ? "Publish this home to get applicants" : "No applicants yet"}
+          description={isDraftListing(listing.status)
+            ? "It is still a private draft, so renters cannot find it. Finish the details and photos, then publish it to the map."
+            : "Renters apply from the listing page. Each application, its documents and viewing actions will appear here. Check how your listing looks to renters in the meantime."}
+          action={<EmptyActions actions={isDraftListing(listing.status)
+            ? [{ label: "Finish and publish", href: `/dashboard/listings/${id}/edit` }]
+            : [{ label: "View your listing", href: `/listing/${id}` }, { label: "Edit details", href: `/dashboard/listings/${id}/edit` }]} />}
         />
       ) : (
         <div className="space-y-10">

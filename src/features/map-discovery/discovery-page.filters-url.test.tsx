@@ -490,7 +490,7 @@ describe("Discovery empty-state recovery", () => {
     searchParamsMock = new URLSearchParams("view=feed&mode=buy&area=Rondebosch&areaId=7a4f8a21-694b-43de-8e72-efc81947b4b5&q=missing&beds=2&sort=Closest&foo=keep");
     renderPage();
     await act(async () => { fireEvent.click(screen.getByText("set-place-bounds")); });
-    const clear = (await screen.findAllByRole("button", { name: "Clear filters" }))[0]!;
+    const clear = (await screen.findAllByRole("button", { name: /^Clear (search and )?filters$/ }))[0]!;
     replaceUrlMock.mockClear();
     fireEvent.click(clear);
     expect(replaceUrlMock).toHaveBeenCalledTimes(1);

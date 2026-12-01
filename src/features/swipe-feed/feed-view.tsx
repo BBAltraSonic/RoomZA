@@ -3,7 +3,7 @@
 import { getImageProps } from "next/image";
 import { useRouter } from "next/navigation";
 import { useReducedMotion } from "motion/react";
-import { RotateCcw, X } from "lucide-react";
+import { X } from "lucide-react";
 import { preload } from "react-dom";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 import { FeedCard, type FeedCardHandle } from "./feed-card";
 import { FeedCardSkeleton } from "./feed-card-skeleton";
+import { FeedEmptyState, type FeedEmptyContext } from "./feed-empty-state";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { FeedOverlayControls } from "./feed-overlay-controls";
 import { useFeedRestart, useQueueReport, type FeedQueue } from "./feed-map";
@@ -52,6 +53,8 @@ export type FeedViewProps = {
   /** Without it the details show no "Open on map". */
   onOpenOnMap?: (id: string) => void;
   onClearFilters?: () => void;
+  /** Where the feed is looking and what narrows it, for the empty state. */
+  emptyContext?: FeedEmptyContext;
 };
 
 /**
@@ -60,7 +63,7 @@ export type FeedViewProps = {
  */
 export function FeedView({
   listings, openListingId, listingMode, initialListing, initialIntent, mapApiKey, surface, filters,
-  resultsLoading, toolbar, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters,
+  resultsLoading, toolbar, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext,
 }: FeedViewProps) {
   const router = useRouter();
   const reducedMotion = Boolean(useReducedMotion());
@@ -201,13 +204,15 @@ export function FeedView({
         ) : resultsLoading && order.length === 0 ? (
           <FeedCardSkeleton label="Loading listings" className="absolute inset-0" />
         ) : (
-          <FeedEnd
-            empty={order.length === 0}
-            hasPassed={state.passed.size > 0}
+          <FeedEmptyState
+            noun={{ singular: "listing", plural: "listings" }}
+            seenAll={order.length > 0}
+            passedCount={state.passed.size}
             onRestorePassed={() => dispatch({ type: "restorePassed" })}
             onClearFilters={onClearFilters}
             onClose={onClose}
             surface={surface}
+            context={emptyContext}
           />
         )}
       </div>
@@ -219,23 +224,3 @@ export function FeedView({
   );
 }
 
-function FeedEnd({ empty, hasPassed, onRestorePassed, onClearFilters, onClose, surface }: {
-  empty: boolean; hasPassed: boolean; onRestorePassed: () => void; onClearFilters?: () => void; onClose?: () => void; surface: "desktop" | "mobile";
-}) {
-  return (
-    <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-6 text-center", surface === "mobile" ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-32" : "pt-20")}>
-      <h2 className="text-lg font-semibold text-ink">{empty ? "No listings match here" : "You've seen every listing here"}</h2>
-      <p className="max-w-[32ch] text-sm text-muted-foreground">Choose another area or loosen your filters to see more.</p>
-      <div className="mt-2 flex flex-wrap justify-center gap-2">
-        {hasPassed ? (
-          <Button variant="outline" className="min-h-11" onClick={onRestorePassed}>
-            <RotateCcw className="size-4" aria-hidden="true" />
-            Show passed listings
-          </Button>
-        ) : null}
-        {onClearFilters ? <Button variant="outline" className="min-h-11" onClick={onClearFilters}>Clear filters</Button> : null}
-        {onClose ? <Button className="min-h-11" onClick={onClose}>{surface === "desktop" ? "Back to list" : "Back to map"}</Button> : null}
-      </div>
-    </div>
-  );
-}
