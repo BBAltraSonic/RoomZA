@@ -455,7 +455,7 @@ describe("MapView interaction surfaces", () => {
     expect(screen.getByText("Verified Phone")).toBeInTheDocument();
     expect(screen.getByText("Responds in 5 mins")).toBeInTheDocument();
     const propertyPreview = screen.getByTestId("maplibre-popup");
-    expect(propertyPreview).toHaveAttribute("data-max-width", "calc(20rem + 2px)");
+    expect(propertyPreview).toHaveAttribute("data-max-width", "calc(22rem + 2px)");
     expect(within(propertyPreview).getByRole("button", { name: "Sign in to chat" })).toBeInTheDocument();
     expect(within(propertyPreview).queryByRole("button", { name: "Directions" })).not.toBeInTheDocument();
     expect(captured.mapApi.easeTo).toHaveBeenCalledWith(

@@ -44,18 +44,24 @@ describe("feed empty state copy", () => {
 });
 
 describe("FeedEmptyState", () => {
-  it("is never a dead end: with no search or filters it offers another area, a sibling category and a way to fill the gap", () => {
+  it("keeps a plain empty feed to one way forward: the area chip changes area, plus a way to fill the gap", () => {
     const chooseArea = vi.fn();
     render(<FeedEmptyState {...base} context={{
       area: "Claremont", onChooseArea: chooseArea,
-      alternative: { label: "Browse property here instead", href: "/?areaId=a" },
       create: { prompt: "Run a business here?", label: "Post a special", href: "/post/offers" },
     }} />);
     expect(screen.getByRole("heading", { name: "No specials in Claremont yet" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Try another area" }));
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Change area (now Claremont)" }));
     expect(chooseArea).toHaveBeenCalled();
-    expect(screen.getByRole("link", { name: "Browse property here instead" })).toHaveAttribute("href", "/?areaId=a");
-    expect(screen.getByRole("link", { name: "Post a special" })).toHaveAttribute("href", "/post/offers");
+    expect(screen.getAllByRole("link").map(link => link.textContent)).toEqual(["Post a special"]);
+  });
+
+  it("still offers the area chooser when the area is unknown", () => {
+    const chooseArea = vi.fn();
+    render(<FeedEmptyState {...base} context={{ onChooseArea: chooseArea }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose an area" }));
+    expect(chooseArea).toHaveBeenCalled();
   });
 
   it("puts the likeliest fix first and shows what is narrowing the feed", () => {
@@ -65,7 +71,7 @@ describe("FeedEmptyState", () => {
       area: "Claremont", onChooseArea: () => {}, query: "pizza", onClearQuery: clearQuery, filterLabels: ["Ending soon"],
     }} />);
     const buttons = screen.getAllByRole("button").map(button => button.textContent);
-    expect(buttons).toEqual(["Clear search", "Clear “Ending soon”", "Try another area"]);
+    expect(buttons).toEqual(["Claremont", "Clear search", "Clear “Ending soon”"]);
     const chips = within(screen.getByRole("list", { name: "What this feed is showing" })).getAllByRole("listitem").map(chip => chip.textContent);
     expect(chips).toEqual(["Claremont", "“pizza”", "Ending soon"]);
     fireEvent.click(screen.getByRole("button", { name: "Clear search" }));

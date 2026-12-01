@@ -12,7 +12,7 @@ export function readSpecialsFeedMode(env: Record<string, string | undefined> = p
   return parseSwipeFeedMode(env.SWIPE_FEED_SPECIALS);
 }
 
-/** `SWIPE_FEED_MAP`: the map beside the feed (pin numbers, key, "Search this area"). */
+/** `SWIPE_FEED_MAP`: the map beside the feed (pin numbers, key, the feed restarting when the map moves). */
 export function readFeedMapMode(env: Record<string, string | undefined> = process.env): SwipeFeedMode {
   return parseSwipeFeedMode(env.SWIPE_FEED_MAP);
 }

@@ -2,9 +2,9 @@ import type { SpecialLinks } from "./special-link-schema";
 export { specialUrlSchema, specialLinkFields } from "./special-link-schema";
 export type { SpecialLinks } from "./special-link-schema";
 
-export function SpecialLinkFields({ value, disabled, onChange }: { value: SpecialLinks; disabled?: boolean; onChange: (value: SpecialLinks) => void }) {
+export function SpecialLinkFields({ value, disabled, onChange, hideLegend = false }: { value: SpecialLinks; disabled?: boolean; onChange: (value: SpecialLinks) => void; hideLegend?: boolean }) {
   return <fieldset disabled={disabled} className="grid gap-4 sm:grid-cols-2">
-    <legend className="mb-3 text-base font-semibold">Visit and booking links</legend>
+    <legend className={hideLegend ? "sr-only" : "mb-3 text-base font-semibold"}>Visit and booking links</legend>
     <p className="text-sm text-muted-foreground sm:col-span-2">Link to this particular special, event or experience. Leave a link empty when it does not apply.</p>
     {(["visitUrl", "bookingUrl"] as const).map(key => <label key={key} className="grid gap-2 text-sm font-medium">
       {key === "visitUrl" ? "Visit link" : "Booking link"}

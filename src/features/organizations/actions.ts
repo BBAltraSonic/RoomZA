@@ -8,7 +8,7 @@ import { actionFailure, actionSuccess } from "@/lib/action-result";
 import { createUntypedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getOrganizationContext, requireOrganizationAccount } from "./data";
+import { getOrganizationContext, ORGANIZATION_PAGE, requireOrganizationAccount } from "./data";
 
 const organizationIdSchema = z.string().uuid();
 const createOrganizationSchema = z.object({
@@ -29,7 +29,7 @@ const officeSchema = z.object({
 });
 
 async function requireOrganizationManager() {
-  const context = await getOrganizationContext();
+  const context = await getOrganizationContext({ redirectTo: ORGANIZATION_PAGE });
   if (!context.activeOrganization || context.activeOrganization.role === "agent") return null;
   return { ...context, organization: context.activeOrganization };
 }
@@ -38,7 +38,7 @@ export async function selectActiveOrganization(organizationId: string) {
   const parsed = organizationIdSchema.safeParse(organizationId);
   if (!parsed.success) return actionFailure("Choose a valid organization.");
 
-  const { user } = await requireOrganizationAccount();
+  const { user } = await requireOrganizationAccount({ redirectTo: ORGANIZATION_PAGE });
   const admin = createUntypedClient();
   const { data: membership } = await admin
     .from("organization_memberships")
@@ -63,7 +63,7 @@ export async function selectActiveOrganization(organizationId: string) {
 export async function createOrganization(input: { name: string; slug: string }) {
   const parsed = createOrganizationSchema.safeParse(input);
   if (!parsed.success) return actionFailure("Use a name and a lowercase URL slug.");
-  const { user } = await requireOrganizationAccount();
+  const { user } = await requireOrganizationAccount({ redirectTo: ORGANIZATION_PAGE });
   const supabase = await createClient();
   const { data, error } = await (supabase as unknown as SupabaseClient).rpc("create_organization", {
     organization_name: parsed.data.name,

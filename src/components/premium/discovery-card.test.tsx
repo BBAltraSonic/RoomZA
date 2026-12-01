@@ -25,7 +25,7 @@ describe("compact discovery card", () => {
     const content = container.querySelector('[data-slot="property-card-content"]')!;
     expect(card).toHaveAttribute("data-layout", "row");
     expect(card).toHaveClass("flex");
-    expect(media).toHaveClass("w-28", "shrink-0", "self-stretch");
+    expect(media).toHaveClass("w-32", "shrink-0", "self-stretch");
     expect(content).toHaveClass("min-w-0", "flex-1");
     expect(media.compareDocumentPosition(content)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });

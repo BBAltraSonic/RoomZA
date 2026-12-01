@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, Info, Search, X } from "lucide-react";
+import { Heart, Info, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -79,19 +79,5 @@ export function FeedMapKey({ className }: { className?: string }) {
         </li>
       </ul>
     </section>
-  );
-}
-
-/**
- * Beside the feed, moving the map does not reshuffle the cards. This pill offers
- * the new area instead; pressing it reloads and starts the feed at the first result.
- */
-export function AreaSearchPill({ onSearch, className }: { onSearch: () => void; className?: string }) {
-  return (
-    <button type="button" onClick={onSearch} data-slot="feed-area-search"
-      className={cn("inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--brand-charcoal)] px-4 text-sm font-semibold text-[var(--brand-panel)] shadow-[var(--elevation-3)] animate-in fade-in slide-in-from-top-2 duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:animate-none", className)}>
-      <Search className="size-4" aria-hidden="true" />
-      Search this area
-    </button>
   );
 }

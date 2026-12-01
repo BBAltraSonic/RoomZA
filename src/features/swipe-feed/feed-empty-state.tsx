@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, CheckCircle2, MapPin, MapPinOff, Radius, RotateCcw, Search, SearchX, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { CheckCircle2, ChevronDown, MapPin, MapPinOff, Radius, RotateCcw, Search, SearchX, SlidersHorizontal, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,8 +23,6 @@ export type FeedEmptyContext = {
   onClearQuery?: () => void;
   /** The filters that are on, by name ("Ending soon", "2 beds"). */
   filterLabels?: readonly string[];
-  /** A sibling category to try, e.g. Property when Specials is empty. */
-  alternative?: { label: string; href: string };
   /** For people who could fill the gap themselves: "Run a business here?" → "Post a special". */
   create?: { prompt: string; label: string; href: string };
   /** Anything else the page offers here, such as alerts for this area. */
@@ -92,7 +90,7 @@ export function feedEmptyCopy({ noun, seenAll, passedCount, context = {} }: Pick
 /**
  * The end of a swipe feed, empty or seen through. Says where the person is looking and what is
  * narrowing it, and always offers a way forward: the most likely fix first, then other places
- * to look. Pages pass at least the area chooser and a sibling category so it is never a dead end.
+ * to look. The area chip doubles as the area chooser, so changing place never needs its own button.
  */
 export function FeedEmptyState({ noun, seenAll, passedCount, onRestorePassed, onClearFilters, onClose, surface, context = {} }: FeedEmptyStateProps) {
   const copy = feedEmptyCopy({ noun, seenAll, passedCount, context });
@@ -106,12 +104,11 @@ export function FeedEmptyState({ noun, seenAll, passedCount, onRestorePassed, on
   if (onClearFilters) actions.push({ key: "filters", label: filterLabels.length === 1 ? `Clear “${filterLabels[0]}”` : "Clear filters", icon: SlidersHorizontal, onClick: onClearFilters });
   if (context.onIncludeNearby) actions.push({ key: "nearby", label: "Include areas around", icon: Radius, onClick: context.onIncludeNearby });
   if (passedCount > 0) actions.push({ key: "passed", label: `Show passed ${noun.plural}`, icon: RotateCcw, onClick: onRestorePassed });
-  if (context.onChooseArea) actions.push({ key: "area", label: "Try another area", icon: MapPin, onClick: context.onChooseArea });
   if (onClose) actions.push({ key: "close", label: surface === "desktop" ? "Back to list" : "Back to map", icon: MapPin, onClick: onClose });
   const [primary, ...secondary] = actions;
 
   const chips = [
-    context.area ? { key: "area", icon: MapPin, text: context.area } : null,
+    context.area || context.onChooseArea ? { key: "area", icon: MapPin, text: context.area || "Choose an area" } : null,
     query ? { key: "query", icon: Search, text: `“${query}”` } : null,
     filterLabels.length ? { key: "filters", icon: SlidersHorizontal, text: describeFilters(filterLabels) } : null,
   ].filter((chip): chip is { key: string; icon: LucideIcon; text: string } => Boolean(chip));
@@ -121,8 +118,8 @@ export function FeedEmptyState({ noun, seenAll, passedCount, onRestorePassed, on
       className={cn("flex h-full flex-col items-center justify-center-safe overflow-y-auto p-6 text-center [&>*]:shrink-0",
         surface === "mobile"
           // The dock floats over the bottom: content fades out just above it instead of showing through.
-          ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-24 [mask-image:linear-gradient(to_bottom,black_calc(100%-var(--feed-bottom-inset,0px)-0.75rem),transparent_calc(100%-var(--feed-bottom-inset,0px)+0.5rem))]"
-          : "pt-20")}>
+          ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-32 [mask-image:linear-gradient(to_bottom,black_calc(100%-var(--feed-bottom-inset,0px)-0.75rem),transparent_calc(100%-var(--feed-bottom-inset,0px)+0.5rem))]"
+          : "pt-32")}>
       <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full border border-border bg-muted text-ink">
         <Icon className="size-6" strokeWidth={1.9} />
       </span>
@@ -131,7 +128,16 @@ export function FeedEmptyState({ noun, seenAll, passedCount, onRestorePassed, on
 
       {chips.length ? (
         <ul aria-label="What this feed is showing" className="mt-4 flex max-w-sm flex-wrap justify-center gap-1.5">
-          {chips.map(chip => (
+          {chips.map(chip => chip.key === "area" && context.onChooseArea ? (
+            <li key={chip.key} className="max-w-full">
+              <button type="button" onClick={context.onChooseArea} aria-label={context.area ? `Change area (now ${chip.text})` : "Choose an area"}
+                className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-border bg-panel px-3.5 text-xs font-medium text-ink hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <chip.icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="truncate">{chip.text}</span>
+                <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>
+            </li>
+          ) : (
             <li key={chip.key} className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-border bg-panel px-3 text-xs font-medium text-ink">
               <chip.icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="truncate">{chip.text}</span>
@@ -140,7 +146,7 @@ export function FeedEmptyState({ noun, seenAll, passedCount, onRestorePassed, on
         </ul>
       ) : null}
 
-      <div className="mt-5 flex w-full max-w-xs flex-col gap-2">
+      {actions.length ? <div className="mt-5 flex w-full max-w-xs flex-col gap-2">
         {primary ? (
           <Button className="min-h-11 w-full" onClick={primary.onClick}>
             <primary.icon className="size-4" aria-hidden="true" />
@@ -153,15 +159,7 @@ export function FeedEmptyState({ noun, seenAll, passedCount, onRestorePassed, on
             {action.label}
           </Button>
         ))}
-        {context.alternative ? (
-          <Link prefetch={false} href={context.alternative.href}
-            className={cn("inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              !primary && "border border-border bg-panel no-underline hover:bg-muted")}>
-            {context.alternative.label}
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        ) : null}
-      </div>
+      </div> : null}
 
       {context.create ? (
         <p className="mt-5 max-w-[36ch] border-t border-border pt-4 text-sm text-muted-foreground">

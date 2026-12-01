@@ -344,8 +344,22 @@ export async function submitApplication(formData: FormData) {
     }, applicationId);
   }
 
+  // A renter who applies from a chat should see that chat's journey move on.
+  // The (listing, renter) pair identifies at most one conversation.
+  const { error: linkError } = await supabase
+    .from("conversations")
+    .update({ type: "application" as const, application_id: applicationId })
+    .eq("listing_id", listingId)
+    .eq("renter_id", user.id);
+  if (linkError) {
+    logger.warn("Could not link conversation to new application", {
+      requestId: applicationId, userId: user.id, errorCode: linkError.code,
+    });
+  }
+
   revalidatePath("/applications");
   revalidatePath(`/listing/${listingId}`);
+  revalidatePath("/messages/[id]", "page");
 
   return actionSuccess({ applicationId });
 }
@@ -661,5 +675,6 @@ export async function updateApplicationStatus(
 
   revalidatePath(`/dashboard/listings/${application.listing_id}/applicants`);
   revalidatePath("/dashboard/applicants");
+  revalidatePath("/messages/[id]", "page");
   return actionSuccess(undefined);
 }

@@ -23,8 +23,8 @@ import { LandlordTrustSignals } from "@/features/trust/components/landlord-trust
 import { cn } from "@/lib/utils";
 
 import { DecisionBar, FeedSideRail } from "./decision-bar";
-import { FEED_DOCK_CLEARANCE, FeedActionDock, feedDockBarClass } from "./feed-action-dock";
-import { staticMapUrl, stepPhoto } from "./feed-media";
+import { FEED_DOCK_CLEARANCE, FeedActionDock, feedDockBarClass, feedDockBarPadding } from "./feed-action-dock";
+import { MAP_PREVIEW_TILE_SIZE, mapPreviewTiles, stepPhoto } from "./feed-media";
 import { summaryFacts, summaryPrice, type FeedSummary } from "./feed-summary";
 import { PhotoStage } from "./photo-stage";
 import type { SwipeDecision } from "./swipe-physics";
@@ -154,7 +154,7 @@ export function FeedCard({
 
       <FeedActionDock onPhoto={!scrolled}>
         {detail.status === "ready" ? (
-          <ListingActionBar listing={detail.detail} authenticated={authenticated} initialIntent={active ? initialIntent : undefined} compact askPiko={false} className={feedDockBarClass(!scrolled)} middle={scrolled ? decisions : undefined} />
+          <ListingActionBar listing={detail.detail} authenticated={authenticated} initialIntent={active ? initialIntent : undefined} compact askPiko={false} className={feedDockBarClass(!scrolled)} paddingBottom={feedDockBarPadding(!scrolled)} middle={scrolled ? decisions : undefined} />
         ) : (
           // While details load the two actions hold their places; ✕ ↶ ♡ already work.
           <div className={cn("flex items-center gap-2 border-t border-border bg-panel p-3", feedDockBarClass(!scrolled))}>
@@ -197,7 +197,7 @@ function ReadyDetails({ listing, authenticated, saved, mapApiKey, onOpenOnMap }:
 }) {
   const isSale = listing.listing_type === "sale";
   const purchase = usePurchaseStages({ listingId: listing.id, isSale, authenticated, favorited: saved });
-  const mapUrl = staticMapUrl({ lat: listing.latitude, lng: listing.longitude, apiKey: mapApiKey, width: 400, height: 180 });
+  const mapTiles = mapPreviewTiles({ lat: listing.latitude, lng: listing.longitude, apiKey: mapApiKey });
 
   return (
     <>
@@ -220,10 +220,30 @@ function ReadyDetails({ listing, authenticated, saved, mapApiKey, onOpenOnMap }:
       )}
 
       <section aria-labelledby={`${listing.id}-location`} className="overflow-hidden rounded-xl border border-border bg-surface-panel">
-        {mapUrl ? (
-          // A plain img: the static map is already sized for this slot, and the image loader is for listing photos.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={mapUrl} alt="" width={400} height={180} loading="lazy" className="block h-[180px] w-full object-cover" />
+        {mapTiles ? (
+          <div aria-hidden="true" className="relative h-[180px] w-full overflow-hidden bg-[#1b1f27]">
+            <div className="absolute left-1/2 top-1/2">
+              {mapTiles.map((tile) => (
+                // Plain imgs: map tiles are already sized, and the image loader is for listing photos.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={tile.key}
+                  src={tile.url}
+                  alt=""
+                  width={MAP_PREVIEW_TILE_SIZE}
+                  height={MAP_PREVIEW_TILE_SIZE}
+                  loading="lazy"
+                  draggable={false}
+                  className="absolute max-w-none select-none"
+                  style={{ left: tile.left, top: tile.top }}
+                />
+              ))}
+            </div>
+            <MapPin
+              className="absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-full fill-[#D89B23] text-[#1b1f27] drop-shadow"
+              strokeWidth={1.5}
+            />
+          </div>
         ) : null}
         <div className="flex items-center justify-between gap-3 p-4">
           <div className="min-w-0">

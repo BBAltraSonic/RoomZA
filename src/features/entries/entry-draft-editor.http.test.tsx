@@ -20,14 +20,14 @@ describe.each(["tourism", "event"] as const)("%s editor with the real HTTP helpe
     vi.stubGlobal("fetch", fetcher);
     render(<EntryDraftEditor detail={detail} category={category} />);
     fireEvent.change(screen.getByLabelText("Entry title"), { target: { value: "Keep this edited title" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save private draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/Could not confirm.*text is still here/);
     expect(screen.queryByText("Private draft saved.")).toBeNull();
     expect(screen.getByText("Unsaved changes")).toBeTruthy();
     expect((screen.getByLabelText("Entry title") as HTMLInputElement).value).toBe("Keep this edited title");
     expect(fetcher).toHaveBeenCalledOnce();
     expect(mocks.refresh).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Save private draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await screen.findByText("Private draft saved.");
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
     expect(fetcher).toHaveBeenCalledTimes(2);
@@ -39,7 +39,7 @@ describe.each(["tourism", "event"] as const)("%s editor with the real HTTP helpe
     vi.stubGlobal("fetch", fetcher);
     render(<EntryDraftEditor detail={detail} category={category} />);
     fireEvent.change(screen.getByLabelText("Entry title"), { target: { value: "Unsaved category-specific text" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save private draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Load the latest version");
     expect(screen.queryByText("Private draft saved.")).toBeNull();
     expect(screen.getByText("Unsaved changes")).toBeTruthy();

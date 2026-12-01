@@ -23,6 +23,15 @@ const chips = [
 ].join(" ");
 
 /**
+ * Room under the action row. On the photo the dock itself sits above the page's floating
+ * dock; once the details scroll in the bar runs on under that dock, so its own padding lifts
+ * the actions clear of it. Passed inline: the bar sets its padding inline, which a class can't beat.
+ */
+export function feedDockBarPadding(onPhoto: boolean) {
+  return onPhoto ? "0.75rem" : "calc(0.75rem + var(--feed-bottom-inset, 0px))";
+}
+
+/**
  * Styles for the action row inside the dock: small chips on the photo (the main one brand
  * amber, which reads on a dark photo where navy would not), the usual flat bar once the
  * details scroll in.

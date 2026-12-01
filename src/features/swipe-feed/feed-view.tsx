@@ -43,10 +43,12 @@ export type FeedViewProps = {
   resultsLoading?: boolean;
   /** The browse controls (market, sort), drawn in the feed's top row. */
   toolbar?: ReactNode;
+  /** The quick filter chips, on their own line under the feed's top row. */
+  chips?: ReactNode;
   onCursorChange: (id: string | null) => void;
   /** The card on screen and the next few, for the map beside the feed. */
   onQueueChange?: (queue: FeedQueue) => void;
-  /** Each new value starts the feed again at its first card ("Search this area"). */
+  /** Each new value starts the feed again at its first card (the map moved to a new area). */
   restartToken?: number;
   /** A way out of the feed. Without it the feed is the page: no back button, no M / Escape. */
   onClose?: () => void;
@@ -63,7 +65,7 @@ export type FeedViewProps = {
  */
 export function FeedView({
   listings, openListingId, listingMode, initialListing, initialIntent, mapApiKey, surface, filters,
-  resultsLoading, toolbar, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext,
+  resultsLoading, toolbar, chips, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext,
 }: FeedViewProps) {
   const router = useRouter();
   const reducedMotion = Boolean(useReducedMotion());
@@ -164,10 +166,10 @@ export function FeedView({
 
   return (
     <section aria-label="Listing feed" data-slot="swipe-feed" className="relative flex h-full min-h-0 flex-col bg-surface-results text-ink">
-      <FeedOverlayControls solid={topSolid} backdrop={cursor || (resultsLoading && order.length === 0) ? "media" : "plain"} surface={surface} position={cursor ? position : undefined} filters={filters} leading={toolbar} onClose={onClose} />
+      <FeedOverlayControls solid={topSolid} backdrop={cursor || (resultsLoading && order.length === 0) ? "media" : "plain"} surface={surface} position={cursor ? position : undefined} filters={filters} leading={toolbar} chips={chips} onClose={onClose} />
 
       {openedListingGone ? (
-        <div role="status" className={cn("absolute inset-x-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink shadow-[var(--elevation-2)]", surface === "mobile" ? "top-32" : "top-20")}>
+        <div role="status" className={cn("absolute inset-x-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink shadow-[var(--elevation-2)]", surface === "mobile" ? "top-36" : "top-32")}>
           <p className="min-w-0 flex-1"><span className="font-semibold">That listing is no longer available.</span> Here are other homes in this area.</p>
           <Button variant="ghost" className="size-11 shrink-0 p-0" aria-label="Dismiss" onClick={() => setOpenedListingGone(false)}>
             <X className="size-4" aria-hidden="true" />
