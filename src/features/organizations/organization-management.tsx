@@ -49,7 +49,7 @@ export function OrganizationManagement({
     return (
       <fieldset disabled={!ready || pending} className="min-w-0 border-0 p-0">
       <section className="min-w-0 rounded-xl border border-border bg-panel p-5">
-        <h2 className="text-lg font-semibold text-ink">Create an organization</h2>
+        <h2 className="text-lg font-semibold text-ink">Name your organization</h2>
         <p className="mt-1 text-sm text-muted-foreground">Your existing personal listings stay personal and remain visible in your dashboard.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-semibold text-muted-foreground">Name<Input className="mt-1" value={organizationName} onChange={(event) => setOrganizationName(event.target.value)} /></label>
