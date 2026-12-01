@@ -108,6 +108,28 @@ describe("FeedView", () => {
     expect(JSON.parse(window.sessionStorage.getItem(SESSION_PASSES_KEY)!)).toEqual(["a"]);
   });
 
+  it("should_tell_the_map_which_card_is_on_screen_and_which_come_next", async () => {
+    const onQueueChange = vi.fn();
+    renderFeed({ onQueueChange });
+    expect(onQueueChange).toHaveBeenLastCalledWith({ current: "a", upcoming: ["b", "c"] });
+    pressInCard("Pass");
+    await waitFor(() => expect(onQueueChange).toHaveBeenLastCalledWith({ current: "b", upcoming: ["c"] }));
+    const calls = onQueueChange.mock.calls.length;
+    // Nothing changed, so nothing is reported again.
+    fireEvent.scroll(currentCard());
+    expect(onQueueChange).toHaveBeenCalledTimes(calls);
+  });
+
+  it("should_start_again_at_the_first_card_after_search_this_area", async () => {
+    const onCursorChange = vi.fn();
+    const view = render(<FeedView listings={listings} listingMode="rent" surface="desktop" onCursorChange={onCursorChange} restartToken={0} />);
+    fireEvent.click(within(currentCard()).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(currentCard()).toHaveAccessibleName("City loft"));
+    view.rerender(<FeedView listings={listings} listingMode="rent" surface="desktop" onCursorChange={onCursorChange} restartToken={1} />);
+    await waitFor(() => expect(currentCard()).toHaveAccessibleName("Garden cottage"));
+    expect(onCursorChange).toHaveBeenLastCalledWith("a");
+  });
+
   it("should_bring_back_the_last_listing_on_undo", async () => {
     renderFeed();
     pressInCard("Pass");

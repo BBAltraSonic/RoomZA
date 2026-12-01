@@ -34,6 +34,8 @@ import { zoomBucket } from "@/features/map-discovery/lib/marker-window";
 import { animatedPinIds, eventWhenLabel, formatPinDistance, pinPulseDelay } from "@/features/map-discovery/lib/pin-content";
 import { markerDisplayMode } from "@/features/map-discovery/lib/viewport-context";
 import type { MapCamera } from "@/features/map-discovery/map-view";
+import { feedPinLabel, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
+import { AreaSearchPill, FeedMapKey, FeedPinBadges } from "@/features/swipe-feed/feed-map-ui";
 
 export type DiscoveryMapPoint = {
   id: string;
@@ -78,6 +80,18 @@ export type DiscoveryMapProps = {
   onCameraChange?: (camera: MapCamera) => void;
   /** Changes each time the visitor arrives from another environment, which replays the opening flight. */
   arrival?: number;
+  /**
+   * The map beside the feed (SWIPE_FEED_MAP): `selectedId` is the card on screen.
+   * Following the feed pans only when its pin is off screen and never reloads
+   * results; moving the map offers "Search this area" instead of reloading.
+   */
+  feedMap?: boolean;
+  /** The feed's next cards, numbered on their pins. */
+  upcomingIds?: readonly string[];
+  /** Saved on the account or this device, shown with a heart. */
+  savedIds?: ReadonlySet<string>;
+  /** "Search this area" was pressed; the new bounds were already reported. */
+  onAreaSearch?: () => void;
 };
 
 const WORLD_BOUNDS: ViewportBounds = { west: -180, south: -85, east: 180, north: 85 };
@@ -101,14 +115,14 @@ function pointAttention(point: DiscoveryMapPoint, now: number | null) {
 const pointSignals = (point: DiscoveryMapPoint): PinSignals => ({ live: Boolean(point.onNow), price: point.amount });
 
 type PinMode = "dot" | "full";
-type PointMarkerProps = { point: DiscoveryMapPoint; selected: boolean; previewed: boolean; dimmed: boolean; now: number | null; mode: PinMode; animated: boolean; distance?: string; onSelect: (id: string) => void; onPreviewChange?: (id: string | undefined) => void };
+type PointMarkerProps = { point: DiscoveryMapPoint; selected: boolean; previewed: boolean; dimmed: boolean; now: number | null; mode: PinMode; animated: boolean; distance?: string; feedRole?: "current" | "next"; feedNext?: number; saved?: boolean; passed?: boolean; onSelect: (id: string) => void; onPreviewChange?: (id: string | undefined) => void };
 
 /**
  * Memoised so one selection re-renders one pin; timing updates on the coarse clock.
  * Mirrors the property pin: a dot when zoomed out and the full pin closer in;
  * it lifts with its card, and the rest step back while one is selected.
  */
-const PointMarker = memo(function PointMarker({ point, selected, previewed, dimmed, now, mode, animated, distance, onSelect, onPreviewChange }: PointMarkerProps) {
+const PointMarker = memo(function PointMarker({ point, selected, previewed, dimmed, now, mode, animated, distance, feedRole, feedNext, saved = false, passed = false, onSelect, onPreviewChange }: PointMarkerProps) {
   const timing = pointTiming(point, now);
   const ringColor = timing?.tone === "urgent" ? "oklch(60% .2 35)" : timing?.tone === "soon" ? "oklch(68% .16 75)" : "var(--brand-amber)";
   const endingSoon = timing && !timing.ended && !timing.upcoming && timing.tone === "urgent" && point.kind !== "event" ? Math.ceil(timing.remaining / 60_000) + "m left" : undefined;
@@ -117,9 +131,11 @@ const PointMarker = memo(function PointMarker({ point, selected, previewed, dimm
   const headline = point.headline ?? point.priceLabel ?? point.title;
   const detail = [point.detail, distance].filter(Boolean).join(" · ");
   const designed = Boolean(point.identity || point.kind);
-  const label = ["Show " + point.title, point.headline ?? point.priceLabel, point.detail, tag, !endingSoon && !when ? timing?.label : undefined, distance ? distance + " from you" : undefined].filter(Boolean).join(", ");
-  // Anything happening now stays readable while its neighbours are dots, as live homes do.
-  const shown: PinMode = mode === "dot" && (selected || previewed || pointAttention(point, now) >= 2) ? "full" : mode;
+  const feedFacts = feedRole || saved || passed ? feedPinLabel({ role: feedRole ?? (passed ? "passed" : "plain"), next: feedNext, saved }) : "";
+  const label = ["Show " + point.title, point.headline ?? point.priceLabel, point.detail, tag, !endingSoon && !when ? timing?.label : undefined, distance ? distance + " from you" : undefined].filter(Boolean).join(", ") + feedFacts;
+  // Anything happening now stays readable while its neighbours are dots, as live homes do,
+  // and so do the card on screen and the next ones beside the feed.
+  const shown: PinMode = mode === "dot" && (selected || previewed || Boolean(feedRole) || pointAttention(point, now) >= 2) ? "full" : mode;
   const motion = cn(
     "discovery-marker-enter origin-bottom transition-[scale,opacity] duration-[var(--motion-normal)] ease-[var(--ease-out-expo)]",
     selected ? "scale-110" : previewed ? "marker-preview-pulse scale-110" : "hover:scale-105",
@@ -156,8 +172,9 @@ const PointMarker = memo(function PointMarker({ point, selected, previewed, dimm
           {...preview}
           style={style}
           data-pin-mode={designed ? shown : undefined}
-          className={designed ? cn(styles.marker, motion) : "flex min-h-11 max-w-48 items-center gap-1 rounded-full border-2 border-panel bg-selection px-3 text-sm font-semibold text-selection-foreground shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"}
+          className={designed ? cn(styles.marker, motion) : "relative flex min-h-11 max-w-48 items-center gap-1 rounded-full border-2 border-panel bg-selection px-3 text-sm font-semibold text-selection-foreground shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"}
         >
+          {feedRole || saved ? <FeedPinBadges role={feedRole ?? "plain"} next={feedNext} saved={saved} /> : null}
           {animated ? <span aria-hidden="true" className="map-pin-pulse" /> : null}
           {designed ? <span aria-hidden="true" className={styles.markerInitial}>{pointIcon(point) ?? point.identity?.slice(0, 1).toUpperCase()}</span> : <MapPin size={16} aria-hidden="true" />}
           {designed ? <span className={styles.markerText}>
@@ -174,14 +191,21 @@ const PointMarker = memo(function PointMarker({ point, selected, previewed, dimm
 const PIN_MODES = { density: "dot", prices: "full", details: "full" } as const satisfies Record<ReturnType<typeof markerDisplayMode>, PinMode>;
 
 /** Lives inside the map's clock so pins and their motion budget follow time remaining. */
-function PointMarkers({ points, selectedId, previewedId, passedIds, mode, userLocation, onSelect, onPreviewChange }: { points: DiscoveryMapPoint[]; selectedId?: string; previewedId?: string; passedIds?: ReadonlySet<string>; mode: PinMode; userLocation?: GeoPoint | null; onSelect: (id: string) => void; onPreviewChange?: (id: string | undefined) => void }) {
+function PointMarkers({ points, selectedId, previewedId, passedIds, feedMap, upcomingIds, savedIds, mode, userLocation, onSelect, onPreviewChange }: { points: DiscoveryMapPoint[]; selectedId?: string; previewedId?: string; passedIds?: ReadonlySet<string>; feedMap?: boolean; upcomingIds?: readonly string[]; savedIds?: ReadonlySet<string>; mode: PinMode; userLocation?: GeoPoint | null; onSelect: (id: string) => void; onPreviewChange?: (id: string | undefined) => void }) {
   const now = useDiscoveryCoarseNow();
   const animated = useMemo(() => animatedPinIds(points.map(point => ({ id: point.id, attention: pointAttention(point, now) }))), [now, points]);
-  return points.map(point => <PointMarker
-    key={point.id} point={point} selected={selectedId === point.id} previewed={previewedId === point.id} dimmed={Boolean(selectedId && selectedId !== point.id) || Boolean(passedIds?.has(point.id) && selectedId !== point.id)}
-    now={now} mode={mode} animated={animated.has(point.id)} onSelect={onSelect} onPreviewChange={onPreviewChange}
-    distance={userLocation ? formatPinDistance(haversineKm(userLocation, { lat: point.latitude, lng: point.longitude })) : undefined}
-  />);
+  return points.map(point => {
+    const feedPin = feedMap ? feedPinState(point.id, { current: selectedId, upcoming: upcomingIds, passed: passedIds, saved: savedIds }) : null;
+    const feedRole = feedPin?.role === "current" || feedPin?.role === "next" ? feedPin.role : undefined;
+    return <PointMarker
+      key={point.id} point={point} selected={selectedId === point.id} previewed={previewedId === point.id}
+      // The next cards stay bright beside the feed, so their numbers read.
+      dimmed={(Boolean(selectedId && selectedId !== point.id) && feedRole !== "next") || Boolean(passedIds?.has(point.id) && selectedId !== point.id)}
+      feedRole={feedRole} feedNext={feedPin?.next} saved={feedPin?.saved} passed={feedPin?.role === "passed"}
+      now={now} mode={mode} animated={animated.has(point.id)} onSelect={onSelect} onPreviewChange={onPreviewChange}
+      distance={userLocation ? formatPinDistance(haversineKm(userLocation, { lat: point.latitude, lng: point.longitude })) : undefined}
+    />;
+  });
 }
 
 const ClusterMarker = memo(function ClusterMarker({ clusterId, count, lng, lat, liveCount, fromPrice, onActivate }: MapPinCluster & { onActivate: (clusterId: number) => void }) {
@@ -211,6 +235,7 @@ export function DiscoveryMap({
   onBoundsChange, onUserLocation, userLocation, serverNow,
   searchQuery, selectedCard, onCloseSelection,
   initialCamera, onCameraChange, arrival = 0,
+  feedMap = false, upcomingIds, savedIds, onAreaSearch,
 }: DiscoveryMapProps) {
   const ref = useRef<MapRef>(null);
   const pane = useRef<HTMLDivElement>(null);
@@ -222,6 +247,19 @@ export function DiscoveryMap({
   const [zoom, setZoom] = useState(() => zoomBucket(initialCamera?.zoom ?? (place ? 14 : 11)));
   const reducedMotion = useReducedMotion();
   const reportedBounds = useRef<string | null>(null);
+  // Why the camera is moving, set when the move starts (see MoveIntent).
+  const moveIntent = useRef<MoveIntent>("report");
+  // The pin a visitor just clicked: its selection centres as before, instead of only revealing it.
+  const clickedPin = useRef<string | null>(null);
+  // Beside the feed, an area the visitor moved to but has not searched yet.
+  const [pendingArea, setPendingArea] = useState<ViewportBounds | null>(null);
+  const feedMapRef = useRef(feedMap);
+  useEffect(() => { feedMapRef.current = feedMap; }, [feedMap]);
+  const [pendingFeedMap, setPendingFeedMap] = useState(feedMap);
+  if (pendingFeedMap !== feedMap) {
+    setPendingFeedMap(feedMap);
+    if (!feedMap) setPendingArea(null);
+  }
   // A live map resumes its camera instead of snapping back to the linked target.
   const positionedTarget = useRef(initialCamera && targetBounds ? formatViewportBbox(targetBounds) : null);
   const located = useRef(false);
@@ -244,7 +282,7 @@ export function DiscoveryMap({
     if (fallback.success) onBoundsChange?.(fallback.data);
   }, [mapApiKey, failed, targetBounds, place, onBoundsChange]);
   /** Reports where the camera is or, while the opening flight is in the air, where it will settle. */
-  const updateCamera = useCallback(() => {
+  const updateCamera = useCallback((intent: MoveIntent = "report") => {
     const map = ref.current, landing = intro.landing(), live = map?.getBounds();
     const bounds = landing?.bounds ?? (live ? { west: live.getWest(), south: live.getSouth(), east: live.getEast(), north: live.getNorth() } : null);
     if (!map || !bounds) return;
@@ -257,8 +295,23 @@ export function DiscoveryMap({
     setVisibleBounds(visible);
     setZoom(zoomBucket(zoomLevel));
     onCameraChange?.({ lng: center.lng, lat: center.lat, zoom: zoomLevel });
+    // Beside the feed, only a chosen place reloads results: a gesture waits for
+    // "Search this area", and following the feed never reloads.
+    if (feedMapRef.current && intent === "gesture") { setPendingArea(visible); return; }
+    if (feedMapRef.current && intent === "quiet") return;
+    if (feedMapRef.current) setPendingArea(null);
     onBoundsChange?.(visible);
   }, [intro, onBoundsChange, onCameraChange]);
+  const searchArea = useCallback(() => {
+    if (!pendingArea) return;
+    setPendingArea(null);
+    onBoundsChange?.(pendingArea);
+    onAreaSearch?.();
+  }, [onAreaSearch, onBoundsChange, pendingArea]);
+  const selectPin = useCallback((id: string) => {
+    clickedPin.current = id;
+    onSelect(id);
+  }, [onSelect]);
   // Runs after `loaded` commits because a reused map fires `load` before `ref`
   // attaches, and a new `onBoundsChange` means another environment took the map.
   const reportsOnReady = !targetBounds || resumed;
@@ -334,6 +387,15 @@ export function DiscoveryMap({
     if (loaded && selected && positionedSelection.current !== selectedId) {
       positionedSelection.current = selectedId;
       explicitlyPositioned.current = true;
+      const map = ref.current;
+      if (feedMapRef.current && map) {
+        // Following the feed: a pin already on screen stays put. A clicked pin still centres.
+        const clicked = clickedPin.current === selectedId;
+        clickedPin.current = null;
+        const container = map.getMap().getContainer();
+        if (!clicked && isInsideView(map.project([selected.longitude, selected.latitude]), { width: container.clientWidth, height: container.clientHeight })) return;
+        moveIntent.current = "quiet";
+      }
       ref.current?.easeTo({
         center: [selected.longitude, selected.latitude],
         duration: reducedMotion ? 0 : 250,
@@ -368,7 +430,7 @@ export function DiscoveryMap({
     );
   if (!mapStyle) return <div className="h-full min-h-0 bg-muted" data-slot="category-map" />;
   const timedLayer = <>
-    <PointMarkers points={singles} selectedId={selectedId} previewedId={previewedId} passedIds={passedIds} mode={PIN_MODES[markerDisplayMode(zoom)]} userLocation={userLocation} onSelect={onSelect} onPreviewChange={onPreviewChange} />
+    <PointMarkers points={singles} selectedId={selectedId} previewedId={previewedId} passedIds={passedIds} feedMap={feedMap} upcomingIds={upcomingIds} savedIds={savedIds} mode={PIN_MODES[markerDisplayMode(zoom)]} userLocation={userLocation} onSelect={selectPin} onPreviewChange={onPreviewChange} />
     {selectedPoint && selectedCard ? <Popup latitude={selectedPoint.latitude} longitude={selectedPoint.longitude} maxWidth="none" offset={34} closeButton={false} closeOnClick={false} onClose={onCloseSelection} className={styles.popup}><div className={styles.popupCard}>{selectedCard}</div></Popup> : null}
   </>;
   return (
@@ -410,9 +472,16 @@ export function DiscoveryMap({
           const settled = ref.current ? intro.settle(ref.current) : "report";
           if (settled === "handover") return;
           pane.current?.toggleAttribute("data-map-moving", false);
-          if (settled === "report") updateCamera();
+          const intent = moveIntent.current;
+          moveIntent.current = "report";
+          if (settled === "report") updateCamera(intent);
         }}
-        onMoveStart={event => { pane.current?.toggleAttribute("data-map-moving", true); if (event.originalEvent) explicitlyPositioned.current = true; }}
+        onMoveStart={event => {
+          pane.current?.toggleAttribute("data-map-moving", true);
+          if (!event.originalEvent) return;
+          explicitlyPositioned.current = true;
+          moveIntent.current = "gesture";
+        }}
         onError={() => {
           if (!loaded) setFailed(true);
         }}
@@ -422,11 +491,17 @@ export function DiscoveryMap({
         {serverNow ? <DiscoveryClock serverNow={serverNow}>{timedLayer}</DiscoveryClock> : timedLayer}
       </Map>
       {categoryLabel === "Specials" ? <div aria-label="Special marker ring legend" className="absolute bottom-[calc(var(--discovery-sheet-height,0px)+1rem)] left-4 z-10 flex flex-wrap items-center gap-3 rounded-full border border-border bg-panel px-4 py-2 text-xs shadow-sm lg:bottom-4"><strong>Ring = time left</strong><span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-status-error-text" />&lt; 1h</span><span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-gold" />&lt; 3h</span><span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-forest" />later</span></div> : null}
+      {feedMap && pendingArea ? (
+        <div className="pointer-events-none absolute inset-x-0 top-4 z-[var(--z-controls)] flex justify-center px-20">
+          <AreaSearchPill className="pointer-events-auto" onSearch={searchArea} />
+        </div>
+      ) : null}
+      {feedMap ? <div className={cn("absolute left-4 z-10 hidden lg:block", categoryLabel === "Specials" ? "bottom-16" : "bottom-4")}><FeedMapKey /></div> : null}
       <MapControls className="absolute top-4 z-[var(--z-controls)]"
-        onZoomIn={() => ref.current?.zoomIn({ duration: reducedMotion ? 0 : 220 })}
-        onZoomOut={() => ref.current?.zoomOut({ duration: reducedMotion ? 0 : 220 })}
-        onLocate={coordinates => { locationCallback.current?.(coordinates); ref.current?.flyTo(locateFlight(coordinates, Boolean(reducedMotion))); }}
-        onFitResults={fitResults}
+        onZoomIn={() => { moveIntent.current = "gesture"; ref.current?.zoomIn({ duration: reducedMotion ? 0 : 220 }); }}
+        onZoomOut={() => { moveIntent.current = "gesture"; ref.current?.zoomOut({ duration: reducedMotion ? 0 : 220 }); }}
+        onLocate={coordinates => { locationCallback.current?.(coordinates); moveIntent.current = "gesture"; ref.current?.flyTo(locateFlight(coordinates, Boolean(reducedMotion))); }}
+        onFitResults={() => { moveIntent.current = "quiet"; fitResults(); }}
         onDirections={directions} directionsLabel="Directions to selected special"
       />
     </div>

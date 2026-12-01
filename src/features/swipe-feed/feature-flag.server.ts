@@ -11,3 +11,8 @@ export function readSwipeFeedMode(env: Record<string, string | undefined> = proc
 export function readSpecialsFeedMode(env: Record<string, string | undefined> = process.env): SwipeFeedMode {
   return parseSwipeFeedMode(env.SWIPE_FEED_SPECIALS);
 }
+
+/** `SWIPE_FEED_MAP`: the map beside the feed (pin numbers, key, "Search this area"). */
+export function readFeedMapMode(env: Record<string, string | undefined> = process.env): SwipeFeedMode {
+  return parseSwipeFeedMode(env.SWIPE_FEED_MAP);
+}

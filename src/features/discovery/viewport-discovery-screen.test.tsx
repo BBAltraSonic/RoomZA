@@ -51,7 +51,8 @@ it("should_keep_special_type_and_quick_filters_behind_the_filters_button",()=>{
 });
 it("resolves a legacy area link before positioning and requesting its viewport",async()=>{
   let resolve!: (response:Response)=>void;
-  vi.stubGlobal("fetch",vi.fn(()=>new Promise<Response>(done=>{resolve=done;})));
+  // Only the place lookup answers; other requests (such as saved specials) stay pending.
+  vi.stubGlobal("fetch",vi.fn((url:string)=>new Promise<Response>(done=>{if(String(url).startsWith("/api/places/"))resolve=done;})));
   window.history.replaceState(null,"",`/offers?areaId=${areaId}`);
   render(<ViewportDiscoveryScreen category="tourism"/>);
   expect(fixture.map).toBeNull();expect(fixture.query).toBeNull();

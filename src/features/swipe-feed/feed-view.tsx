@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { FeedCard, type FeedCardHandle } from "./feed-card";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { FeedOverlayControls } from "./feed-overlay-controls";
+import { useQueueReport, type FeedQueue } from "./feed-map";
 import { createFeedState, feedPosition, feedReducer, upcomingIds } from "./feed-queue";
 import { summaryFromDetail, toFeedSummary, type FeedSummary } from "./feed-summary";
 import { useGuestSaveIds } from "./feed-marks";
@@ -44,6 +45,10 @@ export type FeedViewProps = {
   /** The browse controls (market, sort), drawn in the feed's top row. */
   toolbar?: ReactNode;
   onCursorChange: (id: string | null) => void;
+  /** The card on screen and the next few, for the map beside the feed. */
+  onQueueChange?: (queue: FeedQueue) => void;
+  /** Each new value starts the feed again at its first card ("Search this area"). */
+  restartToken?: number;
   /** A way out of the feed. Without it the feed is the page: no back button, no M / Escape. */
   onClose?: () => void;
   /** Without it the details show no "Open on map". */
@@ -57,7 +62,7 @@ export type FeedViewProps = {
  */
 export function FeedView({
   listings, openListingId, listingMode, initialListing, initialIntent, mapApiKey, surface, filters,
-  resultsLoading, toolbar, onCursorChange, onClose, onOpenOnMap, onClearFilters,
+  resultsLoading, toolbar, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters,
 }: FeedViewProps) {
   const router = useRouter();
   const reducedMotion = Boolean(useReducedMotion());
@@ -90,6 +95,9 @@ export function FeedView({
   useEffect(() => { dispatch({ type: "passes", ids: readSessionPasses() }); }, []);
   useEffect(() => { writeSessionPasses(state.passed); }, [state.passed]);
   useEffect(() => { dispatch({ type: "results", order }); }, [order]);
+  // After the results effect, so a restart in the same render lands on the new first card.
+  useEffect(() => { if (restartToken > 0) dispatch({ type: "restart" }); }, [restartToken]);
+  useQueueReport(state, onQueueChange);
 
   useEffect(() => {
     if (!openListingId || openListingId === reportedRef.current) return;
@@ -296,3 +304,4 @@ function useFeedSaves({ authenticated, isFavorite, toggleFavorite, router }: {
   const isSaved = useCallback((id: string) => isFavorite(id) || local.has(id), [isFavorite, local]);
   return useMemo(() => ({ save, unsave, isSaved }), [isSaved, save, unsave]);
 }
+
