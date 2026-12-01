@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, MessageSquareText, Pencil, Upload } from "lucide-react";
+import { CalendarIcon, Check, MessageSquareText, Pencil, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -19,18 +20,34 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { updateApplicationStatus } from "@/features/applications/actions";
-import { ApplicationModal } from "@/features/applications/application-modal";
 import {
   addApplicationDocuments,
   markViewingCompleted,
   updateApplicationDetails,
 } from "@/features/applications/journey-fixes";
-import { ProposeViewingModal } from "@/features/viewings/components/propose-viewing-modal";
 import type { ActionResult } from "@/lib/action-result";
 import { PendingGlyph } from "@/lib/motion/primitives";
 
 import { draftChatMessage } from "./chat-draft";
 import { CHAT_DRAFTS, type ConversationJourneyFacts, type StepAction } from "./journey-step-plan";
+
+// The application and viewing forms are loaded only on chats whose step offers them, so every
+// chat does not ship them up front. Until a form arrives its button holds its place, disabled.
+const ApplicationModal = dynamic(
+  () => import("@/features/applications/application-modal").then((module) => module.ApplicationModal),
+  { loading: () => <Button size="sm" disabled>Apply now</Button> },
+);
+const ProposeViewingModal = dynamic(
+  () => import("@/features/viewings/components/propose-viewing-modal").then((module) => module.ProposeViewingModal),
+  {
+    loading: () => (
+      <Button variant="outline" disabled className="h-10 w-full border-forest/30 text-forest sm:h-9 sm:w-auto">
+        <CalendarIcon className="size-4" />
+        Propose viewings
+      </Button>
+    ),
+  },
+);
 
 export type StepActionContext = {
   conversationId: string;
