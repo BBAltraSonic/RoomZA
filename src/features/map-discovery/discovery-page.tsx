@@ -90,7 +90,7 @@ import { feedEntry } from "@/features/swipe-feed/feed-entry";
 import { useGuestSaveIds, usePassedListingIds } from "@/features/swipe-feed/feed-marks";
 import { isFeedMapEnabled, isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
 import { EMPTY_FEED_QUEUE, FEED_MAP_UPCOMING, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
-import { FeedViewSwitch, type FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
+import { FeedViewSwitch, isFeedViewMode, phoneFeedView, type FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
 
 const ListingCarousel = dynamic(
   () => import("./mobile/listing-carousel").then((module) => module.ListingCarousel),
@@ -138,8 +138,8 @@ function loadRecentSearches() {
 function createDiscoveryParams(searchParams: Pick<URLSearchParams, "toString">) {
   const params = new URLSearchParams(searchParams.toString());
   params.delete("placeId");
-  // Only the phone map view (`view=map`) is still a view; older values (the old map/feed switch) are dropped.
-  if (params.get("view") !== "map") params.delete("view");
+  // Only the phone switch (`view=map` / `view=feed`) is still a view; older values are dropped.
+  if (!isFeedViewMode(params.get("view"))) params.delete("view");
   return params;
 }
 
@@ -456,12 +456,14 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and the area search status.
   const feedMapOn = feedOpen && isFeedMapEnabled(feedMapMode, searchParams);
   const [feedQueue, setFeedQueue] = useState<FeedQueue>(EMPTY_FEED_QUEUE);
-  // Phones: the map with a row of the feed's cards (`view=map`); Back returns to the feed.
+  // Phones open on the map with a row of the feed's cards; `view=feed` shows the feed, and Back
+  // returns to the map. A /listing/[id] page opens on its listing in the feed instead.
   const desktopLayout = useDesktopDiscovery();
-  const mapView = feedMapOn && !desktopLayout && searchParams.get("view") === "map";
+  const defaultFeedView: FeedViewMode = pathname.startsWith("/listing/") ? "feed" : "map";
+  const mapView = feedMapOn && !desktopLayout && phoneFeedView(searchParams.get("view"), defaultFeedView) === "map";
   const [mapRowHeight, setMapRowHeight] = useState(0);
-  // An old link may still carry the old map/feed switch (`view`). Unless it is the phone map view, tidy the address.
-  const keepsView = feedMapOn && searchParams.get("view") === "map";
+  // An old link may still carry the old map/feed switch (`view`). Unless it is the phone switch, tidy the address.
+  const keepsView = feedMapOn && isFeedViewMode(searchParams.get("view"));
   useEffect(() => {
     if (!searchParams.has("view") || keepsView) return;
     const params = new URLSearchParams(searchParams.toString());
@@ -480,19 +482,18 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     // Swiping moves through listings; it should not fill Back with every card.
     replaceDiscoveryUrl(`${pathname}?${params.toString()}`);
   }, [pathname, searchParams, setPreviewedListingId, setSelectedListingId]);
-  /** Feed ↔ map on phones. Opening the map adds a history entry, so Back returns to the feed. */
+  /**
+   * Feed ↔ map on phones. Leaving the page's first view adds a history entry, so Back
+   * returns to it; switching back replaces that entry instead of stacking another.
+   */
   const changeFeedView = useCallback((mode: FeedViewMode, listingId?: string) => {
     const params = createDiscoveryParams(searchParams);
     if (listingId && pathname === "/") params.set("listingId", listingId);
-    if (mode === "map") {
-      params.set("view", "map");
-      pushDiscoveryUrl(`${pathname}?${params.toString()}`);
-      return;
-    }
-    params.delete("view");
-    const query = params.toString();
-    replaceDiscoveryUrl(`${pathname}${query ? `?${query}` : ""}`);
-  }, [pathname, searchParams]);
+    params.set("view", mode);
+    const url = `${pathname}?${params.toString()}`;
+    if (mode === defaultFeedView) replaceDiscoveryUrl(url);
+    else pushDiscoveryUrl(url);
+  }, [defaultFeedView, pathname, searchParams]);
   // Swiping the row over the map chooses a card: its pin lights up and the feed opens on it.
   const handleMapRowChange = useCallback((listingId: string) => {
     setFeedTarget(listingId);

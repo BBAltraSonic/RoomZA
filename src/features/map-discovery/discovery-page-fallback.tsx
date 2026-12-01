@@ -9,8 +9,9 @@ import { ListingCarouselSkeleton, MapLoadingSkeleton } from "./discovery-loading
  * Mirrors the discovery workspace: one dark bar, a results card and the map stage.
  * With the swipe feed on (`feed`), the feed is the page: a feed card takes the results
  * card's place on desktop and fills the screen on phones, so nothing hints at a list.
+ * With the map beside it (`phoneMap`), phones open on the map, so they load into the map.
  */
-export function DiscoveryPageFallback({ feed = false }: { feed?: boolean }) {
+export function DiscoveryPageFallback({ feed = false, phoneMap = false }: { feed?: boolean; phoneMap?: boolean }) {
   return (
     <main className="relative flex h-dvh flex-col overflow-hidden bg-surface-chrome text-ink">
       <h1 className="sr-only" tabIndex={-1}>Homes in view</h1>
@@ -29,10 +30,10 @@ export function DiscoveryPageFallback({ feed = false }: { feed?: boolean }) {
       {feed ? (
         <div className="relative min-h-0 flex-1 lg:flex">
           {/* On phones the bottom nav floats over the card, so its actions sit just above it, as the feed's do. */}
-          <aside className="relative flex h-full min-h-0 flex-col overflow-hidden max-lg:[--feed-bottom-inset:calc(var(--mobile-bottom-nav-h)+var(--mobile-safe-bottom))] lg:m-2 lg:h-auto lg:w-[380px] lg:shrink-0 lg:rounded-[var(--radius-panel)] lg:border lg:border-border/70 xl:w-[420px] 2xl:w-[460px]">
+          <aside className={`relative flex h-full min-h-0 flex-col overflow-hidden max-lg:[--feed-bottom-inset:calc(var(--mobile-bottom-nav-h)+var(--mobile-safe-bottom))] lg:m-2 lg:h-auto lg:w-[380px] lg:shrink-0 lg:rounded-[var(--radius-panel)] lg:border lg:border-border/70 xl:w-[420px] 2xl:w-[460px]${phoneMap ? " max-lg:hidden" : ""}`}>
             <FeedCardSkeleton label="Loading listings" />
           </aside>
-          <section className="relative hidden min-h-0 flex-1 bg-muted lg:block">
+          <section className={`relative min-h-0 flex-1 bg-muted ${phoneMap ? "h-full lg:h-auto" : "hidden lg:block"}`}>
             <MapLoadingSkeleton />
           </section>
         </div>
