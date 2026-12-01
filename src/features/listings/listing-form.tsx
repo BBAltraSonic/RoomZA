@@ -96,7 +96,7 @@ function firstOfNextMonth() {
 }
 
 function hasPublicContact(contact: PublicContact, consent: boolean) {
-    return consent && Object.values(contact).some((value) => typeof value === "string" && value.trim() !== "");
+    return consent && Boolean(contact.whatsapp?.trim());
 }
 
 /** The saved listing as the strings its form would submit. */
@@ -732,7 +732,7 @@ export function ListingForm({ defaultValues, defaultMetadata, defaultImages, lis
                 </StepScreen>
 
                 {/* ─── Publish ─── */}
-                <StepScreen id="contact" active={step === "contact"} headingRef={headingRef} width="wide" title="How should people reach you?" description="Guests can enquire without an account. Your number and email are only shown on this listing.">
+                <StepScreen id="contact" active={step === "contact"} headingRef={headingRef} width="wide" title="How should people reach you?" description="Guests can message you without an account. Your WhatsApp number is only shown on this listing.">
                     <div className="space-y-6">
                         <div className={cn("rounded-2xl border bg-panel p-4 shadow-[var(--shadow-control)] sm:p-5", errors.guest_contact ? "border-destructive/60" : "border-border")}>
                             <ContactFields

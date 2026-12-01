@@ -83,7 +83,7 @@ describe("private editor conflict and submission behavior", () => {
   it("requires fresh confirmation and retains a stable revision ID after an uncertain outcome", async () => {
     mocks.request.mockResolvedValue({ ok: false, status: 500, message: "Try again" });
     render(<OfferDraftEditor detail={{ ...detail, offer: { ...detail.offer, draft: {
-      publicContact: { phone: "+27215550100" }, contactConsent: true,
+      publicContact: { whatsapp: "+27215550100" }, contactConsent: true,
       title: "Offer", benefit: "Benefit", terms: "Terms", shopName: "Shop", address: "Public address",
       areaId: offerId, latitude: -33.96, longitude: 18.47,
       startsAt: "2099-10-01T00:00:00Z", endsAt: "2100-10-01T00:00:00Z",

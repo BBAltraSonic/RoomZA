@@ -1,13 +1,14 @@
 import type { PublicContact } from "./schema";
 import { publicContactSchema } from "./schema";
 
-export type DirectContactChannel = "whatsapp" | "phone" | "email";
+export type DirectContactChannel = "whatsapp";
 export type DirectContactLink = { channel: DirectContactChannel; label: string; value: string; href: string; external: boolean };
 
-const CHANNEL_LABELS: Record<DirectContactChannel, string> = { whatsapp: "WhatsApp", phone: "Call", email: "Email" };
+const CHANNEL_LABELS: Record<DirectContactChannel, string> = { whatsapp: "WhatsApp" };
 
 /**
- * The lister's published channels, fastest reply first, each with a prefilled enquiry.
+ * The lister's published message channels, fastest reply first, each with a prefilled enquiry.
+ * Guests message rather than call or email, so a stored phone number or email is never linked.
  * Invalid or unconsented details never reach a link.
  */
 export function directContactLinks(contact: PublicContact | null | undefined, title: string, message = "Hi, I'd like to enquire about " + title + "."): DirectContactLink[] {
@@ -16,8 +17,6 @@ export function directContactLinks(contact: PublicContact | null | undefined, ti
   if (!value) return [];
   const links: DirectContactLink[] = [];
   if (value.whatsapp) links.push({ channel: "whatsapp", label: CHANNEL_LABELS.whatsapp, value: value.whatsapp, href: "https://wa.me/" + value.whatsapp.slice(1) + "?text=" + encodeURIComponent(message), external: true });
-  if (value.phone) links.push({ channel: "phone", label: CHANNEL_LABELS.phone, value: value.phone, href: "tel:" + value.phone, external: false });
-  if (value.email) links.push({ channel: "email", label: CHANNEL_LABELS.email, value: value.email, href: "mailto:" + encodeURIComponent(value.email) + "?subject=" + encodeURIComponent("Enquiry: " + title) + "&body=" + encodeURIComponent(message), external: false });
   return links;
 }
 

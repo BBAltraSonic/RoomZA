@@ -3,15 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ current: vi.fn(), request: vi.fn(), scheduled: vi.fn(), availability: vi.fn(), voice: vi.fn(), video: vi.fn(), push: vi.fn(), client: vi.fn() }));
+const mocks = vi.hoisted(() => ({ current: vi.fn(), scheduled: vi.fn(), availability: vi.fn(), client: vi.fn() }));
 vi.mock("@/features/showings/actions", () => ({
-  requestShowing: mocks.request, getCurrentShowing: mocks.current,
+  getCurrentShowing: mocks.current,
   requestScheduledShowing: mocks.scheduled, getViewingAvailability: mocks.availability,
   cancelShowing: vi.fn(), checkInShowing: vi.fn(), completeShowing: vi.fn(),
 }));
-vi.mock("@/features/chat/actions", () => ({ requestListingVoiceCall: mocks.voice, requestListingVideoCall: mocks.video }));
 vi.mock("@/lib/supabase/browser", () => ({ createClient: mocks.client }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { ContactSheet } from "./contact-sheet";
@@ -20,7 +18,7 @@ import type { ShowingRequest } from "./actions";
 const listingId = "550e8400-e29b-41d4-a716-446655440031";
 const base = {
   listingId, title: "Garden cottage", latitude: -26, longitude: 28,
-  presence: "available" as const, kind: "rent" as const, authenticated: true,
+  kind: "rent" as const, authenticated: true,
   contact: null, onMessage: vi.fn(async () => {}),
 };
 const accepted = {
@@ -54,61 +52,33 @@ async function openSheet() {
 }
 
 describe("ContactSheet", () => {
-  it("leads with Pinpoint messaging, then live calls while the landlord is available, then a showing", async () => {
+  it("leads with Pinpoint messaging, then booking a viewing, with no calls", async () => {
     render(<ContactSheet {...base} listerName="Thandi" />);
     const sheet = await openSheet();
     expect(sheet).toHaveAccessibleName("Contact Thandi");
     const actions = within(sheet).getAllByRole("button").map(button => button.textContent?.trim()).filter(label => label && label !== "Close");
-    expect(actions).toEqual(["Message the landlordRecommended", "Call now", "Video now", "Request a showing"]);
+    expect(actions).toEqual(["Message the landlordRecommended", "Book a viewing"]);
     fireEvent.click(within(sheet).getByRole("button", { name: /Message the landlord/ }));
     await waitFor(() => expect(base.onMessage).toHaveBeenCalledOnce());
   });
 
-  it("hides live calls while the landlord is offline", async () => {
-    render(<ContactSheet {...base} presence="offline" />);
-    const sheet = await openSheet();
-    expect(within(sheet).queryByRole("button", { name: "Call now" })).not.toBeInTheDocument();
-    expect(within(sheet).queryByRole("button", { name: "Video now" })).not.toBeInTheDocument();
-  });
-
-  it("asks when only after the person chooses to request a showing", async () => {
-    render(<ContactSheet {...base} presence="busy" />);
-    const sheet = await openSheet();
-    expect(within(sheet).queryByRole("button", { name: "Within 15 minutes" })).not.toBeInTheDocument();
-    fireEvent.click(await within(sheet).findByRole("button", { name: "Request a showing" }));
-    // "Right now" needs a landlord who is available, so it is left out rather than greyed.
-    for (const name of ["Within 15 minutes", "Within 30 minutes", "Later today", "Back"]) {
-      expect(within(sheet).getByRole("button", { name })).toBeInTheDocument();
-    }
-    expect(within(sheet).queryByRole("button", { name: "Right now" })).not.toBeInTheDocument();
-    fireEvent.click(within(sheet).getByRole("button", { name: "Within 15 minutes" }));
-    await waitFor(() => expect(mocks.request).toHaveBeenCalledWith({ listingId, window: "within_15" }));
-  });
-
-  it("says an available landlord can meet within 15 minutes", async () => {
+  it("goes straight to the landlord's calendar, with no instant viewing times", async () => {
     render(<ContactSheet {...base} />);
     const sheet = await openSheet();
-    fireEvent.click(await within(sheet).findByRole("button", { name: "Request a showing" }));
-    const status = await within(sheet).findByRole("status", { name: "Landlord availability" });
-    expect(status).toHaveTextContent("Available now");
-    expect(status).toHaveTextContent("Can meet you at the property within 15 minutes.");
-    expect(within(sheet).getByRole("button", { name: "Right now" })).toBeInTheDocument();
-  });
-
-  it("warns that an offline landlord will not make it within 15 minutes", async () => {
-    render(<ContactSheet {...base} presence="offline" />);
-    const sheet = await openSheet();
-    fireEvent.click(await within(sheet).findByRole("button", { name: "Request a showing" }));
-    const status = await within(sheet).findByRole("status", { name: "Landlord availability" });
-    expect(status).toHaveTextContent("Offline");
-    expect(status).toHaveTextContent("Book one of their viewing times below.");
+    fireEvent.click(await within(sheet).findByRole("button", { name: "Book a viewing" }));
+    expect(await within(sheet).findByRole("group", { name: "Viewing calendar" })).toBeInTheDocument();
+    for (const name of ["Right now", "Within 15 minutes", "Within 30 minutes", "Later today"]) {
+      expect(within(sheet).queryByRole("button", { name })).not.toBeInTheDocument();
+    }
+    expect(within(sheet).queryByRole("status", { name: "Landlord availability" })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "Back" })).toBeInTheDocument();
   });
 
   it("books an open time from the landlord's calendar", async () => {
     mocks.scheduled.mockResolvedValue({ success: true, data: { request: { ...accepted, status: "requested", window_choice: "scheduled", scheduled_for: slots[0]!.start } } });
-    render(<ContactSheet {...base} presence="offline" />);
+    render(<ContactSheet {...base} />);
     const sheet = await openSheet();
-    fireEvent.click(await within(sheet).findByRole("button", { name: "Request a showing" }));
+    fireEvent.click(await within(sheet).findByRole("button", { name: "Book a viewing" }));
     const calendar = await within(sheet).findByRole("group", { name: "Viewing calendar" });
     expect(mocks.availability).toHaveBeenCalledWith(listingId);
 
@@ -126,29 +96,32 @@ describe("ContactSheet", () => {
 
   it("explains when the landlord has not set viewing hours", async () => {
     mocks.availability.mockResolvedValue({ success: true, data: { slots: [], hasHours: false, inHoursNow: false } });
-    render(<ContactSheet {...base} presence="offline" />);
+    render(<ContactSheet {...base} />);
     const sheet = await openSheet();
-    fireEvent.click(await within(sheet).findByRole("button", { name: "Request a showing" }));
+    fireEvent.click(await within(sheet).findByRole("button", { name: "Book a viewing" }));
     expect(await within(sheet).findByText("This landlord hasn't set viewing hours yet.")).toBeVisible();
+    expect(within(sheet).getByText(/Message them to agree a time/)).toBeVisible();
     expect(within(sheet).queryByRole("group", { name: "Viewing calendar" })).not.toBeInTheDocument();
   });
 
-  it("keeps the quick times when the calendar cannot load", async () => {
+  it("offers a retry when the calendar cannot load", async () => {
     mocks.availability.mockResolvedValue({ success: false, error: "Viewing times could not be loaded. Try again." });
     render(<ContactSheet {...base} />);
     const sheet = await openSheet();
-    fireEvent.click(await within(sheet).findByRole("button", { name: "Request a showing" }));
+    fireEvent.click(await within(sheet).findByRole("button", { name: "Book a viewing" }));
     expect(await within(sheet).findByText("Viewing times could not be loaded. Try again.")).toBeVisible();
-    expect(within(sheet).getByRole("button", { name: "Within 15 minutes" })).toBeEnabled();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(mocks.availability).toHaveBeenCalledTimes(2));
   });
 
-  it("keeps WhatsApp, Call and Email as one quiet row at the end", async () => {
+  it("keeps WhatsApp as the only direct contact, at the end, and never links a phone or email", async () => {
     render(<ContactSheet {...base} contact={{ whatsapp: "+27215550100", phone: "+27215550100", email: "a@example.com" }} />);
     const sheet = await openSheet();
     const direct = within(sheet).getByRole("group", { name: "Direct contact" });
-    expect(within(direct).getAllByRole("link").map(link => link.textContent)).toEqual(["WhatsApp", "Call", "Email"]);
+    expect(within(direct).getAllByRole("link").map(link => link.textContent)).toEqual(["WhatsApp"]);
+    expect(sheet.querySelector('a[href^="tel:"], a[href^="mailto:"]')).toBeNull();
     const all = Array.from(sheet.querySelectorAll("button, a"));
-    expect(all.indexOf(within(direct).getByRole("link", { name: "WhatsApp" }))).toBeGreaterThan(all.indexOf(within(sheet).getByRole("button", { name: "Request a showing" })));
+    expect(all.indexOf(within(direct).getByRole("link", { name: "WhatsApp" }))).toBeGreaterThan(all.indexOf(within(sheet).getByRole("button", { name: "Book a viewing" })));
   });
 
   it("shows an active showing on the trigger and at the top of the sheet", async () => {
@@ -158,7 +131,7 @@ describe("ContactSheet", () => {
     fireEvent.click(trigger);
     const sheet = await screen.findByRole("dialog");
     expect(within(sheet).getByText("Accepted. Message the landlord or check in when you arrive.")).toBeVisible();
-    expect(within(sheet).queryByRole("button", { name: "Request a showing" })).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole("button", { name: "Book a viewing" })).not.toBeInTheDocument();
   });
 
   it("opens straight away for a message deep link", async () => {
@@ -174,16 +147,22 @@ describe("ContactSheet", () => {
     expect(mocks.current).not.toHaveBeenCalled();
   });
 
-  it("offers guests sign-in plus the lister's direct contact", async () => {
+  it("treats a phone-only lister as having no direct contact", () => {
     render(<ContactSheet {...base} authenticated={false} contact={{ phone: "+27215550100" }} />);
+    expect(screen.getByRole("button", { name: "Sign in to contact" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Call" })).not.toBeInTheDocument();
+  });
+
+  it("offers guests sign-in plus the lister's WhatsApp", async () => {
+    render(<ContactSheet {...base} authenticated={false} contact={{ whatsapp: "+27215550100" }} />);
     const sheet = await openSheet();
     expect(within(sheet).getByRole("button", { name: "Sign in to message" })).toBeInTheDocument();
-    expect(within(sheet).getByRole("link", { name: "Call" })).toHaveAttribute("href", "tel:+27215550100");
-    expect(within(sheet).queryByRole("button", { name: "Request a showing" })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", expect.stringMatching(/^https:\/\/wa\.me\/27215550100/));
+    expect(within(sheet).queryByRole("button", { name: "Book a viewing" })).not.toBeInTheDocument();
   });
 
   it("messages a seller directly when there is nothing else to choose", () => {
-    render(<ContactSheet {...base} kind="sale" presence={null} />);
+    render(<ContactSheet {...base} kind="sale" />);
     fireEvent.click(screen.getByRole("button", { name: "Message the seller" }));
     expect(base.onMessage).toHaveBeenCalledOnce();
   });

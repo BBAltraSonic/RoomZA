@@ -9,8 +9,9 @@ export const publicContactSchema = z.object({
 }).strict();
 export type PublicContact = z.infer<typeof publicContactSchema>;
 
+/** Guests reach listers by message only: WhatsApp. A stored phone or email is not a way to enquire. */
 export function hasPublicContact(contact?: PublicContact | null) {
-  return Boolean(contact?.phone || contact?.whatsapp || contact?.email);
+  return Boolean(contact?.whatsapp);
 }
 export function readPublicContact(value: unknown, consent: unknown): PublicContact | null {
   if (consent !== true) return null;
@@ -19,7 +20,7 @@ export function readPublicContact(value: unknown, consent: unknown): PublicConta
 }
 export function requirePublicContact(contact: unknown, consent: unknown) {
   const parsed = publicContactSchema.parse(contact ?? {});
-  if (!hasPublicContact(parsed)) throw new Error("Add a public phone, WhatsApp number or email for guest enquiries.");
+  if (!hasPublicContact(parsed)) throw new Error("Add a public WhatsApp number for guest enquiries.");
   if (consent !== true) throw new Error("Confirm permission to publish these contact details.");
   return parsed;
 }
