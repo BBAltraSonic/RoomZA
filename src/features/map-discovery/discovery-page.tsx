@@ -1,5 +1,5 @@
 "use client";
-import { DiscoveryShell, discoveryRailClassName } from "@/features/discovery/discovery-shell";
+import { DiscoveryShell, discoveryRailClassName, useDesktopDiscovery } from "@/features/discovery/discovery-shell";
 import { DiscoverySheetOnly, DiscoverySheetPanel, DiscoveryToolbarDock } from "@/components/navigation/discovery-search-dock";
 import { focusDockAssistant, useRegisterDockAssistant } from "@/features/piko/dock-assistant";
 import { countNewSince } from "@/features/assistant/welcome-back";
@@ -54,11 +54,9 @@ import { MapViewLoader } from "./map-view-loader";
 import { pushDiscoveryUrl, replaceDiscoveryUrl } from "./discovery-url";
 import type { ClusterPreviewPayload, MapViewProps } from "./map-view";
 import type { ViewportContext } from "./lib/viewport-context";
-import { EmptyStateCapture } from "./empty-state-capture";
-import { QuickFilterEmptyState } from "./quick-filter-empty-state";
 import { useFavorites } from "./hooks/use-favorites";
 import { PropertyQuickFilters, propertyQuickFilterLabel } from "./desktop-filter-row";
-import { FilterBar, type FilterState } from "./filter-bar";
+import type { FilterState } from "./filter-bar";
 import { PropertyEmptyState } from "./property-empty-state";
 import { LocationSelector } from "./location-selector";
 import {
@@ -87,7 +85,8 @@ import { FeedCardSkeleton } from "@/features/swipe-feed/feed-card-skeleton";
 import { feedEntry } from "@/features/swipe-feed/feed-entry";
 import { useGuestSaveIds, usePassedListingIds } from "@/features/swipe-feed/feed-marks";
 import { isFeedMapEnabled, isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
-import { EMPTY_FEED_QUEUE, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
+import { EMPTY_FEED_QUEUE, FEED_MAP_UPCOMING, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
+import { FeedViewSwitch, type FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
 
 const ListingCarousel = dynamic(
   () => import("./mobile/listing-carousel").then((module) => module.ListingCarousel),
@@ -95,6 +94,19 @@ const ListingCarousel = dynamic(
     loading: () => <ListingCarouselSkeleton />,
   },
 );
+
+// The list's empty states (the list shows only when the swipe feed is off) load when shown.
+const EmptyStateCapture = dynamic(() => import("./empty-state-capture").then((module) => module.EmptyStateCapture), { ssr: false });
+const QuickFilterEmptyState = dynamic(() => import("./quick-filter-empty-state").then((module) => module.QuickFilterEmptyState), { ssr: false });
+
+// The full filters show only once Filters is opened, so they load then.
+const FilterBar = dynamic(() => import("./filter-bar").then((module) => module.FilterBar), {
+  ssr: false,
+  loading: () => <div aria-hidden="true" className="h-40 animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />,
+});
+
+// Phones, map view: the feed's cards as a row over the map. Loads only when the map view opens.
+const HomesMapRow = dynamic(() => import("@/features/swipe-feed/homes-map-row").then((module) => module.HomesMapRow), { ssr: false });
 
 // The assistant panel loads only when someone opens it, keeping it out of the first-load bundle.
 const AssistantPanel = dynamic(() => import("@/features/assistant/assistant-panel").then((module) => module.AssistantPanel), { ssr: false });
@@ -122,8 +134,8 @@ function loadRecentSearches() {
 function createDiscoveryParams(searchParams: Pick<URLSearchParams, "toString">) {
   const params = new URLSearchParams(searchParams.toString());
   params.delete("placeId");
-  // The feed is the only view, so the old map/feed switch (`view`) means nothing; drop it as links are rewritten.
-  params.delete("view");
+  // Only the phone map view (`view=map`) is still a view; older values (the old map/feed switch) are dropped.
+  if (params.get("view") !== "map") params.delete("view");
   return params;
 }
 
@@ -429,14 +441,19 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and "Search this area".
   const feedMapOn = feedOpen && isFeedMapEnabled(feedMapMode, searchParams);
   const [feedQueue, setFeedQueue] = useState<FeedQueue>(EMPTY_FEED_QUEUE);
-  // An old link may still carry the map/feed switch (`view`). It means nothing now, so tidy the address.
+  // Phones: the map with a row of the feed's cards (`view=map`); Back returns to the feed.
+  const desktopLayout = useDesktopDiscovery();
+  const mapView = feedMapOn && !desktopLayout && searchParams.get("view") === "map";
+  const [mapRowHeight, setMapRowHeight] = useState(0);
+  // An old link may still carry the old map/feed switch (`view`). Unless it is the phone map view, tidy the address.
+  const keepsView = feedMapOn && searchParams.get("view") === "map";
   useEffect(() => {
-    if (!searchParams.has("view")) return;
+    if (!searchParams.has("view") || keepsView) return;
     const params = new URLSearchParams(searchParams.toString());
     params.delete("view");
     const query = params.toString();
     replaceDiscoveryUrl(`${pathname}${query ? `?${query}` : ""}`);
-  }, [pathname, searchParams]);
+  }, [keepsView, pathname, searchParams]);
 
   const handleFeedCursorChange = useCallback((listingId: string | null) => {
     setSelectedListingId(listingId ?? undefined);
@@ -448,6 +465,29 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     // Swiping moves through listings; it should not fill Back with every card.
     replaceDiscoveryUrl(`${pathname}?${params.toString()}`);
   }, [pathname, searchParams, setPreviewedListingId, setSelectedListingId]);
+  /** Feed ↔ map on phones. Opening the map adds a history entry, so Back returns to the feed. */
+  const changeFeedView = useCallback((mode: FeedViewMode, listingId?: string) => {
+    const params = createDiscoveryParams(searchParams);
+    if (listingId && pathname === "/") params.set("listingId", listingId);
+    if (mode === "map") {
+      params.set("view", "map");
+      pushDiscoveryUrl(`${pathname}?${params.toString()}`);
+      return;
+    }
+    params.delete("view");
+    const query = params.toString();
+    replaceDiscoveryUrl(`${pathname}${query ? `?${query}` : ""}`);
+  }, [pathname, searchParams]);
+  // Swiping the row over the map chooses a card: its pin lights up and the feed opens on it.
+  const handleMapRowChange = useCallback((listingId: string) => {
+    setFeedTarget(listingId);
+    handleFeedCursorChange(listingId);
+  }, [handleFeedCursorChange]);
+  const handleOpenInFeed = useCallback((listingId: string) => {
+    setFeedTarget(listingId);
+    setSelectedListingId(listingId);
+    changeFeedView("feed", listingId);
+  }, [changeFeedView, setSelectedListingId]);
   const [showFilters, setShowFilters] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   // Start in Browse, the sheet's lowest position; Full List is reserved for
@@ -1712,6 +1752,28 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   );
 
   const { restartToken: feedRestartToken, onAreaSearch: handleFeedAreaSearch } = useAreaSearchRestart(isLoadingResults);
+  // The row over the map holds the feed's cards in its order, without the ones passed this
+  // visit (a passed home chosen from its pin comes back, as it does in the feed).
+  const mapRowCards = useMemo(
+    () => (mapView ? cards.filter((card) => !feedPassedIds.has(card.id) || card.id === selectedListingId) : []),
+    [cards, feedPassedIds, mapView, selectedListingId],
+  );
+  // While the feed is hidden behind the map, the row is the queue: its card is on screen, the next ones are numbered.
+  const mapPinQueue = useMemo<FeedQueue>(() => {
+    if (!mapView) return feedQueue;
+    const ids = mapRowCards.map((card) => card.id);
+    const index = selectedListingId ? ids.indexOf(selectedListingId) : -1;
+    return { current: selectedListingId ?? null, upcoming: index >= 0 ? ids.slice(index + 1, index + 1 + FEED_MAP_UPCOMING) : [] };
+  }, [feedQueue, mapRowCards, mapView, selectedListingId]);
+  // "Search this area" in the map view starts the row at its first card too, once the new homes are in.
+  const rowRestartRef = useRef(feedRestartToken);
+  useEffect(() => {
+    if (rowRestartRef.current === feedRestartToken) return;
+    rowRestartRef.current = feedRestartToken;
+    const first = mapRowCards[0];
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- also rewrites the address, which cannot happen during render
+    if (mapView && first) handleMapRowChange(first.id);
+  }, [feedRestartToken, handleMapRowChange, mapRowCards, mapView]);
 
   const mapProps: MapViewProps = {
     mapApiKey,
@@ -1727,7 +1789,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     initialCenter,
     searchQuery: selectedArea || urlQuery,
     searchTarget,
-    mobileBottomPadding: mobileSheetHeight,
+    mobileBottomPadding: mapView ? mapRowHeight : mobileSheetHeight,
     fitListingsRequest,
     clusterFitRequest,
     detailOpen: Boolean(detailListing) || feedOpen,
@@ -1737,7 +1799,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     passedListingIds: feedEnabled ? feedPassedIds : undefined,
     ...(feedMapOn ? {
       feedMap: true,
-      upcomingListingIds: feedQueue.upcoming,
+      upcomingListingIds: mapPinQueue.upcoming,
       savedListingIds,
       onAreaSearch: handleFeedAreaSearch,
     } : {}),
@@ -1765,6 +1827,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
       <div ref={discoveryHeaderRef} className="relative z-[var(--z-chrome)] shrink-0">
         <PinpointHeader category="property" areaId={selectedAreaId} area={selectedArea}
           propertyHref={`${pathname}?${searchParams.toString()}`}
+          viewSwitch={feedMapOn ? <FeedViewSwitch value={mapView ? "map" : "feed"} onChange={changeFeedView} /> : undefined}
           count={!isLoadingResults && !listingError ? filteredListings.length : undefined}
           location={<LocationSelector idPrefix="desktop" selectedLocation={selectedArea?.split(",")[0]} viewingArea={!selectedArea ? resultLocationLabel : undefined} onSelect={handleLocationSelect} />}
           searchActive={Boolean(draftSearchQuery)}
@@ -1963,6 +2026,11 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
           </div>
         ) : (
           <ListingDetailPanel listing={detailListing} initialIntent={initialIntent} onBack={closeDetailPanel} />
+        ) : undefined}
+        mobileView={mapView ? "map" : "detail"}
+        mobileMapOverlay={mapView ? (
+          <HomesMapRow cards={mapRowCards} currentId={selectedListingId ?? null} onCurrentChange={handleMapRowChange}
+            onOpenInFeed={handleOpenInFeed} onHeightChange={setMapRowHeight} />
         ) : undefined}
         detailLabel={feedOpen ? "Listing feed" : "Property details"}
         detailPlacement={feedOpen ? "rail" : "floating"}

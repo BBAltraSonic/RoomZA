@@ -16,9 +16,9 @@ export function PinpointChrome({
   </header>;
 }
 
-export function PinpointBrandLink({ tagline = false }: { tagline?: boolean }) {
+export function PinpointBrandLink({ tagline = false, nameClassName }: { tagline?: boolean; nameClassName?: string }) {
   return <Link prefetch={false} href="/" aria-label="Pinpoint home" className={styles.brandLink}>
-    <BrandLogo size={26} tagline={tagline} />
+    <BrandLogo size={26} tagline={tagline} nameClassName={nameClassName} />
   </Link>;
 }
 

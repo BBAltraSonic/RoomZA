@@ -31,6 +31,11 @@ const captured = vi.hoisted(() => {
 });
 
 vi.mock("motion/react", () => ({ useReducedMotion: () => true }));
+vi.mock("next/image", () => ({
+  __esModule: true,
+  // eslint-disable-next-line @next/next/no-img-element
+  default: ({ alt }: { alt?: string }) => <img alt={alt ?? ""} />,
+}));
 vi.mock("@/lib/maptiler", () => ({ getMapTilerStyleUrl: () => "fixture-style", forwardGeocode: vi.fn() }));
 vi.mock("react-map-gl/maplibre", async () => {
   const React = await import("react");
@@ -218,5 +223,31 @@ describe("Search this area on the Specials map", () => {
     expect(screen.getByRole("button", { name: "Search this area" })).toBeInTheDocument();
     rerender({ feedMap: false });
     expect(screen.queryByRole("button", { name: "Search this area" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Specials pin preview beside the feed", () => {
+  const desktop = (matches: boolean) => Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({ matches: matches && query.includes("min-width"), media: query, addEventListener: () => {}, removeEventListener: () => {} }),
+  });
+  afterEach(() => { Reflect.deleteProperty(window, "matchMedia"); });
+
+  it("should preview the pin being pointed at on desktop, but not the card on screen", () => {
+    desktop(true);
+    const { rerender } = view({ feedMap: true, selectedId: "a", previewedId: "b" });
+    expect(screen.getByText("Click to show it in the feed")).toBeInTheDocument();
+    expect(document.querySelector("[data-slot='feed-pin-preview']")).toHaveTextContent("Special b");
+    rerender({ previewedId: "a" });
+    expect(document.querySelector("[data-slot='feed-pin-preview']")).toBeNull();
+  });
+
+  it("should not preview on phones or away from the feed", () => {
+    desktop(false);
+    const { rerender } = view({ feedMap: true, selectedId: "a", previewedId: "b" });
+    expect(document.querySelector("[data-slot='feed-pin-preview']")).toBeNull();
+    desktop(true);
+    rerender({ feedMap: false, previewedId: "c" });
+    expect(document.querySelector("[data-slot='feed-pin-preview']")).toBeNull();
   });
 });

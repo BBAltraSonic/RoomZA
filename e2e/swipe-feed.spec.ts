@@ -193,6 +193,49 @@ test("desktop: the map follows the feed, numbers what's next, and a numbered pin
   await expect(key).toBeVisible();
 });
 
+test("phone: Map shows the feed's cards as a row over the map, a swipe moves the pin, and Open in feed or Back returns", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chrome", "Phone flow.");
+  test.skip(!feedMapOn, "Start the server with SWIPE_FEED_MAP=on or preview to run the map view flow.");
+  await installRoutes(page);
+  await page.goto(withFlag("/"));
+
+  await expect(feed(page).getByText("1 / 3")).toBeVisible({ timeout: 30_000 });
+  const first = await currentId(page);
+  const views = page.getByRole("group", { name: "View" });
+  await expect(views.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true");
+
+  // Map: the feed steps aside and its cards sit in a row over the map, starting on the one that was on screen.
+  await views.getByRole("button", { name: "Map" }).click();
+  await expect(page).toHaveURL(/view=map/);
+  await expect(feed(page)).toHaveCount(0);
+  const row = page.getByRole("list", { name: "Homes on the map" });
+  await expect(page.getByText("1 of 3 homes in this area")).toBeVisible();
+  await expect(row.locator('li[aria-current="true"]').getByRole("article")).toHaveAccessibleName(titleOf(first));
+  await expect(page.getByRole("button", { name: new RegExp(`^${titleOf(first)} - .*, on screen in the feed$`) })).toBeAttached();
+  // The categories and Filters keep the feed's look over the map.
+  await expect(page.getByRole("button", { name: /Filters/ })).toBeVisible();
+
+  // A swipe chooses the next card: the count, the pin and the address follow.
+  await row.evaluate((list) => list.scrollBy({ left: list.clientWidth, behavior: "instant" }));
+  await expect(page.getByText("2 of 3 homes in this area")).toBeVisible();
+  const chosen = await row.locator('li[aria-current="true"]').getAttribute("data-row-id");
+  expect(chosen).not.toBe(first);
+  await expect(page).toHaveURL(new RegExp(`listingId=${chosen}`));
+  await expect(page.getByRole("button", { name: new RegExp(`^${titleOf(chosen!)} - .*, on screen in the feed$`) })).toBeAttached();
+
+  // Open in feed: back to one card at a time, on the one chosen.
+  await row.locator('li[aria-current="true"]').getByRole("button", { name: "Open in feed" }).click();
+  await expect(page).not.toHaveURL(/view=map/);
+  await expect(currentCard(page)).toHaveAccessibleName(titleOf(chosen!));
+
+  // Back from the map returns to the feed.
+  await views.getByRole("button", { name: "Map" }).click();
+  await expect(page.getByText("2 of 3 homes in this area")).toBeVisible();
+  await page.goBack();
+  await expect(currentCard(page)).toBeVisible();
+  await expect(page).not.toHaveURL(/view=map/);
+});
+
 test("a dead listing link says so and carries on with the area", async ({ page }) => {
   await installRoutes(page);
   await page.goto(withFlag(`/listing/${GONE_ID}`));

@@ -12,7 +12,9 @@ import Map, {
 import mapLibrePackage from "maplibre-gl/package.json";
 const mapLibreVersion = mapLibrePackage.version;
 import { CalendarDays, MapPin } from "lucide-react";
+import Image from "next/image";
 import { useMapTilerStyle } from "@/lib/map-dark-style";
+import { useDesktopDiscovery } from "./discovery-shell";
 import { cn } from "@/lib/utils";
 import { useDarkTheme } from "@/lib/use-dark-theme";
 import {
@@ -34,7 +36,7 @@ import { zoomBucket } from "@/features/map-discovery/lib/marker-window";
 import { animatedPinIds, eventWhenLabel, formatPinDistance, pinPulseDelay } from "@/features/map-discovery/lib/pin-content";
 import { markerDisplayMode } from "@/features/map-discovery/lib/viewport-context";
 import type { MapCamera } from "@/features/map-discovery/map-view";
-import { FEED_MAP_UPCOMING, feedPinLabel, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
+import { FEED_FOLLOW_INSET, FEED_MAP_UPCOMING, feedPinLabel, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
 import { AreaSearchPill, FeedMapKey, FeedPinBadges } from "@/features/swipe-feed/feed-map-ui";
 
 export type DiscoveryMapPoint = {
@@ -52,6 +54,8 @@ export type DiscoveryMapPoint = {
   amount?: number;
   onNow?: boolean;
   isNew?: boolean;
+  /** The first photo, for the preview beside the feed. */
+  imageUrl?: string;
 };
 export type DiscoveryMapProps = {
   mapApiKey?: string;
@@ -92,6 +96,8 @@ export type DiscoveryMapProps = {
   savedIds?: ReadonlySet<string>;
   /** "Search this area" was pressed; the new bounds were already reported. */
   onAreaSearch?: () => void;
+  /** Phones, map view: how much of the map's bottom the card row covers. A pin under it counts as off screen. */
+  coveredBottom?: number;
 };
 
 const WORLD_BOUNDS: ViewportBounds = { west: -180, south: -85, east: 180, north: 85 };
@@ -188,6 +194,22 @@ const PointMarker = memo(function PointMarker({ point, selected, previewed, dimm
   );
 });
 
+/** Desktop, beside the feed: what a pin is before clicking it opens it in the feed. */
+function PointPreview({ point }: { point: DiscoveryMapPoint }) {
+  return (
+    <div data-slot="feed-pin-preview" className="flex w-60 gap-3 p-2 text-left">
+      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
+        {point.imageUrl ? <Image src={point.imageUrl} alt="" fill sizes="64px" className="object-cover" /> : null}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 text-sm font-semibold leading-tight text-ink">{point.title}</p>
+        {point.priceLabel ?? point.headline ? <p className="mt-0.5 text-sm font-extrabold text-ink">{point.priceLabel ?? point.headline}</p> : null}
+        <p className="mt-1 text-xs text-muted-foreground">Click to show it in the feed</p>
+      </div>
+    </div>
+  );
+}
+
 const PIN_MODES = { density: "dot", prices: "full", details: "full" } as const satisfies Record<ReturnType<typeof markerDisplayMode>, PinMode>;
 
 /** Lives inside the map's clock so pins and their motion budget follow time remaining. */
@@ -235,7 +257,7 @@ export function DiscoveryMap({
   onBoundsChange, onUserLocation, userLocation, serverNow,
   searchQuery, selectedCard, onCloseSelection,
   initialCamera, onCameraChange, arrival = 0,
-  feedMap = false, upcomingIds, savedIds, onAreaSearch,
+  feedMap = false, upcomingIds, savedIds, onAreaSearch, coveredBottom = 0,
 }: DiscoveryMapProps) {
   const ref = useRef<MapRef>(null);
   const pane = useRef<HTMLDivElement>(null);
@@ -255,6 +277,8 @@ export function DiscoveryMap({
   const [pendingArea, setPendingArea] = useState<ViewportBounds | null>(null);
   const feedMapRef = useRef(feedMap);
   useEffect(() => { feedMapRef.current = feedMap; }, [feedMap]);
+  const coveredRef = useRef(coveredBottom);
+  useEffect(() => { coveredRef.current = coveredBottom; }, [coveredBottom]);
   const [pendingFeedMap, setPendingFeedMap] = useState(feedMap);
   if (pendingFeedMap !== feedMap) {
     setPendingFeedMap(feedMap);
@@ -395,11 +419,14 @@ export function DiscoveryMap({
         const clicked = clickedPin.current === selectedId;
         clickedPin.current = null;
         const container = map.getMap().getContainer();
-        if (!clicked && isInsideView(map.project([selected.longitude, selected.latitude]), { width: container.clientWidth, height: container.clientHeight })) return;
+        const covered = coveredRef.current;
+        if (!clicked && isInsideView(map.project([selected.longitude, selected.latitude]), { width: container.clientWidth, height: container.clientHeight }, { ...FEED_FOLLOW_INSET, bottom: FEED_FOLLOW_INSET.bottom + covered })) return;
         moveIntent.current = "quiet";
       }
+      const covered = feedMapRef.current ? coveredRef.current : 0;
       ref.current?.easeTo({
         center: [selected.longitude, selected.latitude],
+        ...(covered > 0 ? { offset: [0, -covered / 2] as [number, number] } : {}),
         duration: reducedMotion ? 0 : 250,
       });
     }
@@ -407,6 +434,9 @@ export function DiscoveryMap({
   // Last, so a camera command from the same render, such as a newly chosen location, goes first.
   useArrivalFlight(intro, ref, loaded, arrival, Boolean(reducedMotion));
   const selectedPoint = points.find(point => point.id === selectedId);
+  // Beside the feed on desktop, pointing at another pin previews it; the card on screen needs none.
+  const desktop = useDesktopDiscovery();
+  const hoveredPoint = feedMap && desktop && previewedId && previewedId !== selectedId ? points.find(point => point.id === previewedId) : undefined;
   const directions = selectedPoint ? () => {
     const url = buildExternalDirectionsUrl({ destination: { lat: selectedPoint.latitude, lng: selectedPoint.longitude }, label: selectedPoint.title, userAgent: navigator.userAgent, platform: navigator.platform });
     if (url.startsWith("geo:")) window.location.href = url;
@@ -433,6 +463,7 @@ export function DiscoveryMap({
   if (!mapStyle) return <div className="h-full min-h-0 bg-muted" data-slot="category-map" />;
   const timedLayer = <>
     <PointMarkers points={singles} selectedId={selectedId} previewedId={previewedId} passedIds={passedIds} feedMap={feedMap} upcomingIds={upcomingIds} savedIds={savedIds} mode={PIN_MODES[markerDisplayMode(zoom)]} userLocation={userLocation} onSelect={selectPin} onPreviewChange={onPreviewChange} />
+    {hoveredPoint ? <Popup latitude={hoveredPoint.latitude} longitude={hoveredPoint.longitude} anchor="bottom" offset={48} closeButton={false} closeOnClick={false} className="pinpoint-map-popup pointer-events-none" maxWidth="16rem"><PointPreview point={hoveredPoint} /></Popup> : null}
     {selectedPoint && selectedCard ? <Popup latitude={selectedPoint.latitude} longitude={selectedPoint.longitude} maxWidth="none" offset={34} closeButton={false} closeOnClick={false} onClose={onCloseSelection} className={styles.popup}><div className={styles.popupCard}>{selectedCard}</div></Popup> : null}
   </>;
   return (

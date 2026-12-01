@@ -162,5 +162,26 @@ it("puts a rail detail flush under the app bar on phones", () => {
   expect(sheet.style.top).toBe("0px");
   expect(sheet.className).not.toContain("rounded-t-2xl");
   // Filters opened from the bar rise over the feed, since the sheet they normally open in is away.
-  expect(sheet.querySelector('[data-slot="discovery-feed-panel"]')).not.toBeNull();
+  // The panel sits beside the feed, not in it, so it still opens while the map view hides the feed.
+  expect(sheet.querySelector('[data-slot="discovery-feed-panel"]')).toBeNull();
+  expect(sheet.parentElement!.querySelector('[data-slot="discovery-feed-panel"]')).not.toBeNull();
+});
+
+it("steps the phone feed aside for the map view, keeping it mounted, and draws the overlay over the map", () => {
+  const view = (mobileView: "detail" | "map") => <DiscoveryShell sheetKey="rail-phone" resultsLabel="Nearby results" detailLabel="Listing feed" detailPlacement="rail"
+    header={<header>Navigation</header>} map={<button>Map marker</button>} results={<p>Listing cards</p>} detail={<p>Feed</p>}
+    mobileView={mobileView} mobileMapOverlay={<p>Card row</p>} />;
+  const { rerender } = render(view("detail"));
+  expect(screen.queryByText("Card row")).not.toBeInTheDocument();
+  const feed = screen.getByText("Feed");
+  rerender(view("map"));
+  expect(screen.getByText("Card row")).toBeInTheDocument();
+  // Hidden, not unmounted: the same node comes back on the same card.
+  expect(screen.queryByRole("complementary", { name: "Listing feed" })).not.toBeInTheDocument();
+  expect(feed).toBeInTheDocument();
+  expect(document.querySelector('[data-slot="discovery-feed-panel"]')).not.toBeNull();
+  rerender(view("detail"));
+  expect(screen.getByText("Feed")).toBe(feed);
+  expect(screen.getByRole("complementary", { name: "Listing feed" })).toBeVisible();
+  expect(screen.queryByText("Card row")).not.toBeInTheDocument();
 });

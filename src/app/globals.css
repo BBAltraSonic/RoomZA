@@ -405,10 +405,14 @@ body[data-navigation-focus="true"] {
    clear of the dock instead. */
 :root { --feed-bottom-inset: 0px; }
 @media (max-width: 1023px) {
-  body[data-feed-immersive="true"][data-mobile-nav="visible"] {
+  body:is([data-feed-immersive="true"], [data-feed-map-view="true"])[data-mobile-nav="visible"] {
     --app-mobile-nav-offset: 0px;
     --feed-bottom-inset: calc(var(--mobile-bottom-nav-h) + var(--mobile-safe-bottom));
   }
+  /* The feed's map view keeps the feed's top row (categories, Filters) over the map,
+     so the map's own controls start under it. */
+  body[data-feed-map-view="true"] [data-slot="map-controls"],
+  body[data-feed-map-view="true"] [data-slot="feed-area-search-bar"] { top: 4.5rem; }
 }
 
 /* An open control panel (such as Filters) takes the mobile sheet's room until it closes. */

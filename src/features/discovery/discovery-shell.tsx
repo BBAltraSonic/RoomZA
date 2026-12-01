@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { DiscoveryFeedPanelHost, DiscoverySearchProvider, DiscoveryToolbarDock } from "@/components/navigation/discovery-search-dock";
 import { MobileBottomSheet } from "@/features/map-discovery/mobile/bottom-sheet";
 import { parseStoredSnap, type SheetSnap } from "@/features/map-discovery/lib/sheet";
@@ -16,6 +16,11 @@ const subscribeDesktop = (callback: () => void) => {
 };
 const desktopSnapshot = () => window.matchMedia?.(desktopQuery).matches ?? false;
 
+/** Whether the discovery layout is the desktop one (results rail beside the map). False on the server. */
+export function useDesktopDiscovery() {
+  return useSyncExternalStore(subscribeDesktop, desktopSnapshot, () => false);
+}
+
 type DiscoverySurface = "desktop" | "mobile";
 
 /** The results panel: a card on the dark map stage, so the map still reads as the page. */
@@ -30,7 +35,15 @@ export function DiscoveryShell({
   header, results, map, resultsLabel, compactResults = false, detail,
   detailLabel = "Special details", detailPlacement = "floating", sheetKey = "discovery", resultsSummary,
   announcements, progress, rail, sheet, onSearchFocus, detailExpanded, onToggleDetailExpanded, onCloseDetail,
+  mobileView = "detail", mobileMapOverlay,
 }: {
+  /**
+   * Phones only. "map" steps the detail (the swipe feed) aside to show the map, keeping it
+   * mounted but hidden so it comes back on the same card, and draws `mobileMapOverlay`
+   * over the map. Desktop always shows both.
+   */
+  mobileView?: "detail" | "map";
+  mobileMapOverlay?: ReactNode;
   /** Content can differ per surface, such as a compact desktop detail. */
   detail?: ReactNode | ((surface: DiscoverySurface) => ReactNode);
   detailLabel?: string;
@@ -63,7 +76,7 @@ export function DiscoveryShell({
   onToggleDetailExpanded?: () => void;
   onCloseDetail?: () => void;
 }) {
-  const desktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, () => false);
+  const desktop = useDesktopDiscovery();
   const [ownSnap, setOwnSnap] = useState<SheetSnap>("browse");
   const [ownDetailExpanded, setOwnDetailExpanded] = useState(false);
   const scrollTop = useRef(0);
@@ -74,6 +87,14 @@ export function DiscoveryShell({
   const expanded = detailExpanded ?? ownDetailExpanded;
   const detailContent = typeof detail === "function" ? detail(desktop ? "desktop" : "mobile") : detail;
   const detailInRail = desktop && Boolean(detailContent) && detailPlacement === "rail";
+  const mapShown = !desktop && mobileView === "map" && Boolean(detailContent);
+  // The map view keeps the feed's look up top: the categories and Filters float over it
+  // as they do over the photo (pinpoint-header.module.css), and the map runs under the dock.
+  useLayoutEffect(() => {
+    if (!mapShown) return;
+    document.body.dataset.feedMapView = "true";
+    return () => { delete document.body.dataset.feedMapView; };
+  }, [mapShown]);
   const hadDetail = useRef(Boolean(detailContent));
 
   useEffect(() => {
@@ -100,6 +121,19 @@ export function DiscoveryShell({
   const saveSheetHeight = useCallback((height: number) => {
     mapPane.current?.style.setProperty("--discovery-sheet-height", `${height}px`);
   }, []);
+  // What sits at the bottom of the map (a legend) stays clear of the map view's overlay, as it does of the sheet.
+  const overlay = useRef<HTMLDivElement>(null);
+  const hasOverlay = mapShown && Boolean(mobileMapOverlay);
+  useLayoutEffect(() => {
+    const node = overlay.current;
+    if (!hasOverlay || !node) return;
+    const measure = () => saveSheetHeight(node.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return () => saveSheetHeight(0);
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => { observer.disconnect(); saveSheetHeight(0); };
+  }, [hasOverlay, saveSheetHeight]);
   const parentSheetHeight = sheet?.onVisibleHeightChange;
   const settleSheetHeight = useCallback((height: number) => {
     saveSheetHeight(height);
@@ -112,9 +146,10 @@ export function DiscoveryShell({
       changeSnap("browse");
     }
     hadDetail.current = Boolean(detailContent);
-    if (desktop || detailContent) saveSheetHeight(0);
+    // The map view's overlay reports its own height (above).
+    if ((desktop || detailContent) && !hasOverlay) saveSheetHeight(0);
     if (desktop && !detailContent && desktopScroll.current) desktopScroll.current.scrollTop = scrollTop.current;
-  }, [detailContent, desktop, changeSnap, saveSheetHeight]);
+  }, [detailContent, desktop, changeSnap, hasOverlay, saveSheetHeight]);
 
   const defaultRail = <aside aria-label={resultsLabel} className={discoveryRailClassName} data-slot="discovery-rail" data-compact={compactResults}>
     <DiscoveryToolbarDock className="shrink-0 border-b border-border/70 px-4 py-2.5" />
@@ -135,14 +170,15 @@ export function DiscoveryShell({
           </aside> : null}
         </div> : null}
         <section aria-label="Discovery map" className="relative h-full min-w-0 flex-1">{map}
+          {mapShown ? <div aria-hidden="true" data-slot="mobile-map-shade" className="pointer-events-none absolute inset-x-0 top-0 z-[var(--z-controls)] h-24 bg-gradient-to-b from-media-surface/55 to-transparent" /> : null}
+          {!desktop && mapShown && mobileMapOverlay ? <div ref={overlay} data-slot="mobile-map-overlay" className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-controls)]">{mobileMapOverlay}</div> : null}
           {desktop && detailContent && !detailInRail ? <FloatingDiscoveryDetail label={detailLabel} expanded={expanded} onClose={onCloseDetail} onToggleExpanded={onToggleDetailExpanded ?? (() => setOwnDetailExpanded(value => !value))}>{detailContent}</FloatingDiscoveryDetail> : null}
         </section>
-        {!desktop ? detailContent ? <aside aria-label={detailLabel} data-slot="mobile-detail-sheet" data-flush={detailPlacement === "rail" || undefined}
+        {!desktop ? detailContent ? <Activity mode={mapShown ? "hidden" : "visible"}><aside aria-label={detailLabel} data-slot="mobile-detail-sheet" data-flush={detailPlacement === "rail" || undefined}
           className={cn("absolute inset-x-0 bottom-0 z-[var(--z-detail-mobile)] overflow-hidden bg-panel shadow-[var(--elevation-3)] animate-in fade-in slide-in-from-bottom-12 duration-300 ease-[var(--ease-out-quart)] motion-reduce:animate-none", detailPlacement !== "rail" && "rounded-t-2xl")}
           style={{ top: detailPlacement === "rail" ? 0 : "max(0.5rem, env(safe-area-inset-top))" }}>
           <div className="h-full min-h-0">{detailContent}</div>
-          {detailPlacement === "rail" ? <DiscoveryFeedPanelHost /> : null}
-        </aside> : <MobileBottomSheet contained
+        </aside></Activity> : <MobileBottomSheet contained
           aria-label={snap === "full" ? "Show map" : "Open full listings list"}
           header={<div className="px-5 pb-3"><p className="text-sm font-semibold">{resultsLabel}</p>{resultsSummary}</div>}
           onContentScrollPositionChange={saveScrollTop} getInitialScrollTop={getScrollTop}
@@ -152,6 +188,9 @@ export function DiscoveryShell({
           onDragHeightChange={saveSheetHeight}>
           {sheet?.children ?? results}
         </MobileBottomSheet> : null}
+        {/* Filters and the like rise from the bottom over the feed, or over the map in map view.
+            Outside the feed, so hiding the feed behind the map never hides an open panel. */}
+        {!desktop && detailContent && detailPlacement === "rail" ? <div className="pointer-events-none absolute inset-0 z-[calc(var(--z-detail-mobile)+1)]"><DiscoveryFeedPanelHost /></div> : null}
       </div>
     </main>
   </DiscoverySearchProvider>;

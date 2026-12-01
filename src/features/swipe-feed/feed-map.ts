@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { localStore, readJson, subscribeToKey, writeJson } from "./browser-storage";
 import { upcomingIds, type FeedState } from "./feed-queue";
@@ -119,6 +119,21 @@ export function useFeedMapKeyHidden(): [boolean, (hidden: boolean) => void] {
 
 const subscribeKeyHidden = (onChange: () => void) => subscribeToKey(FEED_MAP_KEY_HIDDEN, onChange);
 const readKeyHidden = () => readJson(localStore(), FEED_MAP_KEY_HIDDEN) === true;
+
+/**
+ * Used by the feeds: each new `restartToken` starts the feed again at its first card,
+ * once. A feed hidden while the map shows (phones) runs its effects again when it comes
+ * back, and an old token must not throw away the card picked on the map meanwhile.
+ */
+export function useFeedRestart(restartToken: number, restart: () => void) {
+  // A feed that mounts after a search is already at its start (or on the card it was opened on).
+  const handled = useRef(restartToken);
+  useEffect(() => {
+    if (restartToken <= handled.current) return;
+    handled.current = restartToken;
+    restart();
+  }, [restart, restartToken]);
+}
 
 /** Used by the feeds: tells the map which card is on screen and which come next, only when that changes. */
 export function useQueueReport(state: FeedState, onQueueChange?: (queue: FeedQueue) => void) {

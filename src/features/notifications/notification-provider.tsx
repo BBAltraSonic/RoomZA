@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import type { NotificationItem } from "./inbox-contract";
 import { isToastClaimed } from "./toast-claims";
 import { NAVIGATION_IDENTITY_EVENT } from "@/features/auth/navigation-account-events";
