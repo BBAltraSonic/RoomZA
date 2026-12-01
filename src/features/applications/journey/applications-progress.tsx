@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
 import { Compass, Map } from "lucide-react";
 
 import { EmptyState, MetricStrip } from "@/components/premium/primitives";
@@ -47,10 +49,10 @@ export function ApplicationsProgress({
           title="Your progress starts with the right home"
           description="Save a shortlist, compare the details, then apply. Each next step will appear here."
           action={
-            <Link href="/" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-forest px-4 text-sm font-medium text-primary-foreground hover:bg-forest/90">
+            <Button render={<Link href="/" />}>
               <Map className="size-4" aria-hidden="true" />
               Browse the map
-            </Link>
+            </Button>
           }
         />
       ) : (

@@ -123,12 +123,9 @@ export default async function ApplicationsPage({
           title="Your application journey starts on the map"
           description="Shortlist a home, review its costs, then apply when it fits. Status updates and viewing offers will appear here."
           action={
-            <Link
-              href="/"
-              className="inline-flex h-10 items-center justify-center rounded-md bg-forest px-4 text-sm font-medium text-primary-foreground hover:bg-forest/90"
-            >
+            <Button render={<Link href="/" />}>
               Explore homes
-            </Link>
+            </Button>
           }
         />
       ) : (

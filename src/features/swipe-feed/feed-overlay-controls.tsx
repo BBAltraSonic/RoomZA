@@ -8,16 +8,27 @@ import { cn } from "@/lib/utils";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { holdFeedImmersive } from "./feed-immersive";
 
-/** Plain icons and text on the photo, as short-video apps draw them: no pills, a soft shadow. */
-const plain = "pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-full text-media-foreground [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.6))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/** What the top row sits on: a photo, or the page itself (loading is done and no card is showing). */
+export type FeedBackdrop = "media" | "plain";
+
+/**
+ * Plain icons and text, as short-video apps draw them: no pills. Over a photo they
+ * are white with a soft shadow; over the page they take its ink, so they never wash out.
+ */
+const plainControl = (backdrop: FeedBackdrop) => cn(
+  "pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+  backdrop === "media" ? "text-media-foreground [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.6))]" : "text-ink",
+);
 
 /**
  * The feed's own controls, drawn over the photo so the photo can fill the card
  * (requirements 1.6, 2.4 and 2.5): the browse controls (`leading`), where you are in
  * the feed, and which filters are on. They stay put while a card is swiped away.
  */
-export function FeedOverlayControls({ surface, position, filters, solid = false, leading, onClose, className }: {
+export function FeedOverlayControls({ surface, position, filters, solid = false, backdrop = "media", leading, onClose, className }: {
   surface: "desktop" | "mobile";
+  /** "plain" when no photo is under the row (the empty state): no shade, ink-coloured controls. */
+  backdrop?: FeedBackdrop;
   /** The card is scrolled into its details: the row gets a solid strip instead of a soft shade. */
   solid?: boolean;
   /** Shown once a card is on screen. */
@@ -51,6 +62,14 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
     return holdFeedImmersive();
   }, [surface]);
 
+  // The header's categories float in this row on phones; they follow the same backdrop.
+  useEffect(() => {
+    if (surface !== "mobile") return;
+    document.body.dataset.feedBackdrop = backdrop;
+    return () => { delete document.body.dataset.feedBackdrop; };
+  }, [surface, backdrop]);
+  const plain = plainControl(backdrop);
+
   // On a phone the map is behind the feed; on desktop the map is beside it and the list is what comes back.
   const BackIcon = surface === "desktop" ? List : MapIcon;
   const backLabel = surface === "desktop" ? "List" : "Map";
@@ -60,7 +79,7 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
     // It wraps the controls, so it grows when they take a second line.
     <div data-slot="feed-top-shade" data-solid={solid || undefined}
       className={cn("pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pb-3 pt-5 transition-colors duration-200 motion-reduce:transition-none",
-        solid ? "bg-media-surface" : "bg-gradient-to-b from-media-surface/55 to-transparent", className)}>
+        solid ? "bg-media-surface" : backdrop === "media" ? "bg-gradient-to-b from-media-surface/55 to-transparent" : "bg-transparent", className)}>
       {/* One row: the browse controls (or a way back) on the left, then on the right the filters that
           are on (desktop) and the position. On phones the page's categories sit centred in the same
           row and Filters beside the position (pinpoint-header.module.css), so the browse controls take
@@ -87,7 +106,7 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
             <div role="group" aria-label="Filters on" className={cn(plain, "min-w-0 text-sm")}>
               <span className="truncate font-semibold">{filters.label}</span>
               <button type="button" onClick={filters.onClear} aria-label={`Clear filters: ${filters.label}`}
-                className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-media-foreground/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-current/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>

@@ -1,13 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** A way forward from an empty or failed state. The first one is drawn as the main action. */
 export type EmptyAction = { label: string; href: string; icon?: ReactNode };
 
-const primaryClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-forest px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-forest/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
-const secondaryClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border bg-panel px-4 text-sm font-semibold text-ink transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+// The same buttons as everywhere else, so an empty state never looks like a different app.
+const primaryClass = buttonVariants({ size: "lg" });
+const secondaryClass = buttonVariants({ variant: "outline", size: "lg" });
 
 /** One main action and the alternatives beside it, so an empty state is never a dead end. */
 export function EmptyActions({ actions, className }: { actions: readonly EmptyAction[]; className?: string }) {

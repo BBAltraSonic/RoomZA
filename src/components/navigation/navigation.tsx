@@ -52,8 +52,10 @@ export function Navigation({
 
   useEffect(() => {
     document.body.dataset.mobileNav = showMobileNavigation ? "visible" : "hidden";
-    return () => { delete document.body.dataset.mobileNav; };
-  }, [showMobileNavigation]);
+    // Over the map the dock floats on the map; elsewhere pages keep a band clear for it (globals.css).
+    document.body.dataset.dockOverMap = surface === "discovery" ? "true" : "false";
+    return () => { delete document.body.dataset.mobileNav; delete document.body.dataset.dockOverMap; };
+  }, [showMobileNavigation, surface]);
 
   // The profile circle always lives in the header; the dock's right circle is the assistant.
   const profileMenu = status === "loading" ? <span role="status" aria-label="Loading account" className="relative block size-11 shrink-0 animate-pulse rounded-full bg-muted motion-reduce:animate-none" /> : <ProfileMenu isAuthenticated={isAuthenticated} userName={userName} userEmail={userEmail}

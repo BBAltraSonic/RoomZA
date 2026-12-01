@@ -396,8 +396,9 @@ body[data-navigation-focus="true"] {
   --app-mobile-nav-offset: 0px;
 }
 
+/* Desktop shows the dock too. Over the discovery map it floats on the map, so no band is kept. */
 @media (min-width: 1024px) {
-  body[data-mobile-nav="visible"] { --app-mobile-nav-offset: 0px; }
+  body[data-mobile-nav="visible"][data-dock-over-map="true"] { --app-mobile-nav-offset: 0px; }
 }
 
 /* The swipe feed on phones runs edge to edge: no band is kept under the floating
@@ -1193,12 +1194,17 @@ body[data-navigation-focus="true"] [data-mobile-navigation] {
       color var(--motion-standard) var(--ease-out-quart);
   }
 
-  .motion-interactive:hover {
-    transform: translate3d(0, -2px, 0) scale(var(--motion-scale-hover));
+  /* A 1px lift says "this responds" without the control swelling: a 3% grow made
+     wide buttons jump by a dozen pixels. The press settles it back and squeezes it. */
+  @media (hover: hover) {
+    .motion-interactive:hover {
+      transform: translate3d(0, -1px, 0);
+    }
   }
 
   .motion-interactive:active {
-    transform: translate3d(0, 0, 0) scale(var(--motion-scale-press));
+    transform: translate3d(0, 0, 0) scale(0.97);
+    transition-duration: 60ms;
   }
 
   .property-card-pointer-glow::before {
@@ -1576,6 +1582,18 @@ body[data-navigation-focus="true"] [data-mobile-navigation] {
 }
 
 ::view-transition-old(mobile-dock) {
+  display: none;
+}
+
+/* Section tabs pinned through a route change (PinnedDuringRouteChange): the live
+   tabs show on top, still, while the page under them moves; their own highlight
+   slides inside them. The outgoing copy is dropped so it never doubles up. */
+::view-transition-group(.route-pinned),
+::view-transition-new(.route-pinned) {
+  animation: none;
+}
+
+::view-transition-old(.route-pinned) {
   display: none;
 }
 

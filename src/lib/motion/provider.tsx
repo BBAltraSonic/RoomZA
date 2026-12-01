@@ -154,6 +154,16 @@ export function LoadingHandoff({ children }: { children: React.ReactNode }) {
   return <RouteViewTransition default="none" enter="none" exit="route-reveal">{children}</RouteViewTransition>;
 }
 
+/**
+ * Chrome inside a page (section tabs) that stays still while the page under it
+ * changes: the route transition cuts it out of both snapshots and leaves it in
+ * place, so only the content moves. globals.css styles `.route-pinned`.
+ * The child must be a single DOM element.
+ */
+export function PinnedDuringRouteChange({ name, children }: { name: string; children: React.ReactNode }) {
+  return <RouteViewTransition name={name} default="none" enter="none" exit="none" share="none" update="route-pinned">{children}</RouteViewTransition>;
+}
+
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   const reduceMotion = useReducedMotion();
   return (

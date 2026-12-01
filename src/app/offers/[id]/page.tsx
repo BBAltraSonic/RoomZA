@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { Link as LinkIcon } from "lucide-react";
+
+import { AppShell, EmptyState } from "@/components/premium/primitives";
+import { Button } from "@/components/ui/button";
 import type { Metadata } from "next";
 import { z } from "zod";
 import { readPublicOffer } from "@/features/offers/public-data";
@@ -14,7 +18,11 @@ export const metadata: Metadata = {
 export default async function OfferDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) {
-    return <main className="mx-auto max-w-3xl px-5 py-10"><h1 className="text-2xl font-semibold">Invalid offer link</h1><Link prefetch={false} href="/" className="mt-5 inline-flex min-h-11 items-center text-forest underline">Return to Pinpoint</Link></main>;
+    return <AppShell width="sm">
+      <EmptyState icon={LinkIcon} title="This offer link doesn't work"
+        description="The link may be incomplete or mistyped. Open Specials to find the offer on the map."
+        action={<Button render={<Link prefetch={false} href="/offers" />}>Explore specials</Button>} />
+    </AppShell>;
   }
   const initial = await readPublicOffer(id);
   return <PublicOfferDetailScreen key={id} offerId={id} initial={initial} />;

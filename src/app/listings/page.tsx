@@ -3,8 +3,11 @@ import { Map as MapIcon, Search } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { EmptyState, PageHeader } from "@/components/premium/primitives";
+import { AppShell, EmptyState, PageHeader } from "@/components/premium/primitives";
+import { SegmentedLinks } from "@/components/premium/segmented-links";
+import { Button } from "@/components/ui/button";
 import { PropertyCard } from "@/components/premium/property-card";
+import { LoadError } from "@/components/premium/record";
 import { LoadingSkeleton } from "@/components/ui/route-state";
 import { getPublishedListingCards } from "@/features/listings/api";
 
@@ -20,41 +23,22 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
   const isBuy = mode === "buy";
 
   return (
-    <main
-      className="min-h-dvh bg-background px-4 pb-[calc(var(--app-mobile-nav-offset)+2rem)] text-foreground sm:px-6 sm:pt-6 lg:px-8"
-      style={{ paddingTop: "max(env(safe-area-inset-top), 1.25rem)" }}
-    >
-      <div className="mx-auto max-w-6xl">
-        <PageHeader
-          eyebrow="Browse"
-          title={isBuy ? "Properties for sale" : "All listings"}
-          description={isBuy ? "Every published sale property in a simple list. Prefer the map?" : "Every published rental home in a simple list. Prefer the map?"}
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex h-10 items-center gap-1 rounded-md border border-border bg-panel p-1">
-                <Link href="/listings" className={`inline-flex h-8 items-center rounded px-3 text-sm font-semibold ${!isBuy ? "bg-accent text-forest" : "text-muted-foreground hover:text-ink"}`}>
-                  Rent
-                </Link>
-                <Link href="/listings?mode=buy" className={`inline-flex h-8 items-center rounded px-3 text-sm font-semibold ${isBuy ? "bg-accent text-forest" : "text-muted-foreground hover:text-ink"}`}>
-                  Buy
-                </Link>
-              </div>
-              <Link
-                href={isBuy ? "/?mode=buy" : "/"}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-panel px-4 text-sm font-medium text-ink hover:bg-warm-surface"
-              >
-                <MapIcon className="size-4" />
-                View map
-              </Link>
-            </div>
-          }
-        />
+    <AppShell>
+      <PageHeader
+        eyebrow="Browse"
+        title={isBuy ? "Properties for sale" : "All listings"}
+        description={isBuy ? "Every published sale property in a simple list. Prefer the map?" : "Every published rental home in a simple list. Prefer the map?"}
+        meta={<SegmentedLinks label="Listing type" active={mode} items={[
+          { id: "rent", label: "Rent", href: "/listings" },
+          { id: "buy", label: "Buy", href: "/listings?mode=buy" },
+        ]} />}
+        action={<Button variant="outline" render={<Link href={isBuy ? "/?mode=buy" : "/"} />}><MapIcon className="size-4" aria-hidden="true" />View map</Button>}
+      />
 
-        <Suspense fallback={<LoadingSkeleton title="Loading listings" rows={8} />}>
-          <ListingsGrid mode={mode} />
-        </Suspense>
-      </div>
-    </main>
+      <Suspense fallback={<LoadingSkeleton title="Loading listings" rows={8} />}>
+        <ListingsGrid mode={mode} />
+      </Suspense>
+    </AppShell>
   );
 }
 
@@ -66,22 +50,17 @@ async function ListingsGrid({ mode }: { mode: "rent" | "buy" }) {
   return (
     <>
       {"error" in result ? (
-        <div className="rounded-lg border border-status-error-border bg-status-error-surface p-4 text-sm font-medium text-status-error-text">
-          Unable to load listings.
-        </div>
+        <LoadError href={isBuy ? "/listings?mode=buy" : "/listings"} message="Listings could not be loaded." />
       ) : rows.length === 0 ? (
         <EmptyState mood="noResults"
           icon={Search}
           title="No listings available yet"
           description={isBuy ? "There are no published sale properties right now. Check back soon or explore the map." : "There are no published homes right now. Check back soon or explore the map."}
           action={
-            <Link
-              href={isBuy ? "/?mode=buy" : "/"}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-forest px-4 text-sm font-medium text-primary-foreground hover:bg-forest/90"
-            >
+            <Button render={<Link href={isBuy ? "/?mode=buy" : "/"} />}>
               <MapIcon className="size-4" />
               Explore the map
-            </Link>
+            </Button>
           }
         />
       ) : (

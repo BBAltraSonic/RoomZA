@@ -164,7 +164,7 @@ export function FeedView({
 
   return (
     <section aria-label="Listing feed" data-slot="swipe-feed" className="relative flex h-full min-h-0 flex-col bg-surface-results text-ink">
-      <FeedOverlayControls solid={topSolid} surface={surface} position={cursor ? position : undefined} filters={filters} leading={toolbar} onClose={onClose} />
+      <FeedOverlayControls solid={topSolid} backdrop={cursor || (resultsLoading && order.length === 0) ? "media" : "plain"} surface={surface} position={cursor ? position : undefined} filters={filters} leading={toolbar} onClose={onClose} />
 
       {openedListingGone ? (
         <div role="status" className={cn("absolute inset-x-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink shadow-[var(--elevation-2)]", surface === "mobile" ? "top-32" : "top-20")}>

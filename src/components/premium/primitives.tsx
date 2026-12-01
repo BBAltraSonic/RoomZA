@@ -50,9 +50,18 @@ const widths = {
   xl: "max-w-7xl",
 };
 
+/**
+ * The one page frame every workspace screen sits in: the same side gutters as the
+ * header and the same gap under it (the navigation wrapper already keeps the dock's
+ * band clear, so the frame adds only breathing room). Screens that build
+ * their own shell (Profile, Settings, Messages) use this too, so headings line up
+ * from tab to tab instead of jumping.
+ */
+export const pageFrame = "bg-background px-4 pb-10 pt-6 text-foreground sm:px-6 sm:pt-8 lg:px-8";
+
 export function AppShell({ children, className, width = "lg" }: ShellProps) {
   return (
-    <main className="min-h-dvh bg-background px-5 pb-[calc(var(--app-mobile-nav-offset)+2rem)] pt-4 text-foreground sm:px-6 sm:pt-6 lg:px-8">
+    <main className={pageFrame}>
       <div className={cn("mx-auto w-full", widths[width], className)}>
         {children}
       </div>
@@ -213,7 +222,7 @@ export function ActionBar({
   return (
     <div
       className={cn(
-        "sticky bottom-[calc(var(--app-mobile-nav-offset)+1rem)] z-20 grid grid-cols-1 gap-2 rounded-xl border border-border bg-panel p-3 shadow-[var(--elevation-2)] lg:bottom-4 sm:flex sm:flex-row sm:items-center sm:justify-between sm:rounded-lg",
+        "sticky bottom-[calc(var(--app-mobile-nav-offset)+1rem)] z-20 grid grid-cols-1 gap-2 rounded-xl border border-border bg-panel p-3 shadow-[var(--elevation-2)] sm:flex sm:flex-row sm:items-center sm:justify-between sm:rounded-lg",
         className,
       )}
     >

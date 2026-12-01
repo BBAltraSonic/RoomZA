@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { Bell, Heart, Map, MessageCircle, Plus, Search, type LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
+import { useRef } from "react";
 import { DOCK_FACE_SRC, PikoFaceFrame } from "@/features/piko/face-frame";
 import { useNotifications } from "@/features/notifications/notification-provider";
 import { authPathForRedirect } from "@/lib/redirects";
+import { useSlidingIndicator } from "@/lib/motion/sliding-indicator";
 import { cn } from "@/lib/utils";
 import { requestAssistantOnArrival, setDockAssistantTrigger, useDockAssistant } from "@/features/piko/dock-assistant";
 import { ASSISTANT_ENABLED } from "@/features/assistant/availability";
@@ -64,11 +66,12 @@ function PillLink({ destination, pathname, isAuthenticated, unread }: {
   const compact = destination.long
     ? { wrap: "max-[389px]:px-2.5", label: "max-[389px]:sr-only" }
     : { wrap: "max-[359px]:px-2.5", label: "max-[359px]:sr-only" };
+  // The highlight behind the selected item is one shared element that slides between items.
   return <Link prefetch={false} href={hrefFor(destination.href, isAuthenticated)}
-    aria-current={active ? "page" : undefined}
+    aria-current={active ? "page" : undefined} data-flip-key={destination.href}
     className={cn(iconButton, "h-10",
       active
-        ? cn("shrink-0 gap-1 bg-muted pl-2.5 pr-3 text-ink", compact.wrap)
+        ? cn("shrink-0 gap-1 bg-muted pl-2.5 pr-3 text-ink peer-data-[ready=true]/pill:bg-transparent", compact.wrap)
         : "min-w-8 flex-1 text-muted-foreground hover:text-ink")}>
     <span className="relative flex shrink-0">
       <Icon aria-hidden="true" className="size-5" strokeWidth={active ? 2.2 : 1.9} />
@@ -76,7 +79,7 @@ function PillLink({ destination, pathname, isAuthenticated, unread }: {
         {unread > 99 ? "99+" : unread}
       </span> : null}
     </span>
-    <span data-pill-label data-visible={active ? "true" : "false"}
+    <span data-pill-label data-flip-label data-visible={active ? "true" : "false"}
       className={active ? cn("whitespace-nowrap text-[0.8125rem] font-semibold leading-none", compact.label) : "sr-only"}>
       {destination.label}
     </span>
@@ -118,8 +121,8 @@ function AssistantCircle() {
 /**
  * Floating dock: a Search circle, a pill of Explore / Saved / Notifications / Messages (the
  * selected one shows its name), then the brand-yellow Create circle, and Piko's circle when the
- * assistant is switched on. Phones get it on every dock page; desktop gets it floating over the
- * discovery map, beside the results panel.
+ * assistant is switched on. It is the app's one row of destinations, on phones and desktop:
+ * over the discovery map beside the results panel, and at the foot of every other dock page.
  */
 export function MobilePrimaryNavigation({ pathname, isAuthenticated, unreadMessages = 0, overMap = false }: {
   pathname: string; isAuthenticated: boolean; unreadMessages?: number; overMap?: boolean;
@@ -132,17 +135,21 @@ export function MobilePrimaryNavigation({ pathname, isAuthenticated, unreadMessa
   // chat to close. Phones stack the chat above the dock, so nothing moves there.
   const assistant = useDockAssistant();
   const besideChat = overMap && Boolean(assistant?.open);
+  const pill = useRef<HTMLDivElement>(null);
+  const highlight = useSlidingIndicator<HTMLDivElement, HTMLSpanElement>(pill, pathname, { flip: true });
 
   return <nav aria-label="Primary mobile navigation" data-mobile-navigation data-over-map={overMap ? "true" : undefined}
     data-assistant-open={besideChat ? "true" : undefined}
     className={cn("pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-nav-menu)] px-3 transition-[transform,opacity] duration-200 motion-reduce:transition-none min-[360px]:px-4",
-      overMap ? "lg:left-[var(--discovery-rail-offset)] lg:px-6" : "lg:hidden",
+      overMap ? "lg:left-[var(--discovery-rail-offset)] lg:px-6" : "lg:px-6",
       besideChat && "lg:right-[calc(var(--assistant-panel-width)+1rem)] lg:max-xl:hidden")}
     style={{ paddingBottom: "calc(var(--mobile-safe-bottom) + 0.75rem)" }}>
     <div className="mx-auto flex w-full max-w-md items-center justify-between gap-1.5 min-[360px]:gap-2">
       <SearchCircle />
 
-      <div data-mobile-pill className={cn(floatingSurface, "flex h-12 min-w-0 flex-1 items-center gap-0.5 rounded-full p-1")}>
+      <div ref={pill} data-mobile-pill className={cn(floatingSurface, "relative flex h-12 min-w-0 flex-1 items-center gap-0.5 rounded-full p-1")}>
+        <span ref={highlight} aria-hidden="true" data-pill-highlight
+          className="peer/pill pointer-events-none absolute left-0 top-0 rounded-full bg-muted opacity-0" />
         {pillDestinations.map(destination => <PillLink key={destination.href} destination={destination} pathname={pathname}
           isAuthenticated={isAuthenticated} unread={unreadCounts[destination.href] ?? 0} />)}
       </div>
