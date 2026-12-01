@@ -45,17 +45,13 @@ import { isFeedMapEnabled, isSwipeFeedEnabled, type SwipeFeedMode } from "@/feat
 import { feedFilterLabel } from "@/features/swipe-feed/feed-filter-label";
 import { usePassedSpecialIds } from "@/features/swipe-feed/feed-marks";
 import { EMPTY_FEED_QUEUE, FEED_MAP_UPCOMING, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
-import type { FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
+import { FeedViewSwitch, type FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
 import { useGuestSpecialSaveKeys } from "@/features/swipe-feed/guest-special-saves";
 
 // Loads only when someone opens it, keeping it out of the first-load bundle.
 const SectionAssistantPanel = dynamic(() => import("@/features/assistant/section-assistant-panel").then((module) => module.SectionAssistantPanel), { ssr: false });
 // The swipe feed replaces the detail surface behind SWIPE_FEED_SPECIALS, in its own chunk.
-// Phones, map view: the Feed / Map switch and the feed's cards as a row over the map, each loaded on its own.
-const FeedViewSwitch = dynamic(() => import("@/features/swipe-feed/feed-view-switch").then((module) => module.FeedViewSwitch), {
-  ssr: false,
-  loading: () => <div aria-hidden="true" className="h-11 w-[5.375rem] rounded-full border border-[var(--border)] bg-[var(--panel)]" />,
-});
+// Phones, map view: the feed's cards as a row over the map, loaded when the map view opens.
 const SpecialsMapRow = dynamic(() => import("@/features/swipe-feed/specials-map-row").then((module) => module.SpecialsMapRow), { ssr: false });
 const SpecialFeedView = dynamic(() => import("@/features/swipe-feed/special-feed-view").then((module) => module.SpecialFeedView), { ssr: false, loading: () => <FeedCardSkeleton /> });
 

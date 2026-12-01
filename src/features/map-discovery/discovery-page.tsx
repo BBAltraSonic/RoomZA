@@ -54,11 +54,9 @@ import { MapViewLoader } from "./map-view-loader";
 import { pushDiscoveryUrl, replaceDiscoveryUrl } from "./discovery-url";
 import type { ClusterPreviewPayload, MapViewProps } from "./map-view";
 import type { ViewportContext } from "./lib/viewport-context";
-import { EmptyStateCapture } from "./empty-state-capture";
-import { QuickFilterEmptyState } from "./quick-filter-empty-state";
 import { useFavorites } from "./hooks/use-favorites";
 import { PropertyQuickFilters, propertyQuickFilterLabel } from "./desktop-filter-row";
-import { FilterBar, type FilterState } from "./filter-bar";
+import type { FilterState } from "./filter-bar";
 import { PropertyEmptyState } from "./property-empty-state";
 import { LocationSelector } from "./location-selector";
 import {
@@ -88,7 +86,7 @@ import { feedEntry } from "@/features/swipe-feed/feed-entry";
 import { useGuestSaveIds, usePassedListingIds } from "@/features/swipe-feed/feed-marks";
 import { isFeedMapEnabled, isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
 import { EMPTY_FEED_QUEUE, FEED_MAP_UPCOMING, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
-import type { FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
+import { FeedViewSwitch, type FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
 
 const ListingCarousel = dynamic(
   () => import("./mobile/listing-carousel").then((module) => module.ListingCarousel),
@@ -97,11 +95,14 @@ const ListingCarousel = dynamic(
   },
 );
 
-// The Feed / Map switch (phones, feed map on). Loaded on its own to keep the page's first load
-// under budget; a placeholder of the same size holds its place, so the bar never shifts.
-const FeedViewSwitch = dynamic(() => import("@/features/swipe-feed/feed-view-switch").then((module) => module.FeedViewSwitch), {
+// The list's empty states (the list shows only when the swipe feed is off) load when shown.
+const EmptyStateCapture = dynamic(() => import("./empty-state-capture").then((module) => module.EmptyStateCapture), { ssr: false });
+const QuickFilterEmptyState = dynamic(() => import("./quick-filter-empty-state").then((module) => module.QuickFilterEmptyState), { ssr: false });
+
+// The full filters show only once Filters is opened, so they load then.
+const FilterBar = dynamic(() => import("./filter-bar").then((module) => module.FilterBar), {
   ssr: false,
-  loading: () => <div aria-hidden="true" className="h-11 w-[5.375rem] rounded-full border border-[var(--border)] bg-[var(--panel)]" />,
+  loading: () => <div aria-hidden="true" className="h-40 animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />,
 });
 
 // Phones, map view: the feed's cards as a row over the map. Loads only when the map view opens.

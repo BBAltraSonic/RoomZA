@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { NAVIGATION_IDENTITY_EVENT } from "@/features/auth/navigation-account-events";
 import { useDiscoveryAccount } from "@/components/navigation/navigation-account-context";
 import { authPathForRedirect } from '@/lib/redirects';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { FavoriteMutationTimeoutError, withFavoriteMutationTimeout } from '@/features/listings/favorites';
 
 const favoritesCache = new Set<string>();

@@ -5,7 +5,7 @@ import { NotificationProvider, useNotifications } from "./notification-provider"
 
 const mocks=vi.hoisted(()=>({getUser:vi.fn(),onAuthStateChange:vi.fn(),removeChannel:vi.fn(),unsubscribe:vi.fn(),channel:vi.fn()}));
 vi.mock("next/navigation",()=>({usePathname:()=>"/profile/notifications"}));
-vi.mock("sonner",()=>({toast:vi.fn()}));
+vi.mock("@/lib/toast",()=>({toast:vi.fn()}));
 vi.mock("@/lib/supabase/browser",()=>({createClient:()=>({auth:{getUser:mocks.getUser,onAuthStateChange:mocks.onAuthStateChange},channel:mocks.channel,removeChannel:mocks.removeChannel})}));
 function Consumer(){
  const state=useNotifications()!;
@@ -59,7 +59,7 @@ describe("notification identity recovery",()=>{
 });
 describe("saved-search match toasts",()=>{
  async function insertMatch(withPiko:boolean){
-  const { toast }=await import("sonner");
+  const { toast }=await import("@/lib/toast");
   const { PikoDockAlert }=await import("@/features/piko/dock-alert");
   let onChange:((payload:unknown)=>void)|undefined;
   mocks.channel.mockImplementation(()=>{const channel={on:vi.fn((_e:string,_f:unknown,cb:(payload:unknown)=>void)=>{onChange=cb;return channel;}),subscribe:vi.fn(()=>channel)};return channel;});
