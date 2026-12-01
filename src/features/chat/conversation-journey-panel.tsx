@@ -18,7 +18,7 @@ import Link from "next/link";
 import type { DerivedJourney, JourneyStep } from "@/features/applications/journey";
 import { cn } from "@/lib/utils";
 
-import { ConversationInstantConnectActions } from "./conversation-instant-connect-actions";
+import { ConversationViewingActions } from "./conversation-viewing-actions";
 import { ConversationJourneyReload } from "./conversation-journey-reload";
 
 type DisplayStep = {
@@ -265,8 +265,7 @@ export function ConversationJourneyPanel(props: ConversationJourneyPanelProps) {
           <div className="max-h-[42vh] overflow-y-auto border-t border-border">
             <JourneyContent {...props} />
             {props.isLandlord ? (
-              <ConversationInstantConnectActions
-                conversationId={props.conversationId}
+              <ConversationViewingActions
                 listingId={props.listingId}
                 applicationId={props.applicationId}
               />
@@ -281,8 +280,7 @@ export function ConversationJourneyPanel(props: ConversationJourneyPanelProps) {
       >
         <JourneyContent {...props} />
         {props.isLandlord ? (
-          <ConversationInstantConnectActions
-            conversationId={props.conversationId}
+          <ConversationViewingActions
             listingId={props.listingId}
             applicationId={props.applicationId}
           />
