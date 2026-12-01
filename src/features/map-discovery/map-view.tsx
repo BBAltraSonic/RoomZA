@@ -541,7 +541,8 @@ export function MapView({
   // Beside the feed, pointing at another pin previews it; the card on screen needs no preview.
   const hoveredListing = previewedListingId && previewedListingId !== selectedListingId ? listingById.get(previewedListingId) : undefined;
 
-  const feedKeptIds = useMemo(() => (feedMap ? (upcomingListingIds ?? []).slice(0, FEED_MAP_UPCOMING) : []), [feedMap, upcomingListingIds]);
+  // Beside the feed, the card on screen and the next ones stay out of clusters, so their badges always show.
+  const feedKeptIds = useMemo(() => (feedMap ? [selectedListingId, ...(upcomingListingIds ?? []).slice(0, FEED_MAP_UPCOMING)].filter((id): id is string => Boolean(id)) : []), [feedMap, selectedListingId, upcomingListingIds]);
   const { clusters, singles, clusterMembers } = useMapPins(listings, viewportBounds, zoom, selectedListingId, listingSignals, feedKeptIds);
   const pinDisplayMode = PIN_DISPLAY_MODE[markerDisplayMode(zoom)];
   const belowNearby = useMemo(() => belowNearbyPercents(listings, {

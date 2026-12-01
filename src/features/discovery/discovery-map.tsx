@@ -319,7 +319,8 @@ export function DiscoveryMap({
     if (loaded && reportsOnReady) updateCamera();
   }, [loaded, reportsOnReady, updateCamera]);
   const pins = useMemo(() => points.map(point => ({ ...point, coordinates: { lat: point.latitude, lng: point.longitude } })), [points]);
-  const feedKeptIds = useMemo(() => (feedMap ? (upcomingIds ?? []).slice(0, FEED_MAP_UPCOMING) : []), [feedMap, upcomingIds]);
+  // Beside the feed, the card on screen and the next ones stay out of clusters, so their badges always show.
+  const feedKeptIds = useMemo(() => (feedMap ? [selectedId, ...(upcomingIds ?? []).slice(0, FEED_MAP_UPCOMING)].filter((id): id is string => Boolean(id)) : []), [feedMap, selectedId, upcomingIds]);
   const { clusters, singles, clusterMembers } = useMapPins(pins, visibleBounds, zoom, selectedId, pointSignals, feedKeptIds);
   const zoomToCluster = useCallback((clusterId: number) => {
     const bounds = boundsFromPoints(clusterMembers(clusterId));

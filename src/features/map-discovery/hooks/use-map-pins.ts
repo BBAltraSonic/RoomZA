@@ -25,13 +25,15 @@ function lowest(a: number | null, b: number | null) {
 /**
  * Turns every result into the small set of markers worth keeping in the DOM.
  * `signalsOf` must be stable: a new function rebuilds the cluster index.
- * `keepIds` (beside the feed, the next cards) are drawn as pins even inside a
- * cluster, as the selected pin is, so their numbers stay readable when zoomed out.
+ * The selected pin is drawn even inside a cluster (which still counts it). `keepIds`
+ * (beside the feed: the card on screen and the next ones) stay out of clusters
+ * altogether, so no bubble covers them or their numbers when zoomed out.
  */
 export function useMapPins<T extends Pin>(pins: readonly T[], bounds: ViewportBounds, zoom: number, selectedId?: string, signalsOf: (pin: T) => PinSignals = noSignals, keepIds: readonly string[] = NO_IDS) {
   // A new array each render must not rebuild the window, so it is keyed by content.
   const keepKey = keepIds.join("\u0000");
   const index = useMemo(() => {
+    const kept = new Set(keepKey ? keepKey.split("\u0000") : []);
     const next = new Supercluster<PinProperties, ClusterSignals>({
       radius: 72,
       maxZoom: 14,
@@ -41,7 +43,7 @@ export function useMapPins<T extends Pin>(pins: readonly T[], bounds: ViewportBo
         total.fromPrice = lowest(total.fromPrice, signals.fromPrice);
       },
     });
-    next.load(pins.map(pin => {
+    next.load(pins.filter(pin => !kept.has(pin.id)).map(pin => {
       const { live, price } = signalsOf(pin);
       return {
         type: "Feature",
@@ -50,7 +52,7 @@ export function useMapPins<T extends Pin>(pins: readonly T[], bounds: ViewportBo
       };
     }));
     return next;
-  }, [pins, signalsOf]);
+  }, [keepKey, pins, signalsOf]);
 
   const { clusters, singles } = useMemo(() => {
     const area = paddedBounds(bounds);
