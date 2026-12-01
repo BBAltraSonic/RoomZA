@@ -85,7 +85,7 @@ export default async function ListingPage({ params, searchParams }: ListingPageP
     : null;
 
   return (
-    <Suspense fallback={<DiscoveryPageFallback />}>
+    <Suspense fallback={<DiscoveryPageFallback feed={readSwipeFeedMode() === "on"} />}>
       <DiscoveryPage
         mapApiKey={process.env.NEXT_PUBLIC_MAPTILER_API_KEY}
         initialListing={initialListing}

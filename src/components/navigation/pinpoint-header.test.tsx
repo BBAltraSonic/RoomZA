@@ -13,21 +13,20 @@ vi.mock("next/link", () => ({
 afterEach(cleanup);
 
 describe("shared Pinpoint discovery chrome", () => {
-  it.each(["property", "specials"] as const)("generates only map links for %s, including legacy Feed requests", category => {
-    const url = new URL(discoveryCategoryHref(category, "place-id", "Cape Town", "feed"), "http://localhost");
-    expect(url.searchParams.get("view")).toBe("map");
+  it.each(["property", "specials"] as const)("generates category links for %s with no view switch", category => {
+    const url = new URL(discoveryCategoryHref(category, "place-id", "Cape Town"), "http://localhost");
+    expect(url.searchParams.has("view")).toBe(false);
     expect(url.searchParams.get("areaId")).toBe("place-id");
     expect(url.searchParams.get("area")).toBe("Cape Town");
-    render(<PinpointHeader category={category} view="feed" location={<button>Location</button>} />);
+    render(<PinpointHeader category={category} location={<button>Location</button>} />);
     expect(screen.queryByRole("button", { name: "Feed" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Map" })).not.toBeInTheDocument();
   });
   it("keeps Property query state, place links, counts and account context through extraction", () => {
     const propertyHref = "/?mode=buy&beds=2&listingId=home-id&areaId=place-id&view=map";
-    const changeView = vi.fn();
     render(<NavigationContext.Provider value={{ audience: "renter", isAuthenticated: true, profileMenu: <button>Account</button> }}>
       <PinpointHeader category="property" areaId="place-id" area="Cape Town" count={12} propertyHref={propertyHref}
-        location={<button>Choose location</button>} view="map" onViewChange={changeView} />
+        location={<button>Choose location</button>} />
     </NavigationContext.Provider>);
     expect(document.querySelectorAll('[data-slot="pinpoint-header"]')).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Pinpoint home" })).toHaveTextContent("Pinpoint");
@@ -36,11 +35,10 @@ describe("shared Pinpoint discovery chrome", () => {
     expect(specials.pathname).toBe("/offers");
     expect(specials.searchParams.get("areaId")).toBe("place-id");
     expect(specials.searchParams.get("area")).toBe("Cape Town");
-    expect(specials.searchParams.get("view")).toBe("map");
+    expect(specials.searchParams.has("view")).toBe(false);
     expect(screen.getAllByRole("button", { name: "Account" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Map" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Feed" })).not.toBeInTheDocument();
-    expect(changeView).not.toHaveBeenCalled();
   });
 
   it("never expands: there is no Refine disclosure, and search and controls stay rendered", () => {

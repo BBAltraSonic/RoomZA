@@ -11,7 +11,7 @@ beforeEach(() => { window.sessionStorage.clear(); vi.stubGlobal("matchMedia", vi
 afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); vi.unstubAllGlobals(); push.mockReset(); });
 it.each(["event", "tourism"] as const)("keeps %s search and sorting available before selection", category => {
   const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
-  render(<PublicEntryFeedScreen category={category} areaId={null} place={null} initial={null} view="feed" />);
+  render(<PublicEntryFeedScreen category={category} areaId={null} place={null} initial={null} />);
   fireEvent.change(screen.getByRole("searchbox", { name: "Search specials on this page" }), { target: { value: "music" } });
   fireEvent.click(screen.getByRole("button", { name: "Latest" }));
   expect(fetcher).not.toHaveBeenCalled();

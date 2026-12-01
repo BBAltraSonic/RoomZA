@@ -14,13 +14,10 @@ import { PinpointBrandLink, PinpointChrome, PinpointHeaderActions } from "./pinp
 
 export type DiscoveryCategory = "specials" | "property";
 
-export function discoveryCategoryHref(category: DiscoveryCategory, areaId?: string | null, area?: string | null, view: "feed" | "map" = "map") {
+export function discoveryCategoryHref(category: DiscoveryCategory, areaId?: string | null, area?: string | null) {
   const params = new URLSearchParams();
   if (areaId) params.set("areaId", areaId);
   if (area) params.set("area", area);
-  // Keep the legacy argument compatible while generating map-only links.
-  if (view !== "map") view = "map";
-  params.set("view", view);
   const path = category === "property" ? "/" : "/offers";
   return `${path}${params.size ? `?${params}` : ""}`;
 }
@@ -28,7 +25,7 @@ export function discoveryCategoryHref(category: DiscoveryCategory, areaId?: stri
 const categoryVertical: Record<DiscoveryCategory, DiscoveryVertical> = { specials: "shopping", property: "property" };
 
 export function DiscoveryCategories({ category, areaId, area, count, propertyHref }: {
-  category: DiscoveryCategory; areaId?: string | null; area?: string | null; count?: number; propertyHref?: string; view?: "feed" | "map";
+  category: DiscoveryCategory; areaId?: string | null; area?: string | null; count?: number; propertyHref?: string;
 }) {
   const params = useBrowserDiscoverySearchParams();
   const navigation = useWorkspaceNavigation();
@@ -64,9 +61,7 @@ export function PinpointHeader({ category, areaId, area, count, location, search
   /** Filters stays in the bar: beside search on desktop, beside the categories on phones. */
   filters?: ReactNode;
   category: DiscoveryCategory; areaId?: string | null; area?: string | null; count?: number;
-  location: ReactNode; search?: ReactNode; view?: "feed" | "map";
-  /** Accepted for older callers; discovery always renders the map. */
-  onViewChange?: (view: "feed" | "map") => void;
+  location: ReactNode; search?: ReactNode;
   toolbar?: ReactNode; propertyHref?: string; searchHint?: string; searchActive?: boolean;
 }) {
   const { profileMenu } = useDiscoveryAccount();

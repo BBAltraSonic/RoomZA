@@ -1,6 +1,7 @@
 "use client";
 import { SpecialDetailsProvider, SpecialDetailSurface, useSpecialDetails } from "@/features/discovery/special-details";
 import { DiscoverySheetOnly } from "@/components/navigation/discovery-search-dock";
+import { FeedCardSkeleton } from "@/features/swipe-feed/feed-card-skeleton";
 import { DiscoveryClock } from "./discovery-clock";
 import { SavedSpecialsProvider, specialKey, useSavedSpecials } from "./saved-specials-client";
 import { formatDealPrice } from "./deal-format";
@@ -49,7 +50,7 @@ import { useGuestSpecialSaveKeys } from "@/features/swipe-feed/guest-special-sav
 // Loads only when someone opens it, keeping it out of the first-load bundle.
 const SectionAssistantPanel = dynamic(() => import("@/features/assistant/section-assistant-panel").then((module) => module.SectionAssistantPanel), { ssr: false });
 // The swipe feed replaces the detail surface behind SWIPE_FEED_SPECIALS, in its own chunk.
-const SpecialFeedView = dynamic(() => import("@/features/swipe-feed/special-feed-view").then((module) => module.SpecialFeedView), { ssr: false, loading: () => <div role="status" aria-label="Loading feed" className="h-full animate-pulse bg-muted motion-reduce:animate-none" /> });
+const SpecialFeedView = dynamic(() => import("@/features/swipe-feed/special-feed-view").then((module) => module.SpecialFeedView), { ssr: false, loading: () => <FeedCardSkeleton /> });
 
 const specialSorts = ["Ending soon", "Latest", "Nearest"] as const;
 type FeedItem = NonNullable<ReturnType<typeof useViewportFeed>["feed"]>["items"][number];
@@ -163,7 +164,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   };
   const categoryHref = (kind: "shopping" | "tourism" | "event") => {
     const next = new URLSearchParams(params);
-    next.delete("detailId"); next.set("view", "map"); next.delete("page"); next.delete("afterConfirmedAt"); next.delete("afterOfferId");
+    next.delete("detailId"); next.delete("view"); next.delete("page"); next.delete("afterConfirmedAt"); next.delete("afterOfferId");
     if (kind === "shopping") next.delete("kind"); else next.set("kind", kind);
     return "/offers?" + next;
   };
@@ -180,13 +181,20 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       return accountSaves?.has(key) || guestSaves.has(key) ? [feedItemId(item)] : [];
     }));
   }, [accountSaves, feedItems, feedMapOn, guestSaves]);
+  // An old link may still carry the map/feed switch (`view`). It means nothing now, so tidy the address.
+  const legacyView = params.has("view");
+  useEffect(() => {
+    if (!legacyView) return;
+    const url = new URL(window.location.href); url.searchParams.delete("view");
+    window.history.replaceState(window.history.state, "", url);
+  }, [legacyView]);
   const followFeed = useCallback((id: string | null) => {
     setSelected(id ?? undefined);
     if (!id) return;
     const url = new URL(window.location.href);
-    if (url.searchParams.get("detailId") === id && url.searchParams.get("view") === "feed") return;
-    // view=feed keeps the feed open when a quick chip clears detailId.
-    url.searchParams.set("detailId", id); url.searchParams.set("view", "feed");
+    // The old map/feed switch (`view`) means nothing now; drop it while the address is rewritten.
+    if (url.searchParams.get("detailId") === id && !url.searchParams.has("view")) return;
+    url.searchParams.set("detailId", id); url.searchParams.delete("view");
     window.history.replaceState(window.history.state, "", url);
   }, []);
   const clearQuick = () => {

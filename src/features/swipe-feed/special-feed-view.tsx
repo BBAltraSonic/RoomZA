@@ -11,6 +11,7 @@ import { authPathForRedirect } from "@/lib/redirects";
 import { cn } from "@/lib/utils";
 
 import type { FeedCardHandle } from "./feed-card";
+import { FeedCardSkeleton } from "./feed-card-skeleton";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { FeedOverlayControls } from "./feed-overlay-controls";
 import { useQueueReport, type FeedQueue } from "./feed-map";
@@ -177,7 +178,7 @@ export function SpecialFeedView({
             />
           ))
         ) : resultsLoading && order.length === 0 ? (
-          <div role="status" aria-label={`Loading ${noun.plural}`} className="absolute inset-3 animate-pulse rounded-2xl bg-muted motion-reduce:animate-none" />
+          <FeedCardSkeleton label={`Loading ${noun.plural}`} className="absolute inset-0" />
         ) : (
           <div className={cn("flex h-full flex-col items-center justify-center gap-3 p-6 text-center", surface === "mobile" ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-32" : "pt-20")}>
             <h2 className="text-lg font-semibold text-ink">{order.length === 0 ? `No ${noun.plural} match here` : `You've seen every ${noun.singular} here`}</h2>
