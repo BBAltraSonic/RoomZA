@@ -3,6 +3,7 @@ import "server-only";
 import { requireAnyPersona } from "@/lib/auth";
 import { createUntypedClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { authPathForRedirect } from "@/lib/redirects";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -21,20 +22,37 @@ function organizationFrom(row: MembershipRow) {
   return Array.isArray(row.organizations) ? row.organizations[0] : row.organizations;
 }
 
-export async function requireOrganizationAccount() {
-  const account = await requireAnyPersona(["landlord", "seller"], { redirectTo: "/dashboard" });
+export const ORGANIZATION_PAGE = "/dashboard/organization";
+
+/** Where a lister goes after signing in again: their own listings, which work with or without an organization. */
+const LISTER_HOME = "/dashboard";
+
+type AccountCheckOptions = {
+  /** Where to return after signing in again. Defaults to the lister's listings, not the organization page:
+   * most people list on their own and have no organization. */
+  redirectTo?: string;
+};
+
+/** A lister with a current, verified session. Needed for every listing workflow; it does not imply an organization. */
+export async function requireOrganizationAccount({ redirectTo = LISTER_HOME }: AccountCheckOptions = {}) {
+  const account = await requireAnyPersona(["landlord", "seller"], { redirectTo: LISTER_HOME });
+  const signInAgain = authPathForRedirect(redirectTo);
   const client = await createClient();
   const { data, error } = await client.auth.getClaims();
   const claims = z.object({ sub: z.string().uuid(), session_id: z.string().uuid() }).safeParse(data?.claims);
-  if (error || !claims.success || claims.data.sub !== account.user.id) redirect("/auth?redirect=%2Fdashboard%2Forganization");
+  if (error || !claims.success || claims.data.sub !== account.user.id) redirect(signInAgain);
   const admin = createUntypedClient();
   const active = await admin.rpc("pinpoint_active_session", { actor_id: account.user.id, actor_session_id: claims.data.session_id });
-  if (active.error || active.data !== true) redirect("/auth?redirect=%2Fdashboard%2Forganization");
+  if (active.error || active.data !== true) redirect(signInAgain);
   return account;
 }
 
-export async function getOrganizationContext() {
-  const { user, profile } = await requireOrganizationAccount();
+/**
+ * The signed-in lister's organization memberships. Having none is the normal case:
+ * `memberships` is empty and `activeOrganization` is null, and personal listings work as usual.
+ */
+export async function getOrganizationContext(options: AccountCheckOptions = {}) {
+  const { user, profile } = await requireOrganizationAccount(options);
   const admin = createUntypedClient();
 
   const [{ data: memberships, error }, { data: profileRow }] = await Promise.all([
@@ -80,7 +98,7 @@ export async function getOrganizationContext() {
 }
 
 export async function getOrganizationManagementData() {
-  const context = await getOrganizationContext();
+  const context = await getOrganizationContext({ redirectTo: ORGANIZATION_PAGE });
   const organization = context.activeOrganization;
   if (!organization || organization.role === "agent") return { ...context, offices: [], members: [], invitations: [] };
   const admin = createUntypedClient();

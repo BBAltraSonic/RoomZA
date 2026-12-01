@@ -10,7 +10,7 @@ export async function getImportAccess() {
     return {
       ...context,
       allowed: false,
-      reason: "Create or join an organization before importing listings.",
+      reason: "Bulk import is for agencies and teams that list through an organization. Listing on your own? Add your homes one at a time; everything else works without an organization.",
     };
   }
   if (organization.role === "agent") {

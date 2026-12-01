@@ -181,7 +181,7 @@ describe("landlord application decision workflow", () => {
     else client.auth.getClaims.mockResolvedValue({ data: { claims: { sub: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", session_id: sessionId } }, error: null });
     mocks.createClient.mockResolvedValue(client);
     await expect(updateApplicationStatus("application-1", "approved")).rejects.toThrow("AUTH_REDIRECT");
-    expect(mocks.redirect).toHaveBeenCalledWith("/auth?redirect=%2Fdashboard%2Forganization");
+    expect(mocks.redirect).toHaveBeenCalledWith("/auth?redirect=%2Fdashboard");
     expect(client.rpc).not.toHaveBeenCalled();
     expect(client.inserts).toEqual({});
     expect(mocks.recordAndEnqueueNotifications).not.toHaveBeenCalled();
