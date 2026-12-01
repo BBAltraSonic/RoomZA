@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 
 import { isNewListing } from "@/features/listings/listing-freshness";
-import { feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
+import { FEED_MAP_UPCOMING, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
 import { AreaSearchPill, FeedMapKey } from "@/features/swipe-feed/feed-map-ui";
 import type { PresenceBadge } from "@/features/presence/presence-status";
 import {
@@ -541,7 +541,8 @@ export function MapView({
   // Beside the feed, pointing at another pin previews it; the card on screen needs no preview.
   const hoveredListing = previewedListingId && previewedListingId !== selectedListingId ? listingById.get(previewedListingId) : undefined;
 
-  const { clusters, singles, clusterMembers } = useMapPins(listings, viewportBounds, zoom, selectedListingId, listingSignals);
+  const feedKeptIds = useMemo(() => (feedMap ? (upcomingListingIds ?? []).slice(0, FEED_MAP_UPCOMING) : []), [feedMap, upcomingListingIds]);
+  const { clusters, singles, clusterMembers } = useMapPins(listings, viewportBounds, zoom, selectedListingId, listingSignals, feedKeptIds);
   const pinDisplayMode = PIN_DISPLAY_MODE[markerDisplayMode(zoom)];
   const belowNearby = useMemo(() => belowNearbyPercents(listings, {
     group: (listing) => `${listing.listingType}:${listing.bedrooms}`,

@@ -34,9 +34,13 @@ function detail(id: string) {
   };
 }
 
+const mapMode = process.env.SWIPE_FEED_MAP;
+const feedMapOn = mapMode === "on" || mapMode === "preview";
+
 function withFlag(path: string) {
-  if (!preview) return path;
-  return `${path}${path.includes("?") ? "&" : "?"}feed=1`;
+  const flags = [preview ? "feed=1" : null, mapMode === "preview" ? "feedmap=1" : null].filter(Boolean);
+  if (!flags.length) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}${flags.join("&")}`;
 }
 
 async function installRoutes(page: Page) {
@@ -147,6 +151,46 @@ test("desktop: the feed opens in the left panel beside the map, a pin opens its 
   await page.keyboard.press("m");
   await page.keyboard.press("Escape");
   await expect(currentCard(page)).toHaveAccessibleName("City loft");
+});
+
+test("desktop: the map follows the feed, numbers what's next, and a numbered pin opens in the feed", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "Desktop flow.");
+  test.skip(!feedMapOn, "Start the server with SWIPE_FEED_MAP=on or preview to run the map-beside-the-feed flow.");
+  await installRoutes(page);
+  await page.goto(withFlag("/"));
+
+  await expect(feed(page).getByText("1 / 3")).toBeVisible({ timeout: 30_000 });
+  const pinFor = (id: string) => page.getByRole("button", { name: new RegExp(`^${titleOf(id)} - `) });
+  const nextPin = (place: number) => page.getByRole("button", { name: new RegExp(`, up next ${place}$`) });
+
+  const first = await currentId(page);
+  await expect(pinFor(first)).toHaveAccessibleName(/, on screen in the feed$/);
+  await expect(pinFor(first).locator('[data-slot="feed-pin-on-screen"]')).toHaveText("On screen");
+  await expect(nextPin(1)).toHaveCount(1);
+  await expect(nextPin(2)).toHaveCount(1);
+  await expect(nextPin(1).locator('[data-slot="feed-pin-next"]')).toHaveText("1");
+
+  // Passing moves "On screen" to the next card and renumbers the rest.
+  const upNext = (await nextPin(1).getAttribute("aria-label"))!.split(" - ")[0]!;
+  await page.keyboard.press("ArrowLeft");
+  await expect(currentCard(page)).toHaveAccessibleName(upNext);
+  await expect(page.getByRole("button", { name: new RegExp(`^${upNext} - .*, on screen in the feed$`) })).toBeVisible();
+  await expect(pinFor(first)).toHaveAccessibleName(/, passed$/);
+  await expect(nextPin(1)).toHaveCount(1);
+  await expect(nextPin(2)).toHaveCount(0);
+
+  // A numbered pin opens that home in the feed.
+  const last = (await nextPin(1).getAttribute("aria-label"))!.split(" - ")[0]!;
+  await nextPin(1).click();
+  await expect(currentCard(page)).toHaveAccessibleName(last);
+
+  // The key can be put away and brought back.
+  const key = page.getByRole("region", { name: "Map key" });
+  await expect(key).toBeVisible();
+  await key.getByRole("button", { name: "Hide map key" }).click();
+  await expect(key).toHaveCount(0);
+  await page.getByRole("button", { name: "Map key", exact: true }).click();
+  await expect(key).toBeVisible();
 });
 
 test("a dead listing link says so and carries on with the area", async ({ page }) => {

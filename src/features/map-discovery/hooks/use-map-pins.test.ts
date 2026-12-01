@@ -25,4 +25,15 @@ describe("useMapPins", () => {
     expect(result.current.singles.map(item => item.id)).toContain("live");
     expect(result.current.singles[0]?.id).toBe("live");
   });
+
+  it("should draw kept pins even when a cluster holds them, and still count them in it", () => {
+    const pins = [pin("a", 18.4, false), pin("b", 18.4001, false), pin("c", 18.4002, false)];
+    const { result, rerender } = renderHook(({ keep }) => useMapPins(pins, bounds, 10, undefined, signals, keep), { initialProps: { keep: ["b"] } });
+
+    expect(result.current.clusters[0]).toMatchObject({ count: 3 });
+    expect(result.current.singles.map(item => item.id)).toEqual(["b"]);
+    const first = result.current.singles;
+    rerender({ keep: ["b"] });
+    expect(result.current.singles).toBe(first);
+  });
 });

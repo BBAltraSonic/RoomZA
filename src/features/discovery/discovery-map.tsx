@@ -34,7 +34,7 @@ import { zoomBucket } from "@/features/map-discovery/lib/marker-window";
 import { animatedPinIds, eventWhenLabel, formatPinDistance, pinPulseDelay } from "@/features/map-discovery/lib/pin-content";
 import { markerDisplayMode } from "@/features/map-discovery/lib/viewport-context";
 import type { MapCamera } from "@/features/map-discovery/map-view";
-import { feedPinLabel, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
+import { FEED_MAP_UPCOMING, feedPinLabel, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
 import { AreaSearchPill, FeedMapKey, FeedPinBadges } from "@/features/swipe-feed/feed-map-ui";
 
 export type DiscoveryMapPoint = {
@@ -319,7 +319,8 @@ export function DiscoveryMap({
     if (loaded && reportsOnReady) updateCamera();
   }, [loaded, reportsOnReady, updateCamera]);
   const pins = useMemo(() => points.map(point => ({ ...point, coordinates: { lat: point.latitude, lng: point.longitude } })), [points]);
-  const { clusters, singles, clusterMembers } = useMapPins(pins, visibleBounds, zoom, selectedId, pointSignals);
+  const feedKeptIds = useMemo(() => (feedMap ? (upcomingIds ?? []).slice(0, FEED_MAP_UPCOMING) : []), [feedMap, upcomingIds]);
+  const { clusters, singles, clusterMembers } = useMapPins(pins, visibleBounds, zoom, selectedId, pointSignals, feedKeptIds);
   const zoomToCluster = useCallback((clusterId: number) => {
     const bounds = boundsFromPoints(clusterMembers(clusterId));
     if (bounds) ref.current?.fitBounds(toMapBounds(bounds), { padding: 64, maxZoom: 15, duration: reducedMotion ? 0 : 400 });

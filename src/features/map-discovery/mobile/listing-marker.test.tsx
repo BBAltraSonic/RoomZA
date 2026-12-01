@@ -127,4 +127,41 @@ describe("ListingMarker", () => {
     fireEvent.blur(marker);
     expect(onPreviewChange.mock.calls).toEqual([[true], [false], [true], [false]]);
   });
+
+  describe("beside the feed", () => {
+    it("should_badge_the_card_on_screen_and_say_so", () => {
+      render(<ListingMarker title="Home" price="R9k" feedRole="current" saved />);
+
+      const marker = screen.getByRole("button");
+      expect(marker).toHaveAccessibleName("Home - R9k, on screen in the feed, saved");
+      expect(marker.querySelector("[data-slot='feed-pin-on-screen']")).toHaveTextContent("On screen");
+      expect(marker.querySelector("[data-slot='feed-pin-saved']")).toBeInTheDocument();
+    });
+
+    it("should_number_an_upcoming_home_in_words_and_on_the_pin", () => {
+      render(<ListingMarker title="Home" price="R9k" feedRole="next" feedNext={2} />);
+
+      const marker = screen.getByRole("button");
+      expect(marker).toHaveAccessibleName("Home - R9k, up next 2");
+      expect(marker.querySelector("[data-slot='feed-pin-next']")).toHaveTextContent("2");
+      expect(marker.querySelector("[data-slot='feed-pin-saved']")).toBeNull();
+    });
+
+    it("should_keep_the_card_on_screen_and_upcoming_homes_out_of_dot_mode", () => {
+      const { rerender } = render(<ListingMarker title="Home" price="R9k" displayMode="dot" feedRole="current" />);
+      expect(screen.getByText("R9k")).toBeInTheDocument();
+
+      rerender(<ListingMarker title="Home" price="R9k" displayMode="dot" feedRole="next" feedNext={1} />);
+      expect(screen.getByText("R9k")).toBeInTheDocument();
+
+      rerender(<ListingMarker title="Home" price="R9k" displayMode="dot" />);
+      expect(screen.queryByText("R9k")).not.toBeInTheDocument();
+    });
+
+    it("should_draw_no_badges_on_a_plain_pin", () => {
+      render(<ListingMarker title="Home" price="R9k" />);
+
+      expect(screen.getByRole("button").querySelector("[data-slot^='feed-pin']")).toBeNull();
+    });
+  });
 });
