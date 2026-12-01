@@ -37,6 +37,8 @@ type ListingActionBarProps = {
   askPiko?: boolean;
   /** Shown between the two actions in one row, as the swipe feed's ✕ ↶ ♡ are. */
   middle?: ReactNode;
+  /** Room under the actions. A host that lifts the bar clear of its own chrome (the feed's floating dock) passes its own. */
+  paddingBottom?: string;
   className?: string;
 };
 
@@ -44,7 +46,7 @@ type ListingActionBarProps = {
  * Two actions only. Contact (secondary) holds every way to reach the lister; the
  * primary moves the renter or buyer forward. Share and Report sit in a menu elsewhere.
  */
-export function ListingActionBar({ listing, authenticated, initialIntent, compact, onPurchaseStage, askPiko = true, middle, className }: ListingActionBarProps) {
+export function ListingActionBar({ listing, authenticated, initialIntent, compact, onPurchaseStage, askPiko = true, middle, paddingBottom = "max(env(safe-area-inset-bottom), 0.75rem)", className }: ListingActionBarProps) {
   const router = useRouter();
   const isSale = listing.listing_type === "sale";
   const [isMessaging, setIsMessaging] = useState(false);
@@ -100,7 +102,7 @@ export function ListingActionBar({ listing, authenticated, initialIntent, compac
   return (
     <div
       className={cn("shrink-0 border-t border-border bg-panel", compact ? "p-3" : "px-3 pt-2 sm:p-4", className)}
-      style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.75rem)" }}
+      style={{ paddingBottom }}
     >
       {messageError ? (
         <div className="mb-3 rounded-lg border border-status-warning-border bg-status-warning-surface px-3 py-2 text-sm text-status-warning-text">
