@@ -34,7 +34,7 @@ import { zoomBucket } from "@/features/map-discovery/lib/marker-window";
 import { animatedPinIds, eventWhenLabel, formatPinDistance, pinPulseDelay } from "@/features/map-discovery/lib/pin-content";
 import { markerDisplayMode } from "@/features/map-discovery/lib/viewport-context";
 import type { MapCamera } from "@/features/map-discovery/map-view";
-import { FEED_MAP_UPCOMING, feedPinLabel, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
+import { FEED_FOLLOW_INSET, FEED_MAP_UPCOMING, feedPinLabel, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
 import { AreaSearchPill, FeedMapKey, FeedPinBadges } from "@/features/swipe-feed/feed-map-ui";
 
 export type DiscoveryMapPoint = {
@@ -92,6 +92,8 @@ export type DiscoveryMapProps = {
   savedIds?: ReadonlySet<string>;
   /** "Search this area" was pressed; the new bounds were already reported. */
   onAreaSearch?: () => void;
+  /** Phones, map view: how much of the map's bottom the card row covers. A pin under it counts as off screen. */
+  coveredBottom?: number;
 };
 
 const WORLD_BOUNDS: ViewportBounds = { west: -180, south: -85, east: 180, north: 85 };
@@ -235,7 +237,7 @@ export function DiscoveryMap({
   onBoundsChange, onUserLocation, userLocation, serverNow,
   searchQuery, selectedCard, onCloseSelection,
   initialCamera, onCameraChange, arrival = 0,
-  feedMap = false, upcomingIds, savedIds, onAreaSearch,
+  feedMap = false, upcomingIds, savedIds, onAreaSearch, coveredBottom = 0,
 }: DiscoveryMapProps) {
   const ref = useRef<MapRef>(null);
   const pane = useRef<HTMLDivElement>(null);
@@ -255,6 +257,8 @@ export function DiscoveryMap({
   const [pendingArea, setPendingArea] = useState<ViewportBounds | null>(null);
   const feedMapRef = useRef(feedMap);
   useEffect(() => { feedMapRef.current = feedMap; }, [feedMap]);
+  const coveredRef = useRef(coveredBottom);
+  useEffect(() => { coveredRef.current = coveredBottom; }, [coveredBottom]);
   const [pendingFeedMap, setPendingFeedMap] = useState(feedMap);
   if (pendingFeedMap !== feedMap) {
     setPendingFeedMap(feedMap);
@@ -395,11 +399,14 @@ export function DiscoveryMap({
         const clicked = clickedPin.current === selectedId;
         clickedPin.current = null;
         const container = map.getMap().getContainer();
-        if (!clicked && isInsideView(map.project([selected.longitude, selected.latitude]), { width: container.clientWidth, height: container.clientHeight })) return;
+        const covered = coveredRef.current;
+        if (!clicked && isInsideView(map.project([selected.longitude, selected.latitude]), { width: container.clientWidth, height: container.clientHeight }, { ...FEED_FOLLOW_INSET, bottom: FEED_FOLLOW_INSET.bottom + covered })) return;
         moveIntent.current = "quiet";
       }
+      const covered = feedMapRef.current ? coveredRef.current : 0;
       ref.current?.easeTo({
         center: [selected.longitude, selected.latitude],
+        ...(covered > 0 ? { offset: [0, -covered / 2] as [number, number] } : {}),
         duration: reducedMotion ? 0 : 250,
       });
     }

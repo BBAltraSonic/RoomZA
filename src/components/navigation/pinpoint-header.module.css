@@ -27,6 +27,8 @@
 .finder .search form, .finder .search form:focus-within { min-height: 42px; border: 0; outline: 0; background: transparent; box-shadow: none; padding-inline: 12px 0; }
 
 .filters { display: flex; flex: none; align-items: center; }
+/* The Feed / Map switch is for phones; desktop shows the feed and the map side by side. */
+.viewSwitch { display: none; }
 
 .controls { color: var(--ink); margin-top: 10px; }
 .toolbar { display: flex; align-items: center; gap: 12px; min-height: 44px; }
@@ -89,40 +91,51 @@
   .sorts { flex-wrap: wrap; }
   .sort { min-height: 44px; }
 }
+/* Phones with the Feed / Map switch: mark, location, switch, account on the top line.
+   The wordmark gives up its room so the location stays readable on a 360px screen. */
+@media (max-width: 1023px) {
+  /* Doubled up to outrank the chrome's own discovery grid (pinpoint-chrome.module.css). */
+  .header .bar[data-view-switch][data-slot] { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .header .bar[data-view-switch][data-slot] > :last-child { grid-column: 4; grid-row: 1; }
+  .header .bar[data-view-switch][data-slot] .categories { grid-column: 1 / 4; }
+  .header .bar[data-view-switch][data-slot] .filters { grid-column: 4; }
+  .viewSwitch { display: flex; grid-column: 3; grid-row: 1; align-items: center; }
+  .brandName { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 @media (pointer: coarse) { .category, .sort, .location button { min-height: 44px; } }
 
-/* While the swipe feed is open on a phone, the categories and Filters leave the bar and
+/* While the swipe feed is open on a phone (or its map view, data-feed-map-view), the categories and Filters leave the bar and
    sit on the photo in one row with the feed's own controls, drawn the way short-video apps
    draw theirs: plain text tabs with a short underline under the current one, plain icons,
    a soft shadow and no pills. Filters and the feed's position (48px) are on the right
    (feed-overlay-controls.tsx); the browse controls (Rent/Buy, Sort) live in the Filters panel. The photo starts right under the brand row. */
 @media (max-width: 1023px) {
-  :global(body[data-feed-immersive="true"]) .header { padding-bottom: 10px; }
-  :global(body[data-feed-immersive="true"]) .categories,
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .header { padding-bottom: 10px; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .categories,
   /* Measured from the brand row: the header's 10px padding and 1px border, then the 20px
      the feed's own controls sit below the photo's top edge, so the whole row lines up. */
-  :global(body[data-feed-immersive="true"]) .filters { position: absolute; top: calc(100% + 31px); }
-  :global(body[data-feed-immersive="true"]) .categories {
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters { position: absolute; top: calc(100% + 31px); }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .categories {
     left: 0; right: 0; width: max-content; margin-inline: auto; min-height: 44px; gap: 18px;
     padding: 0; border: 0; background: transparent; box-shadow: none;
   }
-  :global(body[data-feed-immersive="true"]) .category,
-  :global(body[data-feed-immersive="true"]) .category[aria-current="page"] {
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .category,
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .category[aria-current="page"] {
     position: relative; flex: none; min-height: 44px; padding-inline: 2px; background: transparent;
     color: oklch(1 0 0 / 72%); font-size: 15px; font-weight: 650; text-shadow: 0 1px 3px oklch(0 0 0 / 55%);
   }
-  :global(body[data-feed-immersive="true"]) .category[aria-current="page"] { color: oklch(1 0 0); font-weight: 750; }
-  :global(body[data-feed-immersive="true"]) .category[aria-current="page"]::after {
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .category[aria-current="page"] { color: oklch(1 0 0); font-weight: 750; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .category[aria-current="page"]::after {
     content: ""; position: absolute; left: 50%; bottom: 6px; width: 20px; height: 2px; margin-left: -10px;
     border-radius: 2px; background: currentColor; box-shadow: 0 1px 3px oklch(0 0 0 / 45%);
   }
-  :global(body[data-feed-immersive="true"]) .count { display: none; }
-  :global(body[data-feed-immersive="true"]) .filters { right: 64px; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .count { display: none; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters { right: 64px; }
   /* Filters is a plain icon too; the count of filters that are on sits on its corner. */
-  :global(body[data-feed-immersive="true"]) .filters > button {
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button {
     position: relative; width: 44px; min-width: 44px; padding: 0; border-color: transparent; background: transparent;
     color: oklch(1 0 0); filter: drop-shadow(0 1px 2px oklch(0 0 0 / 60%));
   }
-  :global(body[data-feed-immersive="true"]) .filters > button svg { width: 22px; height: 22px; }
-  :global(body[data-feed-immersive="true"]) .filters > button > [class*="bg-selection"] { position: absolute; top: 2px; right: 0; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button svg { width: 22px; height: 22px; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button > [class*="bg-selection"] { position: absolute; top: 2px; right: 0; }
 }

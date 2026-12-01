@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 
 import { isNewListing } from "@/features/listings/listing-freshness";
-import { FEED_MAP_UPCOMING, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
+import { FEED_FOLLOW_INSET, FEED_MAP_UPCOMING, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
 import { AreaSearchPill, FeedMapKey } from "@/features/swipe-feed/feed-map-ui";
 import type { PresenceBadge } from "@/features/presence/presence-status";
 import {
@@ -694,11 +694,13 @@ export function MapView({
       if (!clicked) {
         const container = map.getMap().getContainer();
         const point = map.project([selectedCoordinates.lng, selectedCoordinates.lat]);
-        if (isInsideView(point, { width: container.clientWidth, height: container.clientHeight })) {
+        // On phones the card row covers the bottom of the map: a pin under it is off screen.
+        const covered = layoutRef.current.isDesktop ? 0 : layoutRef.current.mobileBottomPadding;
+        if (isInsideView(point, { width: container.clientWidth, height: container.clientHeight }, { ...FEED_FOLLOW_INSET, bottom: FEED_FOLLOW_INSET.bottom + covered })) {
           moveIntentRef.current = "report";
           return;
         }
-        map.easeTo({ center: [selectedCoordinates.lng, selectedCoordinates.lat], duration: reducedMotion ? 0 : 450 });
+        map.easeTo({ center: [selectedCoordinates.lng, selectedCoordinates.lat], ...(covered > 0 ? { offset: [0, -covered / 2] as [number, number] } : {}), duration: reducedMotion ? 0 : 450 });
         return;
       }
     }
@@ -980,7 +982,7 @@ export function MapView({
       />
 
       {feedMap && pendingArea ? (
-        <div className="pointer-events-none absolute inset-x-0 top-4 z-[var(--z-controls)] flex justify-center px-20">
+        <div data-slot="feed-area-search-bar" className="pointer-events-none absolute inset-x-0 top-4 z-[var(--z-controls)] flex justify-center px-20">
           <AreaSearchPill className="pointer-events-auto" onSearch={searchArea} />
         </div>
       ) : null}

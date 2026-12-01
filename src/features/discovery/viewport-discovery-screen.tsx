@@ -5,7 +5,7 @@ import { FeedCardSkeleton } from "@/features/swipe-feed/feed-card-skeleton";
 import { DiscoveryClock } from "./discovery-clock";
 import { SavedSpecialsProvider, specialKey, useSavedSpecials } from "./saved-specials-client";
 import { formatDealPrice } from "./deal-format";
-import { memo, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
@@ -21,7 +21,7 @@ import type { DiscoveryPlace } from "@/features/places/place";
 import type { GeoPoint, ViewportBounds } from "@/features/map-discovery/lib/types";
 import { OfferFeedCard } from "@/features/offers/offer-feed-card";
 import { EntryFeedCard } from "@/features/entries/entry-feed-card";
-import { DiscoveryShell } from "./discovery-shell";
+import { DiscoveryShell, useDesktopDiscovery } from "./discovery-shell";
 import { DiscoveryResultsSummary } from "./discovery-results-summary";
 import { DiscoveryMapLoader } from "./discovery-map-loader";
 import { useDiscoverySearchParams } from "./use-discovery-search-params";
@@ -44,12 +44,19 @@ import { PikoTipProvider } from "@/features/piko/tips-context";
 import { isFeedMapEnabled, isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
 import { feedFilterLabel } from "@/features/swipe-feed/feed-filter-label";
 import { usePassedSpecialIds } from "@/features/swipe-feed/feed-marks";
-import { EMPTY_FEED_QUEUE, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
+import { EMPTY_FEED_QUEUE, FEED_MAP_UPCOMING, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
+import type { FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
 import { useGuestSpecialSaveKeys } from "@/features/swipe-feed/guest-special-saves";
 
 // Loads only when someone opens it, keeping it out of the first-load bundle.
 const SectionAssistantPanel = dynamic(() => import("@/features/assistant/section-assistant-panel").then((module) => module.SectionAssistantPanel), { ssr: false });
 // The swipe feed replaces the detail surface behind SWIPE_FEED_SPECIALS, in its own chunk.
+// Phones, map view: the Feed / Map switch and the feed's cards as a row over the map, each loaded on its own.
+const FeedViewSwitch = dynamic(() => import("@/features/swipe-feed/feed-view-switch").then((module) => module.FeedViewSwitch), {
+  ssr: false,
+  loading: () => <div aria-hidden="true" className="h-11 w-[5.375rem] rounded-full border border-[var(--border)] bg-[var(--panel)]" />,
+});
+const SpecialsMapRow = dynamic(() => import("@/features/swipe-feed/specials-map-row").then((module) => module.SpecialsMapRow), { ssr: false });
 const SpecialFeedView = dynamic(() => import("@/features/swipe-feed/special-feed-view").then((module) => module.SpecialFeedView), { ssr: false, loading: () => <FeedCardSkeleton /> });
 
 const specialSorts = ["Ending soon", "Latest", "Nearest"] as const;
@@ -150,6 +157,11 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   const feedOpen = feedEnabled;
   // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and "Search this area".
   const feedMapOn = feedOpen && isFeedMapEnabled(feedMapMode, params);
+  // Phones: the map with a row of the feed's cards (`view=map`); Back returns to the feed.
+  const desktopLayout = useDesktopDiscovery();
+  const mapView = feedMapOn && !desktopLayout && params.get("view") === "map";
+  const keepsView = feedMapOn && params.get("view") === "map";
+  const [mapRowHeight, setMapRowHeight] = useState(0);
   // While the feed is open, a pin opens its special in the feed.
   const select = useCallback((id: string) => { setSelected(id); if (detailId || feedOpen) openDetail?.(id); document.getElementById("viewport-" + id)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [detailId, feedOpen, openDetail]);
   const closeSelection = useCallback(() => setSelected(undefined), []);
@@ -164,7 +176,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   };
   const categoryHref = (kind: "shopping" | "tourism" | "event") => {
     const next = new URLSearchParams(params);
-    next.delete("detailId"); next.delete("view"); next.delete("page"); next.delete("afterConfirmedAt"); next.delete("afterOfferId");
+    next.delete("detailId"); if (!keepsView) next.delete("view"); next.delete("page"); next.delete("afterConfirmedAt"); next.delete("afterOfferId");
     if (kind === "shopping") next.delete("kind"); else next.set("kind", kind);
     return "/offers?" + next;
   };
@@ -181,8 +193,8 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       return accountSaves?.has(key) || guestSaves.has(key) ? [feedItemId(item)] : [];
     }));
   }, [accountSaves, feedItems, feedMapOn, guestSaves]);
-  // An old link may still carry the map/feed switch (`view`). It means nothing now, so tidy the address.
-  const legacyView = params.has("view");
+  // An old link may still carry the old map/feed switch (`view`). Unless it is the phone map view, tidy the address.
+  const legacyView = params.has("view") && !keepsView;
   useEffect(() => {
     if (!legacyView) return;
     const url = new URL(window.location.href); url.searchParams.delete("view");
@@ -192,11 +204,46 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     setSelected(id ?? undefined);
     if (!id) return;
     const url = new URL(window.location.href);
-    // The old map/feed switch (`view`) means nothing now; drop it while the address is rewritten.
-    if (url.searchParams.get("detailId") === id && !url.searchParams.has("view")) return;
-    url.searchParams.set("detailId", id); url.searchParams.delete("view");
+    // Only the phone map view (`view=map`) is still a view; older values are dropped while the address is rewritten.
+    const staleView = url.searchParams.has("view") && url.searchParams.get("view") !== "map";
+    if (url.searchParams.get("detailId") === id && !staleView) return;
+    url.searchParams.set("detailId", id); if (staleView) url.searchParams.delete("view");
     window.history.replaceState(window.history.state, "", url);
   }, []);
+  /** Feed ↔ map on phones. Opening the map adds a history entry, so Back returns to the feed. */
+  const changeFeedView = useCallback((mode: FeedViewMode, id?: string) => {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("detailId", id);
+    if (mode === "map") {
+      url.searchParams.set("view", "map");
+      window.history.pushState(window.history.state, "", url);
+      return;
+    }
+    url.searchParams.delete("view");
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
+  const openInFeed = useCallback((id: string) => { setSelected(id); changeFeedView("feed", id); }, [changeFeedView]);
+  // The row over the map holds the feed's specials in its order, without the ones passed this visit.
+  const mapRowItems = useMemo(
+    () => (mapView ? (feedItems ?? []).filter(item => !passedSpecialIds.has(feedItemId(item)) || feedItemId(item) === selected) : []),
+    [feedItems, mapView, passedSpecialIds, selected],
+  );
+  // While the feed is hidden behind the map, the row is the queue: its card is on screen, the next ones are numbered.
+  const mapPinQueue = useMemo<FeedQueue>(() => {
+    if (!mapView) return feedQueue;
+    const ids = mapRowItems.map(feedItemId);
+    const index = selected ? ids.indexOf(selected) : -1;
+    return { current: selected ?? null, upcoming: index >= 0 ? ids.slice(index + 1, index + 1 + FEED_MAP_UPCOMING) : [] };
+  }, [feedQueue, mapRowItems, mapView, selected]);
+  // "Search this area" in the map view starts the row at its first card too, once the new results are in.
+  const rowRestartRef = useRef(feedRestartToken);
+  useEffect(() => {
+    if (rowRestartRef.current === feedRestartToken) return;
+    rowRestartRef.current = feedRestartToken;
+    const first = mapRowItems[0];
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- also rewrites the address, which cannot happen during render
+    if (mapView && first) followFeed(feedItemId(first));
+  }, [feedRestartToken, followFeed, mapRowItems, mapView]);
   const clearQuick = () => {
     const url = new URL(window.location.href); url.searchParams.delete("quick");
     window.history.pushState(window.history.state, "", url);
@@ -208,7 +255,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     return (6371 * 2 * Math.asin(Math.sqrt(Math.min(1, a)))).toFixed(1) + (userLocation ? " km away" : " km from map centre");
   };
   const selectedCard = selectedItem && "offerId" in selectedItem ? <OfferFeedCard item={selectedItem} selected expanded onOpenDetails={details ? () => details.open(selectedItem.offerId) : undefined} onClose={closeSelection} distance={distance(selectedItem.content.latitude, selectedItem.content.longitude)} /> : selectedItem ? <EntryFeedCard item={selectedItem} selected expanded onOpenDetails={details ? () => details.open(selectedItem.entryId) : undefined} onClose={closeSelection} distance={distance(selectedItem.content.latitude, selectedItem.content.longitude)} /> : undefined;
-  const mapProps: DiscoveryMapProps = { mapApiKey, place: currentPlace, searchQuery: controls.query, targetBounds: urlBounds ?? currentPlace?.bounds ?? null, onBoundsChange, onCameraChange: liveArea.onCameraChange, onUserLocation: setUserLocation, userLocation, serverNow: activeFeed?.serverNow ?? initialClock, points, selectedId: points.some(point => point.id === selected) ? selected : undefined, previewedId: previewed, passedIds: feedEnabled ? passedSpecialIds : undefined, ...(feedMapOn ? { feedMap: true, upcomingIds: feedQueue.upcoming, savedIds: savedSpecialIds, onAreaSearch: handleFeedAreaSearch } : {}), onPreviewChange: setPreviewed, onSelect: select, categoryLabel: "Specials", selectedCard: details?.id || feedOpen ? undefined : selectedCard, onCloseSelection: closeSelection };
+  const mapProps: DiscoveryMapProps = { mapApiKey, place: currentPlace, searchQuery: controls.query, targetBounds: urlBounds ?? currentPlace?.bounds ?? null, onBoundsChange, onCameraChange: liveArea.onCameraChange, onUserLocation: setUserLocation, userLocation, serverNow: activeFeed?.serverNow ?? initialClock, points, selectedId: points.some(point => point.id === selected) ? selected : undefined, previewedId: previewed, passedIds: feedEnabled ? passedSpecialIds : undefined, ...(feedMapOn ? { feedMap: true, upcomingIds: mapPinQueue.upcoming, savedIds: savedSpecialIds, onAreaSearch: handleFeedAreaSearch, coveredBottom: mapView ? mapRowHeight : 0 } : {}), onPreviewChange: setPreviewed, onSelect: select, categoryLabel: "Specials", selectedCard: details?.id || feedOpen ? undefined : selectedCard, onCloseSelection: closeSelection };
   // The open special, so "Ask Piko" answers about it from its own fields.
   const openDetailId = details?.id;
   const openFeedItem = openDetailId ? feedItems?.find(item => feedItemId(item) === openDetailId) : undefined;
@@ -264,6 +311,9 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
       onClearFilters={quick.active.length ? clearQuick : undefined} />
       : details?.id ? <SpecialDetailSurface /> : undefined}
+    mobileView={mapView ? "map" : "detail"}
+    mobileMapOverlay={mapView ? <SpecialsMapRow items={mapRowItems} serverNow={activeFeed?.serverNow ?? initialClock} noun={plural} currentId={selected ?? null}
+      onCurrentChange={followFeed} onOpenInFeed={openInFeed} onHeightChange={setMapRowHeight} /> : undefined}
     detailLabel={feedOpen ? label + " feed" : "Special details"} detailPlacement={feedOpen ? "rail" : "floating"} compactResults resultsLabel={label + " near the map"} header={<div className="relative z-[var(--z-chrome)] shrink-0"><PinpointHeader
     category="specials" areaId={areaId} area={currentPlace?.fullAddress} count={!loading && !error ? activeFeed?.totalCount : undefined}
     location={<LocationSelector idPrefix="viewport" selectedLocation={currentPlace?.label} viewingArea={liveArea.label} onSelect={choose} />}
@@ -273,6 +323,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     </form>}
     toolbar={feedOpen ? undefined : sortControls}
     filters={<SectionFiltersButton open={filtersOpen} activeCount={quick.active.length} onToggle={toggleFilters} />}
+    viewSwitch={feedMapOn ? <FeedViewSwitch value={mapView ? "map" : "feed"} onChange={changeFeedView} /> : undefined}
   />{feedOpen ? filtersPanel : null}</div>} map={cameraReady ? <DiscoveryMapSlot layer={{ kind: "points", environment: category, areaId, props: mapProps }} fallback={<DiscoveryMapLoader {...mapProps} />} /> : <p role="status" className="p-6">Loading map location…</p>}
     results={<div className="space-y-3 px-4 py-4"><header className="sr-only lg:not-sr-only"><h1 className="font-heading text-lg font-semibold leading-tight tracking-tight text-ink">{!loading && !error && activeFeed ? <><AnimatedNumber value={activeFeed.totalCount} /> {activeFeed.totalCount === 1 ? singular : plural} in this map area</> : label + " in this map area"}</h1><p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{liveArea.label ? "Viewing " + liveArea.label + " on the map. " : ""}Results update as you move the map.</p></header>
       {feedOpen ? null : filtersPanel}

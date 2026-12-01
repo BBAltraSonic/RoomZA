@@ -57,9 +57,11 @@ export function DiscoveryCategories({ category, areaId, area, count, propertyHre
  * desktop and the bottom sheet on mobile; the bar never expands. Create, Saved,
  * Notifications, Messages and the assistant live in the floating dock over the map.
  */
-export function PinpointHeader({ category, areaId, area, count, location, search, filters, toolbar, propertyHref, searchHint, searchActive = false }: {
+export function PinpointHeader({ category, areaId, area, count, location, search, filters, viewSwitch, toolbar, propertyHref, searchHint, searchActive = false }: {
   /** Filters stays in the bar: beside search on desktop, beside the categories on phones. */
   filters?: ReactNode;
+  /** Phones only: the Feed / Map switch, beside the location. The wordmark makes room for it. */
+  viewSwitch?: ReactNode;
   category: DiscoveryCategory; areaId?: string | null; area?: string | null; count?: number;
   location: ReactNode; search?: ReactNode;
   toolbar?: ReactNode; propertyHref?: string; searchHint?: string; searchActive?: boolean;
@@ -70,14 +72,15 @@ export function PinpointHeader({ category, areaId, area, count, location, search
   // Inside a discovery shell the results panel or sheet owns search and controls on mobile.
   const managed = dock.place !== "header" || dock.managed;
   return <PinpointChrome variant="discovery" className={styles.header} data-slot="pinpoint-header" data-ready={ready} data-managed={managed} data-search-active={searchActive}>
-    <div className={`${chrome.topRow} ${styles.bar}`} data-slot="pinpoint-header-bar">
-      <PinpointBrandLink tagline />
+    <div className={`${chrome.topRow} ${styles.bar}`} data-slot="pinpoint-header-bar" data-view-switch={viewSwitch ? true : undefined}>
+      <PinpointBrandLink tagline nameClassName={viewSwitch ? styles.brandName : undefined} />
       <DiscoveryCategories category={category} areaId={areaId} area={area} count={count} propertyHref={propertyHref} />
       <div className={styles.finder} data-slot="pinpoint-header-finder" data-search={Boolean(search)}>
         <div className={styles.location}>{location}</div>
         {search ? <DiscoverySearch view="map" hint={searchHint}>{search}</DiscoverySearch> : null}
       </div>
       {filters ? <div className={styles.filters}>{filters}</div> : null}
+      {viewSwitch ? <div className={styles.viewSwitch}>{viewSwitch}</div> : null}
       <PinpointHeaderActions profileMenu={profileMenu} showSaved={false} showMessages={false} showNotifications={false} />
     </div>
     {!toolbar || dock.place === "pending" ? null : dock.place === "docked" ? createPortal(toolbar, dock.target)

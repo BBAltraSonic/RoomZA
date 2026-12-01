@@ -6,24 +6,21 @@ import { useReducedMotion } from "motion/react";
 import { RotateCcw, X } from "lucide-react";
 import { preload } from "react-dom";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import type { ListingDetail } from "@/features/listings/detail-cards/types";
 import { useFavorites } from "@/features/map-discovery/hooks/use-favorites";
 import type { ListingCardModel } from "@/features/map-discovery/lib/types";
-import { authPathForRedirect } from "@/lib/redirects";
 import { cn } from "@/lib/utils";
 
 import { FeedCard, type FeedCardHandle } from "./feed-card";
 import { FeedCardSkeleton } from "./feed-card-skeleton";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { FeedOverlayControls } from "./feed-overlay-controls";
-import { useQueueReport, type FeedQueue } from "./feed-map";
+import { useFeedRestart, useQueueReport, type FeedQueue } from "./feed-map";
 import { createFeedState, feedPosition, feedReducer, upcomingIds } from "./feed-queue";
 import { summaryFromDetail, toFeedSummary, type FeedSummary } from "./feed-summary";
-import { useGuestSaveIds } from "./feed-marks";
-import { addGuestSave, mergeGuestSaves, readGuestSaves, removeGuestSave } from "./guest-saves";
+import { useFeedSaves } from "./feed-saves";
 import { FEED_IMAGE_SIZES } from "./photo-stage";
 import { readSessionPasses, writeSessionPasses } from "./session-passes";
 import type { SwipeDecision } from "./swipe-physics";
@@ -97,8 +94,17 @@ export function FeedView({
   useEffect(() => { writeSessionPasses(state.passed); }, [state.passed]);
   useEffect(() => { dispatch({ type: "results", order }); }, [order]);
   // After the results effect, so a restart in the same render lands on the new first card.
-  useEffect(() => { if (restartToken > 0) dispatch({ type: "restart" }); }, [restartToken]);
+  const restart = useCallback(() => dispatch({ type: "restart" }), []);
+  useFeedRestart(restartToken, restart);
   useQueueReport(state, onQueueChange);
+
+  // Before the open effect: when a hidden feed comes back with a card picked on the map,
+  // both run at once, and the card it is leaving must not be reported as the new one.
+  useEffect(() => {
+    if (cursor === reportedRef.current) return;
+    reportedRef.current = cursor;
+    onCursorChange(cursor);
+  }, [cursor, onCursorChange]);
 
   useEffect(() => {
     if (!openListingId || openListingId === reportedRef.current) return;
@@ -106,12 +112,6 @@ export function FeedView({
     setPinnedId(openListingId);
     dispatch({ type: "open", id: openListingId });
   }, [openListingId]);
-
-  useEffect(() => {
-    if (cursor === reportedRef.current) return;
-    reportedRef.current = cursor;
-    onCursorChange(cursor);
-  }, [cursor, onCursorChange]);
 
   const summaries = useMemo(() => new Map(listings.map((listing) => [listing.id, toFeedSummary(listing)])), [listings]);
   const summaryFor = useCallback((id: string): FeedSummary => {
@@ -239,70 +239,3 @@ function FeedEnd({ empty, hasPassed, onRestorePassed, onClearFilters, onClose, s
     </div>
   );
 }
-
-/**
- * ♡ for both signed-in visitors (favourites API) and guests (this device, merged
- * after sign-in). Saving never redirects to sign-in (requirement 3.7).
- */
-function useFeedSaves({ authenticated, isFavorite, toggleFavorite, router }: {
-  authenticated: boolean;
-  isFavorite: (id: string) => boolean;
-  toggleFavorite: (id: string, options?: { listingType?: "rent" | "sale" }) => Promise<boolean>;
-  router: ReturnType<typeof useRouter>;
-}) {
-  const local = useGuestSaveIds();
-  const addedRef = useRef(new Set<string>());
-  const promptedRef = useRef(false);
-
-  useEffect(() => {
-    if (!authenticated || readGuestSaves().length === 0) return;
-    let cancelled = false;
-    void mergeGuestSaves(async ({ id, listingType }) => {
-      const response = await fetch("/api/favorites", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ listingId: id, listingType }),
-      });
-      return response.ok;
-    }).then(({ merged }) => {
-      if (cancelled || merged.length === 0) return;
-      toast.success(merged.length === 1 ? "Your saved listing is on your account" : `${merged.length} saved listings are on your account`);
-    });
-    return () => { cancelled = true; };
-  }, [authenticated]);
-
-  const keepLocally = useCallback((id: string, listingType: "rent" | "sale") => addGuestSave({ id, listingType }), []);
-
-  const save = useCallback(async (id: string, listingType: "rent" | "sale") => {
-    if (authenticated) {
-      if (isFavorite(id)) return;
-      const ok = await toggleFavorite(id, { listingType });
-      if (ok) addedRef.current.add(id);
-      // A failed save stays on this device and is posted again after the next sign-in.
-      else keepLocally(id, listingType);
-      return;
-    }
-    keepLocally(id, listingType);
-    if (promptedRef.current) return;
-    promptedRef.current = true;
-    toast("Saved on this device", {
-      description: "Sign in to keep your saves on your account.",
-      action: { label: "Sign in", onClick: () => router.push(authPathForRedirect(`${window.location.pathname}${window.location.search}`)) },
-    });
-  }, [authenticated, isFavorite, keepLocally, router, toggleFavorite]);
-
-  const unsave = useCallback(async (id: string) => {
-    if (local.has(id)) {
-      removeGuestSave(id);
-      return;
-    }
-    if (authenticated && addedRef.current.has(id) && isFavorite(id)) {
-      addedRef.current.delete(id);
-      await toggleFavorite(id);
-    }
-  }, [authenticated, isFavorite, local, toggleFavorite]);
-
-  const isSaved = useCallback((id: string) => isFavorite(id) || local.has(id), [isFavorite, local]);
-  return useMemo(() => ({ save, unsave, isSaved }), [isSaved, save, unsave]);
-}
-
