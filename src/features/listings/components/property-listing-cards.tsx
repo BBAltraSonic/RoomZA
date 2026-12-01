@@ -6,7 +6,6 @@ import { Suspense } from "react";
 import { StatusBadge } from "@/components/premium/primitives";
 import { InlineEmpty } from "@/components/ui/empty-actions";
 import { LoadingSkeleton } from "@/components/ui/route-state";
-import type { getHostUpcomingLiveTours } from "@/features/live-tours/actions";
 import { getDashboardListingSupport, type getMyListings } from "@/features/listings/actions";
 import { ListingControls } from "@/features/listings/components/listing-controls";
 import { ListingFilters } from "@/features/listings/components/listing-filters";
@@ -18,21 +17,17 @@ import { PROPERTY_LISTINGS_HREF } from "@/features/marketplace/my-listings";
 import { formatPrice } from "@/lib/utils";
 
 type PropertyRows = Extract<Awaited<ReturnType<typeof getMyListings>>, { success: true }>["data"];
-type UpcomingTours = Awaited<ReturnType<typeof getHostUpcomingLiveTours>>;
 
 /**
  * The property owner's cards: photo, status, price and the per-listing tools
  * (applicants, edit, publish, live tours, insights). Shown on My listings.
  */
-export function PropertyListingCards({ rows, params, upcomingTours, scheduledToursEnabled }: {
+export function PropertyListingCards({ rows, params }: {
   rows: PropertyRows;
   params: ListingOrganizationParams;
-  upcomingTours: UpcomingTours;
-  scheduledToursEnabled: boolean;
 }) {
   const listings = organizeListings(rows, params);
   const supportPromise = getDashboardListingSupport(listings.map((listing) => listing.id));
-  const upcomingTourByListing = new Map(upcomingTours.map((tour) => [tour.listing_id, tour]));
   const published = countPublishedListings(rows);
   const drafts = countDraftListings(rows);
 
@@ -112,8 +107,6 @@ export function PropertyListingCards({ rows, params, upcomingTours, scheduledTou
                       listingId={listing.id}
                       status={listing.status}
                       applicantCount={applicationCount}
-                      upcomingTour={upcomingTourByListing.get(listing.id)}
-                      scheduledToursEnabled={scheduledToursEnabled}
                     />
                   </div>
                 </div>

@@ -36,11 +36,9 @@ describe("listing schemas", () => {
 
     expect(result.price).toBe(12500);
     expect(result.latitude).toBe(-26.2041);
-    expect(result.electricity_included).toBe(true);
-    expect(result.water_included).toBe(false);
-    expect(result.electricity_estimate).toBeNull();
-    expect(result.security_fee_estimate).toBeNull();
-    expect(result.wifi_estimate).toBe(450);
+    // Utility estimates are no longer asked for, so stray values are dropped, not saved.
+    expect(result).not.toHaveProperty("electricity_included");
+    expect(result).not.toHaveProperty("wifi_estimate");
   });
 
   it("rejects invalid enum, coordinate, and money boundaries", () => {
@@ -48,7 +46,7 @@ describe("listing schemas", () => {
     expect(listingSchema.safeParse({ ...validListing, latitude: "-91" }).success).toBe(false);
     expect(listingSchema.safeParse({ ...validListing, longitude: "181" }).success).toBe(false);
     expect(listingSchema.safeParse({ ...validListing, price: "0" }).success).toBe(false);
-    expect(listingSchema.safeParse({ ...validListing, wifi_estimate: "-1" }).success).toBe(false);
+    expect(listingSchema.safeParse({ ...validListing, deposit_amount: "-1" }).success).toBe(false);
   });
 
   it("accepts only the essential quick-draft fields", () => {

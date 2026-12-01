@@ -15,7 +15,7 @@ import { evaluatePublishReadiness } from "@/features/listings/publish-validation
 afterEach(cleanup);
 const contact = { phone: "+27215550100", whatsapp: "+27215550101", email: "help@example.com" };
 describe("public guest contact", () => {
-  it.each([{}, { phone:"0215550100" }, { whatsapp:"https://evil.test" }, { email:"x@example.com\r\nBcc:x@example.com" }, { phone:true }, { phone:"+27215550100", secret:"private" }])("rejects invalid or missing contact at publication: %j", value => {
+  it.each([{}, { phone:"+27215550100" }, { email:"help@example.com" }, { phone:"0215550100" }, { whatsapp:"https://evil.test" }, { email:"x@example.com\r\nBcc:x@example.com" }, { phone:true }, { phone:"+27215550100", secret:"private" }])("rejects invalid or missing contact at publication: %j", value => {
     expect(() => requirePublicContact(value,true)).toThrow();
   });
   it("requires explicit consent and never reads account profile phone or email", () => {
@@ -26,12 +26,12 @@ describe("public guest contact", () => {
   });
   it("builds safe direct links with an encoded enquiry and no account", () => {
     render(<ContactActions contact={contact} title="Home & garden?" />);
-    expect(screen.getByRole("link",{name:"Call"})).toHaveAttribute("href","tel:+27215550100");
+    expect(screen.getAllByRole("link").map(link=>link.textContent)).toEqual(["WhatsApp"]);
     const whatsapp = new URL(screen.getByRole("link",{name:"WhatsApp"}).getAttribute("href")!);
     expect(whatsapp.origin).toBe("https://wa.me");
     expect(whatsapp.searchParams.get("text")).toContain("Home & garden?");
     expect(screen.getByRole("link",{name:"WhatsApp"})).toHaveAttribute("rel","noopener noreferrer");
-    expect(screen.getByRole("link",{name:"Email"}).getAttribute("href")).toContain("mailto:help%40example.com?subject=");
+    expect(document.querySelector('a[href^="tel:"], a[href^="mailto:"]')).toBeNull();
   });
   it("shows a truthful legacy state and blocks contacts while availability is checking", () => {
     const { rerender }=render(<ContactActions title="Old listing" />);
@@ -39,13 +39,15 @@ describe("public guest contact", () => {
     expect(screen.queryByRole("link")).toBeNull();
     rerender(<ContactActions title="Checking" contact={contact} disabled />);
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByText("Call")).toHaveAttribute("aria-disabled","true");
+    expect(screen.getByText("WhatsApp")).toHaveAttribute("aria-disabled","true");
   });
   it("invalidates publishing consent when a contact changes", () => {
     const change=vi.fn(),consent=vi.fn();
     render(<ContactFields value={contact} consent onChange={change} onConsentChange={consent} />);
-    fireEvent.change(screen.getByLabelText("Public phone"),{target:{value:"+27215550102"}});
-    expect(change).toHaveBeenCalledWith({...contact,phone:"+27215550102"});
+    expect(screen.queryByLabelText("Public phone")).toBeNull();
+    expect(screen.queryByLabelText("Public email")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Public WhatsApp number"),{target:{value:"+27215550102"}});
+    expect(change).toHaveBeenCalledWith({...contact,whatsapp:"+27215550102"});
     expect(consent).toHaveBeenCalledWith(false);
   });
   it("accepts old category content and the additive consented contact contract", () => {
@@ -72,5 +74,6 @@ it.each(["rent","sale","shopping","event","tourism"] as const)("offers consented
  if(category==="rent"||category==="sale") render(<PropertyCard property={{id,title:base.title,price:6000,listingType:category,publicContact:contact}} />);
  else if(category==="shopping") render(<OfferFeedCard item={{offerId:id,revisionId:id,confirmedAt:time,areaId:id,status:"live",startsAt:time,endsAt:base.endsAt,content:{...base,benefit:"Benefit",terms:"Terms",shopName:"Shop"},place:{id,name:"Demo",region:"ZA",fullAddress:"Demo"},poster:null}} />);
  else render(<EntryFeedCard item={{entryId:id,category,approvedAt:time,state:category==="event"?"upcoming":"live",content:{...base,description:"Demo",venueName:"Demo"}}} />);
- for(const name of ["WhatsApp","Call","Email"])expect(screen.getByRole("link",{name})).toBeVisible();
+ expect(screen.getByRole("link",{name:/WhatsApp/})).toBeVisible();
+ expect(document.querySelector('a[href^="tel:"], a[href^="mailto:"]')).toBeNull();
 });

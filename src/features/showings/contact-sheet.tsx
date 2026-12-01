@@ -1,33 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, CalendarClock, Check, ChevronRight, MapPinCheck, MessageSquare, Phone, Video } from "lucide-react";
+import { ArrowLeft, CalendarClock, Check, ChevronRight, MapPinCheck, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { requestListingVideoCall, requestListingVoiceCall } from "@/features/chat/actions";
 import { ContactActions } from "@/features/guest-contact/contact-actions";
 import { hasPublicContact, type PublicContact } from "@/features/guest-contact/schema";
-import type { PresenceBadge } from "@/features/presence/presence-status";
 import { actionFailure } from "@/lib/action-result";
 import { PendingGlyph } from "@/lib/motion/primitives";
 import { cn } from "@/lib/utils";
 
-import { cancelShowing, checkInShowing, completeShowing, getCurrentShowing, getViewingAvailability, requestScheduledShowing, requestShowing, type ViewingAvailability } from "./actions";
+import { cancelShowing, checkInShowing, completeShowing, getCurrentShowing, getViewingAvailability, requestScheduledShowing, type ViewingAvailability } from "./actions";
 import { OPEN_CONTACT_EVENT } from "./open-contact";
-import { isExpired, type QuickShowingWindow } from "./showing-status";
+import { isExpired } from "./showing-status";
 import { useShowingRequest } from "./use-showing-request";
-import { describeLandlordAvailability, formatSlotRequest, type LandlordAvailability } from "./viewing-availability";
+import { formatSlotRequest } from "./viewing-availability";
 import { ViewingCalendar } from "./viewing-calendar";
-
-const WINDOW_OPTIONS: { value: QuickShowingWindow; label: string }[] = [
-  { value: "now", label: "Right now" },
-  { value: "within_15", label: "Within 15 minutes" },
-  { value: "within_30", label: "Within 30 minutes" },
-  { value: "today", label: "Later today" },
-];
 
 /** Requests still in progress; the trigger names them so the renter can find their showing again. */
 const ACTIVE_SHOWING_LABELS: Partial<Record<string, string>> = {
@@ -40,7 +30,6 @@ export type ContactSheetProps = {
   kind: "rent" | "sale";
   latitude: number;
   longitude: number;
-  presence?: PresenceBadge | null;
   listerName?: string | null;
   authenticated: boolean;
   contact?: PublicContact | null;
@@ -51,16 +40,13 @@ export type ContactSheetProps = {
   className?: string;
 };
 
-/** Everything that only a signed-in renter can do: live calls and in-person showings. */
+/** What only a signed-in renter can do: book an in-person viewing from the landlord's calendar. */
 type CalendarState =
   | { state: "loading" }
   | { state: "error"; message: string }
   | { state: "ready"; data: ViewingAvailability };
 
 type ShowingControls = {
-  online: boolean;
-  /** Whether the landlord can plausibly meet within 15 minutes, and what to tell the renter. */
-  availability: LandlordAvailability;
   calendar: CalendarState;
   loadCalendar: () => void;
   activeLabel: string | null;
@@ -70,15 +56,13 @@ type ShowingControls = {
   feedback: ReactNode;
   pendingAction: string | null;
   refresh: () => void;
-  chooseWindow: (window: QuickShowingWindow, done: () => void) => void;
   chooseSlot: (slotStart: string, done: () => void) => void;
-  startCall: (kind: "voice" | "video") => void;
 };
 
 /**
  * One Contact entry point per listing. It opens a sheet ordered by what Pinpoint wants first:
- * message in Pinpoint, live calls while the landlord is reachable, an in-person showing, and
- * last, the lister's own WhatsApp / phone / email. With only one option it skips the sheet.
+ * message in Pinpoint, book a viewing from the landlord's calendar, and last, the lister's own
+ * WhatsApp / email. With only one option it skips the sheet.
  */
 export function ContactSheet(props: ContactSheetProps) {
   const direct = hasPublicContact(props.contact);
@@ -109,8 +93,7 @@ function distanceMetres(aLat: number, aLng: number, bLat: number, bLng: number) 
 }
 
 function RentalContactSheet(props: ContactSheetProps) {
-  const { listingId, latitude, longitude, presence } = props;
-  const router = useRouter();
+  const { listingId, latitude, longitude } = props;
   const [now, setNow] = useState(() => Date.now());
   const read = useCallback(() => getCurrentShowing(listingId), [listingId]);
   const { request, applyRequest, refresh, readError, actionError, isLoading, pendingAction, run, retry } = useShowingRequest({
@@ -179,15 +162,7 @@ function RentalContactSheet(props: ContactSheetProps) {
     </div>;
   })() : null;
 
-  const calendarData = calendar.state === "ready" ? calendar.data : null;
   const showing: ShowingControls = {
-    online: (presence ?? "offline") !== "offline",
-    availability: describeLandlordAvailability({
-      presence,
-      hasHours: calendarData?.hasHours ?? false,
-      inHoursNow: calendarData?.inHoursNow ?? false,
-      nextSlot: calendarData?.slots[0]?.start ?? null,
-    }),
     calendar,
     loadCalendar,
     activeLabel: requestState ? ACTIVE_SHOWING_LABELS[requestState] ?? null : null,
@@ -197,16 +172,10 @@ function RentalContactSheet(props: ContactSheetProps) {
     feedback: actionError ? <div role="alert" className="space-y-2 text-sm text-destructive"><p>{actionError}</p><Button size="sm" variant="outline" disabled={isPending} onClick={retry}>Try again</Button></div> : null,
     pendingAction,
     refresh: () => void refresh(),
-    chooseWindow: (window, done) => run(`showing-${window}`, () => requestShowing({ listingId, window }), () => {
-      done();
-      toast.success("Showing request sent");
-    }),
     chooseSlot: (slotStart, done) => run("showing-scheduled", () => requestScheduledShowing({ listingId, slotStart }), () => {
       done();
       toast.success(`Viewing requested for ${formatSlotRequest(slotStart)}`);
     }),
-    startCall: kind => void run(kind, () => (kind === "voice" ? requestListingVoiceCall : requestListingVideoCall)(listingId),
-      data => router.push(`/messages/${data.conversationId}`)),
   };
   return <ContactSheetView {...props} showing={showing} />;
 }
@@ -236,14 +205,6 @@ function ContactSheetView({ listingId, kind, title, listerName, authenticated, c
     return () => window.removeEventListener(OPEN_CONTACT_EVENT, onOpenRequest);
   }, []);
 
-  const liveCalls = showing?.online && !showing.status ? <div className="grid grid-cols-2 gap-2">
-    {(["voice", "video"] as const).map(call => <Button key={call} type="button" variant="outline" className="h-11" disabled={isPending} onClick={() => showing.startCall(call)}>
-      {showing.pendingAction === call ? <PendingGlyph label={call === "voice" ? "Starting voice call" : "Starting video call"} />
-        : call === "voice" ? <Phone className="size-4" aria-hidden="true" /> : <Video className="size-4" aria-hidden="true" />}
-      {call === "voice" ? "Call now" : "Video now"}
-    </Button>)}
-  </div> : null;
-
   let showingSection: ReactNode = null;
   if (showing?.readError) {
     showingSection = <div role="alert" className="space-y-2 text-sm text-destructive"><p>{showing.readError}</p><Button size="sm" variant="outline" onClick={showing.refresh}>Try again</Button></div>;
@@ -252,25 +213,14 @@ function ContactSheetView({ listingId, kind, title, listerName, authenticated, c
   } else if (showing && !showing.status) {
     showingSection = <button type="button" className={rowClassName} disabled={isPending} onClick={() => { setStep("showing-time"); showing.loadCalendar(); }}>
       <CalendarClock className="size-4 shrink-0 text-forest" aria-hidden="true" />
-      <span className="min-w-0 flex-1">Request a showing</span>
+      <span className="min-w-0 flex-1">Book a viewing</span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </button>;
   }
 
   const timeStep = showing ? <div className="-mx-1 grid max-h-[min(72dvh,36rem)] gap-1 overflow-y-auto overscroll-contain px-1">
-    <p className="px-1 text-sm font-semibold text-ink">When can you be there?</p>
-    <AvailabilityStatus availability={showing.availability} />
-    {/* "Right now" needs a landlord who can meet soon; leave it out rather than grey it. */}
-    {WINDOW_OPTIONS.filter(option => option.value !== "now" || showing.availability.canMeetSoon).map(option =>
-      <button key={option.value} type="button" disabled={isPending} onClick={() => showing.chooseWindow(option.value, () => changeOpen(false))}
-        className="flex min-h-11 items-center rounded-lg px-2 text-left text-sm font-semibold text-ink hover:bg-warm-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">
-        {showing.pendingAction === `showing-${option.value}` ? <PendingGlyph label="Sending showing request" className="mr-2" /> : <CalendarClock className="mr-2 size-4 text-forest" aria-hidden="true" />}
-        <span className="min-w-0 flex-1">{option.label}</span>
-        {option.value === "within_15" ? <span aria-hidden="true" className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold",
-          showing.availability.canMeetSoon ? "bg-accent text-forest" : "bg-muted text-muted-foreground")}>{showing.availability.canMeetSoon ? "Landlord available" : "Landlord unlikely"}</span> : null}
-      </button>)}
-    <section aria-labelledby="viewing-calendar-heading" className="mt-2 grid gap-2 border-t border-border px-1 pt-3">
-      <h3 id="viewing-calendar-heading" className="text-sm font-semibold text-ink">Or book a viewing time</h3>
+    <section aria-labelledby="viewing-calendar-heading" className="grid gap-2 px-1">
+      <h3 id="viewing-calendar-heading" className="text-sm font-semibold text-ink">Pick a viewing time</h3>
       <CalendarBody showing={showing} disabled={isPending} onBooked={() => changeOpen(false)} />
     </section>
     <button type="button" onClick={() => setStep("options")} className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-muted-foreground hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -296,7 +246,6 @@ function ContactSheetView({ listingId, kind, title, listerName, authenticated, c
           <span className="min-w-0 flex-1">{messageLabel}</span>
           {authenticated ? <span className="rounded-full bg-accent px-2 py-0.5 text-[0.6875rem] font-semibold text-brand-ink">Recommended</span> : null}
         </button>
-        {liveCalls}
         {showingSection}
         {hasPublicContact(contact) ? <div className="border-t border-border pt-3">
           <p className="mb-1 text-xs font-semibold text-muted-foreground">Or contact directly</p>
@@ -308,23 +257,6 @@ function ContactSheetView({ listingId, kind, title, listerName, authenticated, c
   </Dialog>;
 }
 
-const toneClassName: Record<LandlordAvailability["tone"], { box: string; dot: string }> = {
-  available: { box: "border-forest/25 bg-accent", dot: "bg-forest" },
-  busy: { box: "border-border bg-warm-surface", dot: "bg-amber-500" },
-  offline: { box: "border-border bg-panel", dot: "bg-muted-foreground" },
-};
-
-function AvailabilityStatus({ availability }: { availability: LandlordAvailability }) {
-  const tone = toneClassName[availability.tone];
-  return <div role="status" aria-label="Landlord availability" className={cn("mx-1 mb-1 flex items-start gap-2.5 rounded-xl border p-3", tone.box)}>
-    <span aria-hidden="true" className={cn("mt-1.5 size-2 shrink-0 rounded-full", tone.dot)} />
-    <div className="min-w-0">
-      <p className="text-sm font-semibold text-ink">{availability.label}</p>
-      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{availability.detail}</p>
-    </div>
-  </div>;
-}
-
 function CalendarBody({ showing, disabled, onBooked }: { showing: ShowingControls; disabled: boolean; onBooked: () => void }) {
   const { calendar } = showing;
   if (calendar.state === "loading") return <PendingGlyph label="Loading viewing times" />;
@@ -334,7 +266,7 @@ function CalendarBody({ showing, disabled, onBooked }: { showing: ShowingControl
   </div>;
   if (!calendar.data.hasHours) return <p className="text-sm text-muted-foreground">
     <span className="block font-semibold text-ink">This landlord hasn&apos;t set viewing hours yet.</span>
-    Use a quick time above or message them to agree a time.
+    Message them to agree a time.
   </p>;
   if (calendar.data.slots.length === 0) return <p className="text-sm text-muted-foreground">No open viewing times in the next two weeks. Message the landlord to agree a time.</p>;
   return <ViewingCalendar slots={calendar.data.slots} disabled={disabled} pending={showing.pendingAction === "showing-scheduled"}

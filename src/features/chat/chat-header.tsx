@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Bath, Bed, Building2, ChevronLeft } from "lucide-react";
 
-import { CallButton } from "./call-button";
 import { ReportPanel } from "@/features/admin/components/report-panel";
 import { PresenceBadge } from "@/features/presence/presence-badge";
 import type { PresenceBadge as PresenceBadgeValue } from "@/features/presence/presence-status";
@@ -99,7 +98,6 @@ export function ChatHeader({
         </div>
       </div>
 
-      <CallButton conversationId={conversation.id} className="ml-2 sm:ml-4" />
       <ReportPanel reportedUserId={reportedUserId} label="Report" popover className="ml-2 shrink-0 [&_[data-report-label]]:sr-only sm:[&_[data-report-label]]:not-sr-only" />
     </header>
   );

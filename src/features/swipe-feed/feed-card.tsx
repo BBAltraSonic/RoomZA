@@ -4,7 +4,6 @@ import { ChevronUp, MapPin } from "lucide-react";
 import { useCallback, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 
 import { Button } from "@/components/ui/button";
-import { AmenitiesSection } from "@/features/listings/detail-cards/amenities-section";
 import { BondCalculatorCard } from "@/features/listings/detail-cards/bond-calculator-card";
 import { LeaseUtilitiesCard } from "@/features/listings/detail-cards/lease-utilities-card";
 import { ListerIdentity } from "@/features/listings/detail-cards/lister-identity";
@@ -12,17 +11,14 @@ import { ListingActionBar } from "@/features/listings/detail-cards/listing-actio
 import { ListingActivitySignals } from "@/features/listings/detail-cards/listing-activity-signals";
 import { ListingDescription } from "@/features/listings/detail-cards/listing-description";
 import { ListingFactsGrid } from "@/features/listings/detail-cards/listing-facts-grid";
-import { LiveTourCallout } from "@/features/listings/detail-cards/live-tour-callout";
 import { MoveInCostCard } from "@/features/listings/detail-cards/move-in-cost-card";
 import { PurchaseProgressTimeline } from "@/features/listings/detail-cards/purchase-progress-timeline";
 import { ReportListingDialog } from "@/features/listings/detail-cards/report-listing-dialog";
-import { TrueMonthlyCostCard } from "@/features/listings/detail-cards/true-monthly-cost-card";
 import type { ListingDetail } from "@/features/listings/detail-cards/types";
 import { useListingShare } from "@/features/listings/detail-cards/use-listing-share";
 import { usePurchaseStages } from "@/features/listings/detail-cards/use-purchase-stages";
 import { ListingMoreMenu } from "@/features/map-discovery/listing-more-menu";
 import { ManualCopyPopover } from "@/features/map-discovery/manual-copy-popover";
-import { PresenceBadge } from "@/features/presence/presence-badge";
 import { LandlordTrustSignals } from "@/features/trust/components/landlord-trust-signals";
 import { cn } from "@/lib/utils";
 
@@ -205,18 +201,9 @@ function ReadyDetails({ listing, authenticated, saved, mapApiKey, onOpenOnMap }:
 
   return (
     <>
-      <LiveTourCallout listing={listing} />
-
       <div className="flex flex-wrap items-center gap-2">
         {!isSale && listing.landlordPresence?.name ? <ListerIdentity presence={listing.landlordPresence} /> : null}
         <LandlordTrustSignals summary={listing.landlordTrust} />
-        {listing.landlordPresence ? (
-          <PresenceBadge
-            badge={listing.landlordPresence.badge}
-            responseSeconds={listing.landlordTrust?.predictedResponseSeconds ?? listing.landlordTrust?.medianFirstResponseSeconds}
-            predicted={listing.landlordTrust?.predictedResponseSeconds !== undefined}
-          />
-        ) : null}
       </div>
       <ListingActivitySignals activity={listing.liveActivity} className="-mt-2" />
 
@@ -229,10 +216,7 @@ function ReadyDetails({ listing, authenticated, saved, mapApiKey, onOpenOnMap }:
           <PurchaseProgressTimeline currentStage={purchase.current} completedStages={purchase.completed} compact />
         </>
       ) : (
-        <>
-          <MoveInCostCard listing={listing} />
-          <TrueMonthlyCostCard listing={listing} compact />
-        </>
+        <MoveInCostCard listing={listing} />
       )}
 
       <section aria-labelledby={`${listing.id}-location`} className="overflow-hidden rounded-xl border border-border bg-surface-panel">
@@ -256,7 +240,6 @@ function ReadyDetails({ listing, authenticated, saved, mapApiKey, onOpenOnMap }:
       </section>
 
       <LeaseUtilitiesCard listing={listing} />
-      <AmenitiesSection amenities={listing.metadata?.amenities} />
     </>
   );
 }

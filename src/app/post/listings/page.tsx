@@ -37,8 +37,7 @@ export default async function MyListingsPage({ searchParams }: { searchParams: P
     importAllowed={importAccess.allowed}
     assistant={ASSISTANT_ENABLED ? <BusinessAssistantButton /> : undefined}
     sections={{
-      property: <PropertyListingCards rows={loads.property.rows} params={params}
-        upcomingTours={loads.property.upcomingTours} scheduledToursEnabled={loads.property.scheduledToursEnabled} />,
+      property: <PropertyListingCards rows={loads.property.rows} params={params} />,
       offers: list("offers"),
       places: list("places"),
       events: list("events"),

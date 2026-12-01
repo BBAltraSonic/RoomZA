@@ -384,21 +384,17 @@ describe("DiscoveryPage filter ↔ URL initialization (Req 6.3)", () => {
     });
   });
 
-  it("initializes all Phase 2 live-map filters from the URL", async () => {
+  it("ignores retired Instant Connect filters in an old link", async () => {
     searchParamsMock = new URLSearchParams(
       "availableNow=1&liveTours=1&instantViewings=1&repliesUnder5=1",
     );
 
     renderPage();
 
-    await waitFor(() => {
-      expect(lastFilterBarFilters).toEqual(expect.objectContaining({
-        availableNow: true,
-        liveTours: true,
-        instantViewings: true,
-        repliesUnder5: true,
-      }));
-    });
+    await waitFor(() => expect(lastFilterBarFilters).toBeDefined());
+    for (const key of ["availableNow", "liveTours", "instantViewings", "repliesUnder5"]) {
+      expect(lastFilterBarFilters).not.toHaveProperty(key);
+    }
   });
 });
 

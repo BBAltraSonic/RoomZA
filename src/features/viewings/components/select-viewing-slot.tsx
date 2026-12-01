@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import { CalendarClock, Home, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -66,16 +65,7 @@ export function SelectViewingSlot({ applicationId, buyerInterestId, slots }: Sel
   if (isBooked) {
     return (
       <div className="rounded-lg border border-status-success-border bg-status-success-surface p-5 text-center text-status-success-text">
-        <SuccessFeedback eventKey={`viewing-booked-${bookedViewingId ?? applicationId ?? buyerInterestId}`} title="Viewing confirmed" description={bookedMode === "video_call" ? "Your video appointment is booked." : "Meet at the property at your booked time."} />
-        {bookedViewingId && bookedMode === "video_call" ? (
-          <Button
-            render={<Link href={`/viewings/${bookedViewingId}/live`} />}
-            className="mt-4 h-10 bg-forest text-primary-foreground hover:bg-forest/90"
-          >
-            <Video className="size-4" />
-            Open viewing
-          </Button>
-        ) : null}
+        <SuccessFeedback eventKey={`viewing-booked-${bookedViewingId ?? applicationId ?? buyerInterestId}`} title="Viewing confirmed" description={bookedMode === "video_call" ? "Video viewings are no longer offered. Message the owner to arrange an in-person time." : "Meet at the property at your booked time."} />
       </div>
     );
   }

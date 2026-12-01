@@ -1,10 +1,8 @@
 
 
 import { CalendarClock, MapPin, Video } from "lucide-react";
-import Link from "next/link";
 
 import { EmptyState, StatusBadge } from "@/components/premium/primitives";
-import { Button } from "@/components/ui/button";
 
 export type ViewingData = {
   proposed: {
@@ -106,12 +104,6 @@ export function ViewingScheduler({ data }: { data: ViewingData }) {
                   </div>
                   <div className="flex items-center gap-3">
                     <StatusBadge tone="forest">booked</StatusBadge>
-                    {viewing.slot?.mode === "video_call" ? (
-                      <Button render={<Link href={`/viewings/${viewing.id}/live`} />} size="sm" className="bg-forest text-primary-foreground hover:bg-forest/90">
-                        <Video className="size-3.5" />
-                        Join
-                      </Button>
-                    ) : null}
                   </div>
                 </div>
               </article>

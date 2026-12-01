@@ -8,7 +8,6 @@ import { useCallback, useState } from "react";
 import { ImageLightbox } from "@/components/premium/image-lightbox";
 import { StatusBadge } from "@/components/premium/primitives";
 import { ReportPanel } from "@/features/admin/components/report-panel";
-import { AmenitiesSection } from "@/features/listings/detail-cards/amenities-section";
 import { BondCalculatorCard } from "@/features/listings/detail-cards/bond-calculator-card";
 import { formatListingDate } from "@/features/listings/detail-cards/format";
 import { LeaseUtilitiesCard } from "@/features/listings/detail-cards/lease-utilities-card";
@@ -16,16 +15,12 @@ import { ListerIdentity } from "@/features/listings/detail-cards/lister-identity
 import { ListingActionBar } from "@/features/listings/detail-cards/listing-action-bar";
 import { ListingActivitySignals } from "@/features/listings/detail-cards/listing-activity-signals";
 import { ListingFactsGrid } from "@/features/listings/detail-cards/listing-facts-grid";
-import { LiveTourCallout } from "@/features/listings/detail-cards/live-tour-callout";
 import { MoveInCostCard } from "@/features/listings/detail-cards/move-in-cost-card";
 import { PurchaseProgressTimeline } from "@/features/listings/detail-cards/purchase-progress-timeline";
 import { ReportListingDialog } from "@/features/listings/detail-cards/report-listing-dialog";
-import { TrueMonthlyCostCard } from "@/features/listings/detail-cards/true-monthly-cost-card";
 import type { ListingDetail, ListingImage } from "@/features/listings/detail-cards/types";
 import { useListingShare } from "@/features/listings/detail-cards/use-listing-share";
 import { usePurchaseStages } from "@/features/listings/detail-cards/use-purchase-stages";
-import type { AmenitiesData } from "@/features/listings/schema";
-import { PresenceBadge } from "@/features/presence/presence-badge";
 import { LandlordTrustSignals } from "@/features/trust/components/landlord-trust-signals";
 import { cn, formatPrice } from "@/lib/utils";
 
@@ -165,7 +160,6 @@ function ImageCarousel({ images, title }: { images: ListingImage[]; title: strin
 
 
 export function ListingDetailPanel({ listing, initialIntent, onBack, onScroll, compact }: ListingDetailPanelProps) {
-  const amenities = (listing.metadata as { amenities?: AmenitiesData } | null)?.amenities;
   const { isFavorite, toggleFavorite, authenticated } = useFavorites();
   const [hasScrolled, setHasScrolled] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -248,7 +242,6 @@ export function ListingDetailPanel({ listing, initialIntent, onBack, onScroll, c
         <div className="sm:hidden">
           <ImageCarousel images={listing.images} title={listing.title} />
         </div>
-        {listing.liveTourId || listing.upcomingLiveTour ? <div className="px-4 pt-4"><LiveTourCallout listing={listing} /></div> : null}
         {/* Header scrolls with the listing and fades at the top edge once content moves. */}
         <div className={cn("border-b border-border p-4", compact ? "sm:p-4" : "sm:p-5")}>
         {/* Desktop back button */}
@@ -323,16 +316,6 @@ export function ListingDetailPanel({ listing, initialIntent, onBack, onScroll, c
             <ListerIdentity presence={listing.landlordPresence} />
           ) : null}
           <LandlordTrustSignals summary={listing.landlordTrust} />
-          {listing.landlordPresence ? (
-            <PresenceBadge
-              badge={listing.landlordPresence.badge}
-              responseSeconds={
-                listing.landlordTrust?.predictedResponseSeconds
-                ?? listing.landlordTrust?.medianFirstResponseSeconds
-              }
-              predicted={listing.landlordTrust?.predictedResponseSeconds !== undefined}
-            />
-          ) : null}
         </div>
         <ListingActivitySignals activity={listing.liveActivity} className="mt-2" />
         </div>
@@ -343,12 +326,7 @@ export function ListingDetailPanel({ listing, initialIntent, onBack, onScroll, c
           <ImageCarousel images={listing.images} title={listing.title} />
         </div>
 
-        {isSale ? <BondCalculatorCard listing={listing} compact={compact} /> : (
-          <>
-            <MoveInCostCard listing={listing} />
-            <TrueMonthlyCostCard listing={listing} compact={compact} />
-          </>
-        )}
+        {isSale ? <BondCalculatorCard listing={listing} compact={compact} /> : <MoveInCostCard listing={listing} />}
 
         {isSale ? (
           <PurchaseProgressTimeline
@@ -376,8 +354,6 @@ export function ListingDetailPanel({ listing, initialIntent, onBack, onScroll, c
         </section>
 
         <LeaseUtilitiesCard listing={listing} />
-
-        <AmenitiesSection amenities={amenities} />
         </div>
       </div>
 

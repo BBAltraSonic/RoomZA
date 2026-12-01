@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./conversation-instant-connect-actions", () => ({
-  ConversationInstantConnectActions: () => <div>Landlord Instant Connect actions</div>,
+vi.mock("./conversation-viewing-actions", () => ({
+  ConversationViewingActions: () => <div>Landlord viewing actions</div>,
 }));
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -19,19 +19,19 @@ const baseProps = {
   listingTitle: "A calm home",
 };
 
-describe("ConversationJourneyPanel Instant Connect actions", () => {
+describe("ConversationJourneyPanel viewing actions", () => {
   afterEach(() => { cleanup(); refresh.mockClear(); });
 
   it("shows actions in the landlord desktop and mobile journey surfaces", () => {
     render(<ConversationJourneyPanel {...baseProps} isLandlord />);
 
-    expect(screen.getAllByText("Landlord Instant Connect actions")).toHaveLength(2);
+    expect(screen.getAllByText("Landlord viewing actions")).toHaveLength(2);
   });
 
   it("does not show landlord actions to renters", () => {
     render(<ConversationJourneyPanel {...baseProps} isLandlord={false} />);
 
-    expect(screen.queryByText("Landlord Instant Connect actions")).toBeNull();
+    expect(screen.queryByText("Landlord viewing actions")).toBeNull();
   });
 
   it("describes an inquiry as awaiting an application for its owner", () => {

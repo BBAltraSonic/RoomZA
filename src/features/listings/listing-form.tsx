@@ -8,21 +8,16 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransiti
 import {
     AlertCircle,
     ArrowRight,
-    Car,
     ChevronLeft,
     ChevronRight,
     CircleAlert,
     CircleCheck,
     CloudCheck,
-    Droplets,
     ImagePlus,
     LoaderCircle,
     MapPin,
     Pencil,
-    ShieldCheck,
     Wallet,
-    Wifi,
-    Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -31,31 +26,23 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ListingDepositNote, type ListingPayoutAccountState } from "@/features/payments/listing-deposit-note";
 
-import { AmenitiesPicker } from "./amenities-picker";
-import { InstantConnectPublisher } from "./components/instant-connect-publisher";
 import { ImageUploader } from "./image-uploader";
 import { LocationPickerLoader } from "./location-picker-loader";
 
 import { createListing, updateListing, publishListing, type ListingImage } from "./actions";
-import type { LiveTour } from "@/features/live-tours/types";
-import type { AvailabilityMode } from "@/features/presence/presence-status";
 import {
     listingFieldLabels,
     listingSchema,
     listingTypes,
     MIN_LISTING_IMAGES,
-    type AmenitiesData,
     type ListingFormData,
 } from "./schema";
 import { cn } from "@/lib/utils";
 import { publishFieldMessage } from "./publish-validation";
 import { PROPERTY_LISTINGS_HREF } from "@/features/marketplace/my-listings";
-import { ChoiceCards, FieldError, MoneyField, NumberStepper, SegmentedChoice } from "./wizard/controls";
+import { ChoiceCards, FieldError, MoneyField, NumberStepper } from "./wizard/controls";
 import {
-    availableOptions,
-    booleanChoiceValue,
     electricityTypeOptions,
-    includedOptions,
     leaseDurationOptions,
     listingTypeOptions,
     parkingTypeOptions,
@@ -74,16 +61,11 @@ type ListingFormDefaults = {
 
 type ListingFormProps = {
     defaultValues?: ListingFormDefaults;
-    defaultMetadata?: { amenities?: AmenitiesData; publicContact?: PublicContact; contactConsent?: boolean };
+    defaultMetadata?: { publicContact?: PublicContact; contactConsent?: boolean };
     defaultImages?: ListingImage[];
     listingStatus?: string;
     mode?: "create" | "edit";
     mapApiKey?: string;
-    instantConnect?: {
-        availabilityMode: AvailabilityMode;
-        upcomingTour?: LiveTour | null;
-        scheduledToursEnabled?: boolean;
-    };
     /** Whether the owner can take this listing's deposit through RoomZA; unknown when creating. */
     depositPayoutAccount?: ListingPayoutAccountState;
 };
@@ -114,18 +96,17 @@ function firstOfNextMonth() {
 }
 
 function hasPublicContact(contact: PublicContact, consent: boolean) {
-    return consent && Object.values(contact).some((value) => typeof value === "string" && value.trim() !== "");
+    return consent && Boolean(contact.whatsapp?.trim());
 }
 
 /** The saved listing as the strings its form would submit. */
-function valuesFromDefaults(defaults: ListingFormDefaults | undefined, amenities: AmenitiesData | undefined): Record<string, unknown> {
+function valuesFromDefaults(defaults: ListingFormDefaults | undefined): Record<string, unknown> {
     const values: Record<string, unknown> = { listing_type: defaults?.listing_type === "sale" ? "sale" : "rent" };
     for (const [key, value] of Object.entries(defaults ?? {})) {
         if (key === "id" || key === "updated_at") continue;
         values[key] = typeof value === "boolean" ? String(value) : value === null || value === undefined ? "" : String(value);
     }
     if (values.listing_type === "sale") values.price = values.sale_price;
-    values.metadata = JSON.stringify({ amenities: amenities ?? {} });
     return values;
 }
 
@@ -138,21 +119,7 @@ function readHash() {
     return window.location.hash;
 }
 
-function CostCard({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
-    return (
-        <div className="rounded-2xl border border-border bg-panel p-4 shadow-[var(--shadow-control)] sm:p-5">
-            <div className="mb-4 flex items-center gap-3">
-                <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-xl bg-muted text-ink">
-                    <Icon className="size-4" />
-                </span>
-                <h3 className="text-sm font-semibold text-ink">{title}</h3>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">{children}</div>
-        </div>
-    );
-}
-
-export function ListingForm({ defaultValues, defaultMetadata, defaultImages, listingStatus, mode = "create", mapApiKey, instantConnect, depositPayoutAccount }: ListingFormProps) {
+export function ListingForm({ defaultValues, defaultMetadata, defaultImages, listingStatus, mode = "create", mapApiKey, depositPayoutAccount }: ListingFormProps) {
     const router = useRouter();
     const formRef = useRef<HTMLFormElement>(null);
     const headingRef = useRef<HTMLHeadingElement>(null);
@@ -184,7 +151,7 @@ export function ListingForm({ defaultValues, defaultMetadata, defaultImages, lis
     // Drafts reopen on the first screen with something left to answer. Live listings open on
     // the review, which doubles as an overview with a way into every section.
     const [initial] = useState(() => {
-        const values = valuesFromDefaults(defaultValues, defaultMetadata?.amenities);
+        const values = valuesFromDefaults(defaultValues);
         if (!isEdit) return { step: "type" as ListingStepId, values };
         if (isLive) return { step: "review" as ListingStepId, values };
         const unfinished = firstStepWithErrors(answerStepIds, listingFieldErrors(listingSchema, values));
@@ -223,9 +190,7 @@ export function ListingForm({ defaultValues, defaultMetadata, defaultImages, lis
 
     function formDataForListing(form: HTMLFormElement) {
         const formData = new FormData(form);
-        const rawMetadata = formData.get("metadata");
-        const metadata = typeof rawMetadata === "string" ? JSON.parse(rawMetadata) : {};
-        formData.set("metadata", JSON.stringify({ ...metadata, publicContact, contactConsent }));
+        formData.set("metadata", JSON.stringify({ publicContact, contactConsent }));
         if (listingType === "sale") {
             formData.set("price", salePrice);
             formData.set("sale_price", salePrice);
@@ -589,7 +554,7 @@ export function ListingForm({ defaultValues, defaultMetadata, defaultImages, lis
                                     id="price"
                                     name="price"
                                     label="Monthly rent (ZAR)"
-                                    hint="Rent per month before utilities. Utility costs come later."
+                                    hint="What a renter pays each month."
                                     placeholder="12000"
                                     defaultValue={defaultValues?.price}
                                     onValueChange={() => clearError("price")}
@@ -681,7 +646,7 @@ export function ListingForm({ defaultValues, defaultMetadata, defaultImages, lis
                     active={step === "utilities"}
                     headingRef={headingRef}
                     title={isRent ? "Utilities and lease" : "Utilities and availability"}
-                    description={isRent ? "How power and water work, the lease you offer and when it's free." : "How power and water work, and when the property can be occupied."}
+                    description={isRent ? "How power and water work, the lease you offer, when it's free and what's due before move-in." : "How power and water work, and when the property can be occupied."}
                 >
                     <div className="space-y-8">
                         <ChoiceCards name="electricity_type" legend="Electricity" options={electricityTypeOptions} defaultValue={defaultValues?.electricity_type ?? null} onValueChange={() => clearError("electricity_type")} error={errorFor("electricity_type")} />
@@ -724,27 +689,13 @@ export function ListingForm({ defaultValues, defaultMetadata, defaultImages, lis
                             </div>
                             <FieldError name="availability_date" message={errorFor("availability_date")} />
                         </fieldset>
-                    </div>
-                </StepScreen>
-
-                <StepScreen
-                    id="costs"
-                    active={step === "costs"}
-                    headingRef={headingRef}
-                    width="wide"
-                    title={isRent ? "What will it really cost?" : "What does it cost to run?"}
-                    description={isRent
-                        ? "Optional, but renters compare the full monthly cost. Leave anything you don't know as Not sure."
-                        : "Optional. Buyers use these to estimate monthly running costs."}
-                >
-                    <div className="space-y-4">
                         {isRent ? (
                             <div className="rounded-2xl border border-border bg-panel p-4 shadow-[var(--shadow-control)] sm:p-5">
                                 <div className="mb-4 flex items-center gap-3">
                                     <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-xl bg-muted text-ink"><Wallet className="size-4" /></span>
                                     <div>
                                         <h3 className="text-sm font-semibold text-ink">Due before move-in</h3>
-                                        <p className="text-xs text-muted-foreground">Shown next to the first month&apos;s rent.</p>
+                                        <p className="text-xs text-muted-foreground">Optional. Shown next to the first month&apos;s rent.</p>
                                     </div>
                                 </div>
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -754,32 +705,7 @@ export function ListingForm({ defaultValues, defaultMetadata, defaultImages, lis
                                 <ListingDepositNote payoutAccount={depositPayoutAccount} />
                             </div>
                         ) : null}
-
-                        <CostCard icon={Zap} title="Electricity">
-                            <SegmentedChoice name="electricity_included" legend="Included in the price?" options={includedOptions} defaultValue={booleanChoiceValue(defaultValues?.electricity_included)} />
-                            <MoneyField id="electricity_estimate" name="electricity_estimate" label="Estimate per month" placeholder="850" defaultValue={defaultValues?.electricity_estimate} error={errorFor("electricity_estimate")} />
-                        </CostCard>
-                        <CostCard icon={Droplets} title="Water">
-                            <SegmentedChoice name="water_included" legend="Included in the price?" options={includedOptions} defaultValue={booleanChoiceValue(defaultValues?.water_included)} />
-                            <MoneyField id="water_estimate" name="water_estimate" label="Estimate per month" placeholder="300" defaultValue={defaultValues?.water_estimate} error={errorFor("water_estimate")} />
-                        </CostCard>
-                        <CostCard icon={Wifi} title="WiFi">
-                            <SegmentedChoice name="wifi_available" legend="Is there WiFi?" options={availableOptions} defaultValue={booleanChoiceValue(defaultValues?.wifi_available)} />
-                            <SegmentedChoice name="wifi_included" legend="Included in the price?" options={includedOptions} defaultValue={booleanChoiceValue(defaultValues?.wifi_included)} />
-                            <MoneyField id="wifi_estimate" name="wifi_estimate" label="Estimate per month" placeholder="699" defaultValue={defaultValues?.wifi_estimate} error={errorFor("wifi_estimate")} />
-                        </CostCard>
-                        <CostCard icon={Car} title="Parking">
-                            <SegmentedChoice name="parking_included" legend="Included in the price?" options={includedOptions} defaultValue={booleanChoiceValue(defaultValues?.parking_included)} />
-                            <MoneyField id="parking_estimate" name="parking_estimate" label="Estimate per month" placeholder="500" defaultValue={defaultValues?.parking_estimate} error={errorFor("parking_estimate")} />
-                        </CostCard>
-                        <CostCard icon={ShieldCheck} title="Security and complex fees">
-                            <MoneyField id="security_fee_estimate" name="security_fee_estimate" label="Estimate per month" placeholder="450" defaultValue={defaultValues?.security_fee_estimate} error={errorFor("security_fee_estimate")} />
-                        </CostCard>
                     </div>
-                </StepScreen>
-
-                <StepScreen id="amenities" active={step === "amenities"} headingRef={headingRef} width="wide" title="What does it come with?" description="Optional. Tap everything that applies. Renters can filter by these.">
-                    <AmenitiesPicker defaultValue={defaultMetadata?.amenities} onChange={markDirty} />
                 </StepScreen>
 
                 {/* ─── Photos ─── */}
@@ -806,7 +732,7 @@ export function ListingForm({ defaultValues, defaultMetadata, defaultImages, lis
                 </StepScreen>
 
                 {/* ─── Publish ─── */}
-                <StepScreen id="contact" active={step === "contact"} headingRef={headingRef} width="wide" title="How should people reach you?" description="Guests can enquire without an account. Your number and email are only shown on this listing.">
+                <StepScreen id="contact" active={step === "contact"} headingRef={headingRef} width="wide" title="How should people reach you?" description="Guests can message you without an account. Your WhatsApp number is only shown on this listing.">
                     <div className="space-y-6">
                         <div className={cn("rounded-2xl border bg-panel p-4 shadow-[var(--shadow-control)] sm:p-5", errors.guest_contact ? "border-destructive/60" : "border-border")}>
                             <ContactFields
@@ -818,13 +744,6 @@ export function ListingForm({ defaultValues, defaultMetadata, defaultImages, lis
                             />
                             <FieldError name="guest_contact" message={errorFor("guest_contact")} />
                         </div>
-                        <InstantConnectPublisher
-                            availabilityMode={instantConnect?.availabilityMode ?? "auto"}
-                            listingId={defaultValues?.id}
-                            listingStatus={listingStatus}
-                            upcomingTour={instantConnect?.upcomingTour}
-                            scheduledToursEnabled={instantConnect?.scheduledToursEnabled}
-                        />
                     </div>
                 </StepScreen>
 

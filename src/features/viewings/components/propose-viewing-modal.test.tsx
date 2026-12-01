@@ -29,10 +29,9 @@ async function addSlot() {
 describe("viewing proposal journeys", () => {
   it("sends buyer time slots through the buyer action rather than the application action", async () => {
     render(<ProposeViewingModal listingId="listing" buyerInterestId="interest" expectedUpdatedAt="2030-01-19T12:00:00.000Z" />); await addSlot();
-    fireEvent.click(screen.getByRole("button", { name: "Video call" }));
     fireEvent.click(screen.getByRole("button", { name: "Send proposal" }));
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
-    expect(mocks.buyer).toHaveBeenCalledWith({ buyerInterestId: "interest", expectedUpdatedAt: "2030-01-19T12:00:00.000Z", mode: "video_call", slots: [expect.objectContaining({ startTime: expect.any(String), endTime: expect.any(String) })] });
+    expect(mocks.buyer).toHaveBeenCalledWith({ buyerInterestId: "interest", expectedUpdatedAt: "2030-01-19T12:00:00.000Z", mode: "in_person", slots: [expect.objectContaining({ startTime: expect.any(String), endTime: expect.any(String) })] });
     expect(mocks.rental).not.toHaveBeenCalled();
     const slot = mocks.buyer.mock.calls[0]![0].slots[0];
     expect(Date.parse(slot.endTime) - Date.parse(slot.startTime)).toBe(3600000);
@@ -74,7 +73,6 @@ describe("viewing proposal journeys", () => {
     mocks.buyer.mockReturnValue(new Promise(res => { resolve = res; }));
     render(<ProposeViewingModal listingId="listing" buyerInterestId="interest" expectedUpdatedAt="2030-01-19T12:00:00.000Z" />); await addSlot();
     fireEvent.click(screen.getByRole("button", { name: "Send proposal" }));
-    expect(screen.getByRole("button", { name: "Video call" })).toBeDisabled();
     expect(screen.getByLabelText("Viewing start time")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove slot" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Sending viewing proposal" }));
@@ -91,12 +89,9 @@ describe("viewing proposal journeys", () => {
     expect(mocks.rental.mock.calls[1]![0]).toEqual(first);
   });
 
-  it("uses a different rental attempt when the user changes the proposed mode", async () => {
-    mocks.rental.mockRejectedValueOnce(new Error("lost response"));
+  it("offers in-person viewings only, with no video call option", async () => {
     render(<ProposeViewingModal listingId="listing" applicantIds={["app"]} />);await addSlot();
-    fireEvent.click(screen.getByRole("button",{name:"Send proposal"}));await waitFor(()=>expect(mocks.error).toHaveBeenCalled());
-    const first=mocks.rental.mock.calls[0]![0];fireEvent.click(screen.getByRole("button",{name:"Video call"}));
-    fireEvent.click(screen.getByRole("button",{name:"Send proposal"}));await waitFor(()=>expect(mocks.rental).toHaveBeenCalledTimes(2));
-    expect(mocks.rental.mock.calls[1]![0].proposalId).not.toBe(first.proposalId);expect(mocks.rental.mock.calls[1]![0].mode).toBe("video_call");
+    expect(screen.queryByRole("button",{name:"Video call"})).not.toBeInTheDocument();
+    expect(screen.getByText("In-person")).toBeVisible();
   });
 });

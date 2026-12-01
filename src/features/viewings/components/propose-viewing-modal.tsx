@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Calendar as CalendarIcon, Home, Plus, Trash2, Video } from "lucide-react";
+import { Calendar as CalendarIcon, Home, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -13,7 +13,6 @@ import { proposeViewingSlots } from "@/features/viewings/actions/propose-viewing
 import { proposeBuyerViewingSlots, type BuyerViewingProposalResult } from "@/features/purchase/actions";
 import { validateViewingSlots } from "@/features/viewings/slot-validation";
 import { formatViewingDay, formatViewingTime, viewingCalendarInstant } from "@/features/viewings/sast-time";
-import { cn } from "@/lib/utils";
 import { PendingGlyph } from "@/lib/motion/primitives";
 
 const Calendar = dynamic(() => import("@/components/ui/calendar").then(module => module.Calendar), {
@@ -29,7 +28,8 @@ export function ProposeViewingModal(props: ProposeViewingModalProps) {
   const { listingId, applicantIds, buyerInterestId, expectedUpdatedAt, disabled } = props;
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"in_person" | "video_call">("in_person");
+  // Viewings are in person only.
+  const mode = "in_person" as const;
   const [date, setDate] = useState<Date>();
   const [time, setTime] = useState("12:00");
   const [slots, setSlots] = useState<{ startTime: string; endTime: string }[]>([]);
@@ -108,32 +108,6 @@ export function ProposeViewingModal(props: ProposeViewingModalProps) {
           </DialogHeader>
 
           <div className="max-h-[65dvh] space-y-5 overflow-y-auto p-5 sm:p-6">
-            <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-warm-surface p-1">
-              {[
-                { value: "in_person" as const, label: "In-person", icon: Home },
-                { value: "video_call" as const, label: "Video call", icon: Video },
-              ].map((option) => {
-                const Icon = option.icon;
-                const isSelected = mode === option.value;
-
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    disabled={isSubmitting}
-                    onClick={() => setMode(option.value)}
-                    className={cn(
-                      "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      isSelected ? "bg-selection text-selection-foreground shadow-[var(--elevation-1)]" : "text-muted-foreground hover:text-ink",
-                    )}
-                    aria-pressed={isSelected}
-                  >
-                    <Icon className="size-4" />
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
 
             <div className="rounded-lg border border-border bg-warm-surface p-2">
               <Calendar mode="single" selected={date} onSelect={setDate} disabled={isSubmitting} className="rounded-md" />
@@ -166,8 +140,8 @@ export function ProposeViewingModal(props: ProposeViewingModalProps) {
                     <li key={slot.startTime} className="flex items-center justify-between rounded-md border border-border bg-warm-surface px-3 py-2 text-sm">
                       <span>{formatViewingDay(slot.startTime)}, {formatViewingTime(slot.startTime)}</span>
                       <span className="ml-auto mr-3 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-                        {mode === "video_call" ? <Video className="size-3.5" /> : <Home className="size-3.5" />}
-                        {mode === "video_call" ? "Video" : "In-person"}
+                        <Home className="size-3.5" />
+                        In-person
                       </span>
                       <button
                         type="button"

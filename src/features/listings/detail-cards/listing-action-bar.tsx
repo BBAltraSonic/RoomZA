@@ -124,7 +124,6 @@ export function ListingActionBar({ listing, authenticated, initialIntent, compac
           kind={isSale ? "sale" : "rent"}
           latitude={listing.latitude}
           longitude={listing.longitude}
-          presence={isSale ? null : listing.landlordPresence?.badge ?? "offline"}
           listerName={listing.landlordPresence?.name}
           authenticated={authenticated}
           contact={listing.publicContact ?? propertyPublicContact(listing.metadata)}

@@ -6,31 +6,13 @@ import { describe, expect, it, vi } from "vitest";
 import { FilterBar } from "./filter-bar";
 
 describe("FilterBar scroll density", () => {
-  it("keeps Instant Connect filters inside the full filter panel", () => {
-    const { rerender, unmount } = render(
-      <FilterBar
-        filters={{ availableNow: true }}
-        onFilterChange={vi.fn()}
-        condensed
-      />,
-    );
+  it("offers no Instant Connect filters, condensed or full", () => {
+    const { rerender, unmount } = render(<FilterBar filters={{}} onFilterChange={vi.fn()} condensed />);
+    const instantConnect = ["Available Now", "Live Video Tours", "Instant Viewings", "Replies Under 5 Minutes"];
+    for (const name of instantConnect) expect(screen.queryByRole("button", { name })).toBeNull();
 
-    expect(screen.queryByRole("button", { name: "Available Now" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Live Video Tours" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Instant Viewings" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Replies Under 5 Minutes" })).toBeNull();
-
-    rerender(
-      <FilterBar
-        filters={{ availableNow: true }}
-        onFilterChange={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: "Available Now" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Live Video Tours" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Instant Viewings" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Replies Under 5 Minutes" })).toBeTruthy();
+    rerender(<FilterBar filters={{}} onFilterChange={vi.fn()} />);
+    for (const name of instantConnect) expect(screen.queryByRole("button", { name })).toBeNull();
 
     unmount();
   });
