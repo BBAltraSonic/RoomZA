@@ -23,6 +23,8 @@ export type FeedEvent =
   | { type: "results"; order: readonly string[] }
   | { type: "open"; id: string }
   | { type: "restorePassed" }
+  /** Back to the first card not passed, as after "Search this area". */
+  | { type: "restart" }
   /** Passes stored earlier this session, read after the first render. */
   | { type: "passes"; ids: Iterable<string> };
 
@@ -71,6 +73,10 @@ export function feedReducer(state: FeedState, event: FeedEvent): FeedState {
       const passed = new Set(state.passed);
       for (const id of event.ids) if (id !== state.cursor) passed.add(id);
       return { ...state, passed };
+    }
+    case "restart": {
+      const cursor = firstVisible(state);
+      return cursor === state.cursor ? state : { ...state, cursor };
     }
     case "restorePassed": {
       const next = { ...state, passed: new Set<string>(), history: state.history.filter((action) => action.type !== "pass") };

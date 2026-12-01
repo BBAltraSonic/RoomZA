@@ -3,6 +3,8 @@
 import { Video, Zap } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { FeedPinBadges } from "@/features/swipe-feed/feed-map-ui";
+import { feedPinLabel, type FeedPinState } from "@/features/swipe-feed/feed-map";
 import { cn } from "@/lib/utils";
 
 import { pinPulseDelay } from "../lib/pin-content";
@@ -40,6 +42,11 @@ type ListingMarkerProps = {
   belowNearbyPercent?: number;
   viewingLabel?: string;
   isNew?: boolean;
+  /** Beside the feed: the card on screen, or its place among the next three. */
+  feedRole?: "current" | "next";
+  feedNext?: number;
+  /** Beside the feed: saved with ♡ or as a favourite. */
+  saved?: boolean;
 };
 
 /**
@@ -67,6 +74,9 @@ export function ListingMarker({
   belowNearbyPercent,
   viewingLabel,
   isNew = false,
+  feedRole,
+  feedNext,
+  saved = false,
 }: ListingMarkerProps) {
   const statusLabel = {
     default: "",
@@ -81,11 +91,12 @@ export function ListingMarker({
     belowNearbyPercent ? `${belowNearbyPercent}% below nearby` : null,
     viewingLabel ?? null,
     isNew ? "new listing" : null,
-    passed ? "passed" : null,
   ].filter(Boolean);
-  const ariaLabel = `${title} - ${price}${area ? ` in ${area}` : ""}${statusLabel}${facts.map(fact => `, ${fact}`).join("")}`;
-  // Homes someone can visit right now stay readable while their neighbours are dots.
-  const actionable = liveState === "live-tour" || liveState === "instant-viewing";
+  const feedFacts = feedPinLabel({ role: feedRole ?? (passed ? "passed" : "plain"), next: feedNext, saved } satisfies Pick<FeedPinState, "role" | "next" | "saved">);
+  const ariaLabel = `${title} - ${price}${area ? ` in ${area}` : ""}${statusLabel}${facts.map(fact => `, ${fact}`).join("")}${feedFacts}`;
+  // Homes someone can visit right now stay readable while their neighbours are dots,
+  // and so do the card on screen and the next ones beside the feed.
+  const actionable = liveState === "live-tour" || liveState === "instant-viewing" || Boolean(feedRole);
   const mode = displayMode === "dot" && actionable ? "price" : displayMode;
   const details = mode === "details";
   const detailLine = details ? [bedrooms, distance].filter(Boolean).join(" · ") : "";
@@ -155,6 +166,7 @@ export function ListingMarker({
               {tag ? <span className="map-pin-tag">{tag}</span> : null}
             </span>
             {detailLine ? <span className="whitespace-nowrap text-[0.6875rem] font-semibold leading-none opacity-80">{detailLine}</span> : null}
+            <FeedPinBadges role={feedRole ?? "plain"} next={feedNext} saved={saved} />
           </span>
           <span
             aria-hidden="true"

@@ -31,6 +31,8 @@ import {
 } from "lucide-react";
 
 import { isNewListing } from "@/features/listings/listing-freshness";
+import { FEED_MAP_UPCOMING, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
+import { AreaSearchPill, FeedMapKey } from "@/features/swipe-feed/feed-map-ui";
 import type { PresenceBadge } from "@/features/presence/presence-status";
 import {
   selectLandlordTrustSignals,
@@ -152,6 +154,18 @@ export type MapViewProps = {
   onUserLocation?: (location: GeoPoint) => void;
   /** Passed in the swipe feed this session: these pins stay, dimmed (swipe-feed requirement 3.5). */
   passedListingIds?: ReadonlySet<string>;
+  /**
+   * The map beside the feed (SWIPE_FEED_MAP): `selectedListingId` is the card on
+   * screen. Following the feed pans only when its pin is off screen and never
+   * reloads results; moving the map offers "Search this area" instead of reloading.
+   */
+  feedMap?: boolean;
+  /** The feed's next cards, numbered on their pins. */
+  upcomingListingIds?: readonly string[];
+  /** Favourites and saves on this device, shown with a heart. */
+  savedListingIds?: ReadonlySet<string>;
+  /** "Search this area" was pressed; the new bounds were already reported. */
+  onAreaSearch?: () => void;
 };
 
 export type MapCamera = { lng: number; lat: number; zoom: number };
@@ -373,6 +387,23 @@ function PropertyMapPreview({
   );
 }
 
+/** A glance at a pin beside the feed: photo, title and price, and what a click does. */
+function FeedPinPreview({ listing }: { listing: ListingPin }) {
+  const image = listing.imageUrl ?? listing.imageUrls?.[0] ?? null;
+  return (
+    <div data-slot="feed-pin-preview" className="flex w-60 gap-3 p-2 text-left">
+      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
+        {image ? <Image src={image} alt="" fill sizes="64px" className="object-cover" /> : null}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 text-sm font-semibold leading-tight text-ink">{listing.title}</p>
+        <p className="mt-0.5 text-sm font-extrabold text-ink">{listing.fullPrice ?? listing.price}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Click to show it in the feed</p>
+      </div>
+    </div>
+  );
+}
+
 type ListingPinMarkerProps = {
   listing: ListingPin;
   selected: boolean;
@@ -383,12 +414,15 @@ type ListingPinMarkerProps = {
   animated: boolean;
   distance?: string;
   belowNearbyPercent?: number;
+  feedRole?: "current" | "next";
+  feedNext?: number;
+  saved?: boolean;
   onSelect?: (listingId: string) => void;
   onPreview?: (listingId?: string) => void;
 };
 
 /** Memoised so selecting or hovering one pin re-renders that pin, not all of them. */
-const ListingPinMarker = memo(function ListingPinMarker({ listing, selected, previewed, dimmed, passed, displayMode, animated, distance, belowNearbyPercent, onSelect, onPreview }: ListingPinMarkerProps) {
+const ListingPinMarker = memo(function ListingPinMarker({ listing, selected, previewed, dimmed, passed, displayMode, animated, distance, belowNearbyPercent, feedRole, feedNext, saved, onSelect, onPreview }: ListingPinMarkerProps) {
   return (
     <Marker longitude={listing.coordinates.lng} latitude={listing.coordinates.lat} anchor="bottom">
       <ListingMarker
@@ -408,6 +442,9 @@ const ListingPinMarker = memo(function ListingPinMarker({ listing, selected, pre
         belowNearbyPercent={belowNearbyPercent}
         viewingLabel={viewingNowLabel(listing.liveActivity?.viewingNow)}
         isNew={isNewListing(listing.createdAt)}
+        feedRole={feedRole}
+        feedNext={feedNext}
+        saved={saved}
         onActivate={() => onSelect?.(listing.id)}
         onPreviewChange={(next) => onPreview?.(next ? listing.id : undefined)}
       />
@@ -464,6 +501,10 @@ export function MapView({
   userLocation,
   onUserLocation,
   passedListingIds,
+  feedMap = false,
+  upcomingListingIds,
+  savedListingIds,
+  onAreaSearch,
   children,
 }: MapViewProps) {
   const mapRef = useRef<MapRef | null>(null);
@@ -482,7 +523,14 @@ export function MapView({
   const isDesktop = useSyncExternalStore(isDesktopSubscribe, () => window.matchMedia("(min-width: 1024px)").matches, () => true);
   const darkTheme = useDarkTheme();
   const mapStyle = useMapTilerStyle(mapApiKey, darkTheme);
-
+  // Why the camera is moving, set when the move starts (see MoveIntent).
+  const moveIntentRef = useRef<MoveIntent>("report");
+  // The pin a visitor just clicked: its selection flies in, as before, instead of only revealing it.
+  const clickedPinRef = useRef<string | null>(null);
+  // Beside the feed, an area the visitor moved to but has not searched yet.
+  const [pendingArea, setPendingArea] = useState<ViewportBounds | null>(null);
+  const feedMapRef = useRef(feedMap);
+  useLayoutEffect(() => { feedMapRef.current = feedMap; }, [feedMap]);
 
   const listingById = useMemo(
     () => new globalThis.Map(listings.map((listing) => [listing.id, listing])),
@@ -490,8 +538,12 @@ export function MapView({
   );
   const selectedListing = selectedListingId ? listingById.get(selectedListingId) : undefined;
   const selectedCoordinates = selectedListing?.coordinates;
+  // Beside the feed, pointing at another pin previews it; the card on screen needs no preview.
+  const hoveredListing = previewedListingId && previewedListingId !== selectedListingId ? listingById.get(previewedListingId) : undefined;
 
-  const { clusters, singles, clusterMembers } = useMapPins(listings, viewportBounds, zoom, selectedListingId, listingSignals);
+  // Beside the feed, the card on screen and the next ones stay out of clusters, so their badges always show.
+  const feedKeptIds = useMemo(() => (feedMap ? [selectedListingId, ...(upcomingListingIds ?? []).slice(0, FEED_MAP_UPCOMING)].filter((id): id is string => Boolean(id)) : []), [feedMap, selectedListingId, upcomingListingIds]);
+  const { clusters, singles, clusterMembers } = useMapPins(listings, viewportBounds, zoom, selectedListingId, listingSignals, feedKeptIds);
   const pinDisplayMode = PIN_DISPLAY_MODE[markerDisplayMode(zoom)];
   const belowNearby = useMemo(() => belowNearbyPercents(listings, {
     group: (listing) => `${listing.listingType}:${listing.bedrooms}`,
@@ -519,7 +571,7 @@ export function MapView({
   ), []);
 
   /** Reports where the camera is or, while the opening flight is in the air, where it will settle. */
-  const emitCameraState = useCallback(() => {
+  const emitCameraState = useCallback((intent: MoveIntent = "report") => {
     const map = mapRef.current;
     if (!map) return;
     const landing = intro.landing();
@@ -529,10 +581,14 @@ export function MapView({
     setViewportBounds(nextBounds);
     setZoom(zoomBucket(nextZoom));
     onCameraChange?.({ lng: nextCenter.lng, lat: nextCenter.lat, zoom: nextZoom });
+    // Beside the feed, only a chosen place reloads results: a gesture waits for
+    // "Search this area", and following the feed never reloads.
+    const holding = feedMapRef.current && intent !== "report";
+    if (feedMapRef.current) setPendingArea(intent === "gesture" ? nextBounds : intent === "report" ? null : (current) => current);
 
     if (cameraDebounceRef.current) window.clearTimeout(cameraDebounceRef.current);
     cameraDebounceRef.current = window.setTimeout(() => {
-      onBoundsChange?.(nextBounds);
+      if (!holding) onBoundsChange?.(nextBounds);
       if (!onViewportContextChange || !mapApiKey) {
         onViewportContextChange?.(resolveLocationViewportContext(Math.round(nextZoom)));
         return;
@@ -627,10 +683,29 @@ export function MapView({
     if (!selectedListingId) handledSelection.current = undefined;
     if (!mapLoaded || !selectedCoordinates || handledSelection.current === selectedListingId) return;
     handledSelection.current = selectedListingId;
+    const map = mapRef.current;
+    if (!map) return;
+    if (feedMapRef.current) {
+      // Following the feed: a pin already on screen stays put, and one off screen
+      // pans in without zooming. A clicked pin still flies in as before.
+      const clicked = clickedPinRef.current === selectedListingId;
+      clickedPinRef.current = null;
+      moveIntentRef.current = "quiet";
+      if (!clicked) {
+        const container = map.getMap().getContainer();
+        const point = map.project([selectedCoordinates.lng, selectedCoordinates.lat]);
+        if (isInsideView(point, { width: container.clientWidth, height: container.clientHeight })) {
+          moveIntentRef.current = "report";
+          return;
+        }
+        map.easeTo({ center: [selectedCoordinates.lng, selectedCoordinates.lat], duration: reducedMotion ? 0 : 450 });
+        return;
+      }
+    }
     const { isDesktop: desktop, mobileBottomPadding: bottomPadding } = layoutRef.current;
-    mapRef.current?.easeTo({
+    map.easeTo({
       center: [selectedCoordinates.lng, selectedCoordinates.lat],
-      zoom: Math.max(12, mapRef.current.getZoom()),
+      zoom: Math.max(12, map.getZoom()),
       offset: desktop
         ? [0, 150]
         : bottomPadding > 0
@@ -638,7 +713,27 @@ export function MapView({
           : [0, 0],
       duration: 450,
     });
-  }, [mapLoaded, selectedCoordinates, selectedListingId]);
+  }, [mapLoaded, reducedMotion, selectedCoordinates, selectedListingId]);
+
+  const selectPin = useCallback((listingId: string) => {
+    clickedPinRef.current = listingId;
+    onSelectListing?.(listingId);
+  }, [onSelectListing]);
+
+  const searchArea = useCallback(() => {
+    if (!pendingArea) return;
+    setPendingArea(null);
+    if (cameraDebounceRef.current) window.clearTimeout(cameraDebounceRef.current);
+    onBoundsChange?.(pendingArea);
+    onAreaSearch?.();
+  }, [onAreaSearch, onBoundsChange, pendingArea]);
+
+  // Leaving the feed drops an unsearched area: the map reloads on every move again.
+  const [pendingFeedMap, setPendingFeedMap] = useState(feedMap);
+  if (pendingFeedMap !== feedMap) {
+    setPendingFeedMap(feedMap);
+    if (!feedMap) setPendingArea(null);
+  }
 
   useEffect(() => {
     if (!mapLoaded || !recenterTarget || handledRecenter.current === recenterTarget) return;
@@ -773,12 +868,18 @@ export function MapView({
           const next = zoomBucket(event.viewState.zoom);
           if (next !== zoom) startTransition(() => setZoom(next));
         }}
-        onMoveStart={() => paneRef.current?.toggleAttribute("data-map-moving", true)}
+        onMoveStart={(event: ViewStateChangeEvent) => {
+          paneRef.current?.toggleAttribute("data-map-moving", true);
+          // A drag, wheel or pinch carries the browser event that started it.
+          if (event.originalEvent) moveIntentRef.current = "gesture";
+        }}
         onMoveEnd={() => {
           const settled = mapRef.current ? intro.settle(mapRef.current) : "report";
           if (settled === "handover") return;
           paneRef.current?.toggleAttribute("data-map-moving", false);
-          if (settled === "report") emitCameraState();
+          const intent = moveIntentRef.current;
+          moveIntentRef.current = "report";
+          if (settled === "report") emitCameraState(intent);
         }}
         style={{ width: "100%", height: "100%" }}
       >
@@ -805,22 +906,45 @@ export function MapView({
         {clusters.map((cluster) => (
           <ClusterPinMarker key={`cluster-${cluster.clusterId}`} {...cluster} onActivate={handleClusterActivate} />
         ))}
-        {singles.map((listing) => (
-          <ListingPinMarker
-            key={listing.id}
-            listing={listing}
-            selected={listing.id === selectedListingId}
-            previewed={listing.id === previewedListingId}
-            dimmed={Boolean(selectedListingId && listing.id !== selectedListingId)}
-            passed={Boolean(passedListingIds?.has(listing.id))}
-            displayMode={pinDisplayMode}
-            animated={animatedPins.has(listing.id)}
-            distance={userLocation ? formatPinDistance(haversineKm(userLocation, listing.coordinates)) : undefined}
-            belowNearbyPercent={belowNearby.get(listing.id)}
-            onSelect={onSelectListing}
-            onPreview={onPreviewListingChange}
-          />
-        ))}
+        {singles.map((listing) => {
+          const feedPin = feedMap ? feedPinState(listing.id, { current: selectedListingId, upcoming: upcomingListingIds, saved: savedListingIds }) : null;
+          const feedRole = feedPin?.role === "current" || feedPin?.role === "next" ? feedPin.role : undefined;
+          return (
+            <ListingPinMarker
+              key={listing.id}
+              listing={listing}
+              selected={listing.id === selectedListingId}
+              previewed={listing.id === previewedListingId}
+              // The next cards stay bright beside the feed, so their numbers read.
+              dimmed={Boolean(selectedListingId && listing.id !== selectedListingId) && feedRole !== "next"}
+              passed={Boolean(passedListingIds?.has(listing.id))}
+              displayMode={pinDisplayMode}
+              animated={animatedPins.has(listing.id)}
+              distance={userLocation ? formatPinDistance(haversineKm(userLocation, listing.coordinates)) : undefined}
+              belowNearbyPercent={belowNearby.get(listing.id)}
+              feedRole={feedRole}
+              feedNext={feedPin?.next}
+              saved={feedPin?.saved}
+              onSelect={selectPin}
+              onPreview={onPreviewListingChange}
+            />
+          );
+        })}
+
+        {feedMap && isDesktop && hoveredListing ? (
+          <Popup
+            longitude={hoveredListing.coordinates.lng}
+            latitude={hoveredListing.coordinates.lat}
+            anchor="bottom"
+            offset={48}
+            closeButton={false}
+            closeOnClick={false}
+            className="pinpoint-map-popup pointer-events-none"
+            maxWidth="16rem"
+          >
+            <FeedPinPreview listing={hoveredListing} />
+          </Popup>
+        ) : null}
 
         {isDesktop && selectedListing && !detailOpen ? (
           <Popup
@@ -845,14 +969,22 @@ export function MapView({
 
       <MapControls
         className="absolute top-4 z-[var(--z-controls)]"
-        onZoomIn={() => mapRef.current?.zoomIn({ duration: 220 })}
-        onZoomOut={() => mapRef.current?.zoomOut({ duration: 220 })}
+        onZoomIn={() => { moveIntentRef.current = "gesture"; mapRef.current?.zoomIn({ duration: 220 }); }}
+        onZoomOut={() => { moveIntentRef.current = "gesture"; mapRef.current?.zoomOut({ duration: 220 }); }}
         onLocate={(coordinates) => {
           onUserLocation?.(coordinates);
+          moveIntentRef.current = "gesture";
           mapRef.current?.flyTo(locateFlight(coordinates, Boolean(reducedMotion)));
         }}
         onDirections={handleDirections}
       />
+
+      {feedMap && pendingArea ? (
+        <div className="pointer-events-none absolute inset-x-0 top-4 z-[var(--z-controls)] flex justify-center px-20">
+          <AreaSearchPill className="pointer-events-auto" onSearch={searchArea} />
+        </div>
+      ) : null}
+      {feedMap && isDesktop ? <FeedMapKey className="absolute bottom-8 left-4" /> : null}
 
       {children}
     </div>

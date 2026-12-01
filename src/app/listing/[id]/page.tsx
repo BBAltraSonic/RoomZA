@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { getPublishedListing } from "@/features/listings/actions";
 import { DiscoveryPage } from "@/features/map-discovery/discovery-page";
 import { DiscoveryPageFallback } from "@/features/map-discovery/discovery-page-fallback";
-import { readSwipeFeedMode } from "@/features/swipe-feed/feature-flag.server";
+import { readFeedMapMode, readSwipeFeedMode } from "@/features/swipe-feed/feature-flag.server";
 
 type ListingPageProps = {
   params: Promise<{ id: string }>;
@@ -91,6 +91,7 @@ export default async function ListingPage({ params, searchParams }: ListingPageP
         initialListing={initialListing}
         initialIntent={intent === "apply" || intent === "message" ? intent : undefined}
         swipeFeedMode={readSwipeFeedMode()}
+        feedMapMode={readFeedMapMode()}
         routeListingId={id}
       />
     </Suspense>

@@ -23,6 +23,8 @@
     "SWIPE_FEED": "on",
     // Specials swipe feed mode. Keep equal to SWIPE_FEED_SPECIALS in .env.production.
     "SWIPE_FEED_SPECIALS": "on",
+    // Map beside the feed mode. Keep equal to SWIPE_FEED_MAP in .env.production.
+    "SWIPE_FEED_MAP": "preview",
     "NEXT_PUBLIC_VAPID_PUBLIC_KEY": "BP5R7gmlVQwKG4VSPGvtF-m72-5WitM7T9YlUIx4nw3DpjX6KHqvl3NHT6xvc9L4HjLxRxXRUEQS2lKscWY51O8",
     "NEXT_PUBLIC_APP_URL": "https://pinpoint.pinnpoint.workers.dev",
     "NEXT_PUBLIC_SUPABASE_URL": "https://qleeedwnnfvmfjjymoco.supabase.co",

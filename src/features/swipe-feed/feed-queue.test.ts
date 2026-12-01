@@ -165,3 +165,20 @@ describe("helpers", () => {
     expect(feedPosition(createFeedState([]))).toEqual({ index: 0, total: 0 });
   });
 });
+
+describe("restart", () => {
+  it("should go back to the first card not passed", () => {
+    let state = createFeedState(["a", "b", "c"]);
+    state = feedReducer(state, { type: "pass", id: "a" });
+    state = feedReducer(state, { type: "save", id: "b" });
+    expect(state.cursor).toBe("c");
+    state = feedReducer(state, { type: "restart" });
+    expect(state.cursor).toBe("b");
+    expect(state.passed.has("a")).toBe(true);
+  });
+
+  it("should keep the same state when already at the first card", () => {
+    const state = createFeedState(["a", "b"]);
+    expect(feedReducer(state, { type: "restart" })).toBe(state);
+  });
+});

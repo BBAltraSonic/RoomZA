@@ -16,6 +16,7 @@ export type PinSignals = { live: boolean; price?: number };
 export type MapPinCluster = { clusterId: number; count: number; lng: number; lat: number } & ClusterSignals;
 
 const noSignals = (): PinSignals => ({ live: false });
+const NO_IDS: readonly string[] = [];
 
 function lowest(a: number | null, b: number | null) {
   return a === null ? b : b === null ? a : Math.min(a, b);
@@ -24,9 +25,15 @@ function lowest(a: number | null, b: number | null) {
 /**
  * Turns every result into the small set of markers worth keeping in the DOM.
  * `signalsOf` must be stable: a new function rebuilds the cluster index.
+ * The selected pin is drawn even inside a cluster (which still counts it). `keepIds`
+ * (beside the feed: the card on screen and the next ones) stay out of clusters
+ * altogether, so no bubble covers them or their numbers when zoomed out.
  */
-export function useMapPins<T extends Pin>(pins: readonly T[], bounds: ViewportBounds, zoom: number, selectedId?: string, signalsOf: (pin: T) => PinSignals = noSignals) {
+export function useMapPins<T extends Pin>(pins: readonly T[], bounds: ViewportBounds, zoom: number, selectedId?: string, signalsOf: (pin: T) => PinSignals = noSignals, keepIds: readonly string[] = NO_IDS) {
+  // A new array each render must not rebuild the window, so it is keyed by content.
+  const keepKey = keepIds.join("\u0000");
   const index = useMemo(() => {
+    const kept = new Set(keepKey ? keepKey.split("\u0000") : []);
     const next = new Supercluster<PinProperties, ClusterSignals>({
       radius: 72,
       maxZoom: 14,
@@ -36,7 +43,7 @@ export function useMapPins<T extends Pin>(pins: readonly T[], bounds: ViewportBo
         total.fromPrice = lowest(total.fromPrice, signals.fromPrice);
       },
     });
-    next.load(pins.map(pin => {
+    next.load(pins.filter(pin => !kept.has(pin.id)).map(pin => {
       const { live, price } = signalsOf(pin);
       return {
         type: "Feature",
@@ -45,7 +52,7 @@ export function useMapPins<T extends Pin>(pins: readonly T[], bounds: ViewportBo
       };
     }));
     return next;
-  }, [pins, signalsOf]);
+  }, [keepKey, pins, signalsOf]);
 
   const { clusters, singles } = useMemo(() => {
     const area = paddedBounds(bounds);
@@ -63,11 +70,12 @@ export function useMapPins<T extends Pin>(pins: readonly T[], bounds: ViewportBo
       }
     }
     // Live pins go first so the DOM budget can never drop one for a quieter neighbour.
-    const ranked = pins.filter(pin => visibleIds.has(pin.id) || pin.id === selectedId)
+    const kept = new Set<string | undefined>([selectedId, ...(keepKey ? keepKey.split("\u0000") : [])]);
+    const ranked = pins.filter(pin => visibleIds.has(pin.id) || kept.has(pin.id))
       .sort((a, b) => Number(signalsOf(b).live) - Number(signalsOf(a).live));
-    const singles = windowMarkers(ranked, bounds, { keepIds: [selectedId] });
+    const singles = windowMarkers(ranked, bounds, { keepIds: [...kept] });
     return { clusters, singles };
-  }, [bounds, index, pins, selectedId, signalsOf, zoom]);
+  }, [bounds, index, keepKey, pins, selectedId, signalsOf, zoom]);
 
   const clusterMembers = useCallback((clusterId: number) => index.getLeaves(clusterId, Infinity).map(leaf => ({
     id: leaf.properties.pinId,

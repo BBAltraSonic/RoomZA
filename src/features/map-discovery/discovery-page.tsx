@@ -86,7 +86,8 @@ import type { ListingLiveActivity } from "./live-activity";
 import { FeedCardSkeleton } from "@/features/swipe-feed/feed-card-skeleton";
 import { feedEntry } from "@/features/swipe-feed/feed-entry";
 import { useGuestSaveIds, usePassedListingIds } from "@/features/swipe-feed/feed-marks";
-import { isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
+import { isFeedMapEnabled, isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
+import { EMPTY_FEED_QUEUE, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
 
 const ListingCarousel = dynamic(
   () => import("./mobile/listing-carousel").then((module) => module.ListingCarousel),
@@ -170,6 +171,8 @@ type DiscoveryPageProps = {
   currentRole?: Role | null;
   /** SWIPE_FEED, read on the server. */
   swipeFeedMode?: SwipeFeedMode;
+  /** SWIPE_FEED_MAP, read on the server: the map follows the feed. */
+  feedMapMode?: SwipeFeedMode;
   /** The id in `/listing/[id]`, set even when that listing is gone so the feed can say so. */
   routeListingId?: string;
 };
@@ -280,7 +283,7 @@ function toListing(pin: ViewportListing): Listing {
   };
 }
 
-export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeFeedMode = "off", routeListingId }: DiscoveryPageProps) {
+export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeFeedMode = "off", feedMapMode = "off", routeListingId }: DiscoveryPageProps) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -423,6 +426,9 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   const feedRoute = feedEntry({ enabled: feedEnabled, searchParams, pathname, routeListingId: routeListingId ?? initialListing?.id });
   const [feedTarget, setFeedTarget] = useState<string | null>(feedRoute.target);
   const feedOpen = feedRoute.open;
+  // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and "Search this area".
+  const feedMapOn = feedOpen && isFeedMapEnabled(feedMapMode, searchParams);
+  const [feedQueue, setFeedQueue] = useState<FeedQueue>(EMPTY_FEED_QUEUE);
   // An old link may still carry the map/feed switch (`view`). It means nothing now, so tidy the address.
   useEffect(() => {
     if (!searchParams.has("view")) return;
@@ -1705,6 +1711,8 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     </div>
   );
 
+  const { restartToken: feedRestartToken, onAreaSearch: handleFeedAreaSearch } = useAreaSearchRestart(isLoadingResults);
+
   const mapProps: MapViewProps = {
     mapApiKey,
     listings: markerListings,
@@ -1727,6 +1735,12 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     userLocation: geoOrigin,
     onUserLocation: setGeoOrigin,
     passedListingIds: feedEnabled ? feedPassedIds : undefined,
+    ...(feedMapOn ? {
+      feedMap: true,
+      upcomingListingIds: feedQueue.upcoming,
+      savedListingIds,
+      onAreaSearch: handleFeedAreaSearch,
+    } : {}),
   };
 
   // Rent/Buy and Sort. They dock in the results panel or sheet. While the feed is open they sit on its
@@ -1939,6 +1953,8 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
             } : undefined}
             toolbar={surface === "desktop" ? browseControls : undefined}
             onCursorChange={handleFeedCursorChange}
+            onQueueChange={feedMapOn ? setFeedQueue : undefined}
+            restartToken={feedMapOn ? feedRestartToken : 0}
             onClearFilters={activeQuickFilter !== "all" || activeFilterCount > 0 ? () => { handleFilterChange({}); handleQuickFilterChange("all"); } : undefined}
           />
         ) : detailListing ? (surface) => surface === "desktop" ? (

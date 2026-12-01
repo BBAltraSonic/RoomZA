@@ -14,6 +14,7 @@ import type { FeedCardHandle } from "./feed-card";
 import { FeedCardSkeleton } from "./feed-card-skeleton";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { FeedOverlayControls } from "./feed-overlay-controls";
+import { useQueueReport, type FeedQueue } from "./feed-map";
 import { createFeedState, feedPosition, feedReducer, upcomingIds } from "./feed-queue";
 import { addGuestSpecialSave, mergeGuestSpecialSaves, readGuestSpecialSaves, removeGuestSpecialSave, useGuestSpecialSaveKeys } from "./guest-special-saves";
 import { readSessionPasses, SPECIAL_SESSION_PASSES_KEY, writeSessionPasses } from "./session-passes";
@@ -37,6 +38,10 @@ export type SpecialFeedViewProps = {
   /** The browse controls (sort), drawn in the feed's top row. */
   toolbar?: ReactNode;
   onCursorChange: (id: string | null) => void;
+  /** The card on screen and the next few, for the map beside the feed. */
+  onQueueChange?: (queue: FeedQueue) => void;
+  /** Each new value starts the feed again at its first card ("Search this area"). */
+  restartToken?: number;
   /** A way out of the feed. Without it the feed is the page: no back button, no M / Escape. */
   onClose?: () => void;
   /** Without it the details show no "Open on map". */
@@ -49,7 +54,7 @@ export type SpecialFeedViewProps = {
  * ♡ saves, both move on, and scrolling up shows the details (phase 1d).
  */
 export function SpecialFeedView({
-  items, serverNow, noun, openId, surface, filters, resultsLoading, toolbar, onCursorChange, onClose, onOpenOnMap, onClearFilters,
+  items, serverNow, noun, openId, surface, filters, resultsLoading, toolbar, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters,
 }: SpecialFeedViewProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const byId = useMemo(() => new Map(items.map((item) => [specialFeedId(item), item])), [items]);
@@ -72,6 +77,9 @@ export function SpecialFeedView({
   useEffect(() => { dispatch({ type: "passes", ids: readSessionPasses(undefined, SPECIAL_SESSION_PASSES_KEY) }); }, []);
   useEffect(() => { writeSessionPasses(state.passed, undefined, SPECIAL_SESSION_PASSES_KEY); }, [state.passed]);
   useEffect(() => { dispatch({ type: "results", order }); }, [order]);
+  // After the results effect, so a restart in the same render lands on the new first card.
+  useEffect(() => { if (restartToken > 0) dispatch({ type: "restart" }); }, [restartToken]);
+  useQueueReport(state, onQueueChange);
 
   // A special opened from outside: a pin or card while the feed is already open.
   const [seenOpenId, setSeenOpenId] = useState(openId);

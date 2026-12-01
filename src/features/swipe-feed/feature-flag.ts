@@ -13,3 +13,12 @@ export function parseSwipeFeedMode(value: string | undefined): SwipeFeedMode {
 export function isSwipeFeedEnabled(mode: SwipeFeedMode, searchParams: Pick<URLSearchParams, "get">) {
   return mode === "on" || (mode === "preview" && searchParams.get("feed") === "1");
 }
+
+/**
+ * The map that follows the feed ships behind `SWIPE_FEED_MAP`, with the same
+ * modes; "preview" turns it on with `?feedmap=1`. It only matters while the feed
+ * itself is on, so it can be turned off without touching the feed.
+ */
+export function isFeedMapEnabled(mode: SwipeFeedMode, searchParams: Pick<URLSearchParams, "get">) {
+  return mode === "on" || (mode === "preview" && searchParams.get("feedmap") === "1");
+}

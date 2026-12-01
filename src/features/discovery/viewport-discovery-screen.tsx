@@ -3,7 +3,7 @@ import { SpecialDetailsProvider, SpecialDetailSurface, useSpecialDetails } from 
 import { DiscoverySheetOnly } from "@/components/navigation/discovery-search-dock";
 import { FeedCardSkeleton } from "@/features/swipe-feed/feed-card-skeleton";
 import { DiscoveryClock } from "./discovery-clock";
-import { SavedSpecialsProvider } from "./saved-specials-client";
+import { SavedSpecialsProvider, specialKey, useSavedSpecials } from "./saved-specials-client";
 import { formatDealPrice } from "./deal-format";
 import { memo, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -41,9 +41,11 @@ import type { SectionSearch } from "@/features/assistant/section-intent";
 import { countSectionMatches } from "./section-match-count";
 import { pikoTip } from "@/features/piko/tips";
 import { PikoTipProvider } from "@/features/piko/tips-context";
-import { isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
+import { isFeedMapEnabled, isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
 import { feedFilterLabel } from "@/features/swipe-feed/feed-filter-label";
 import { usePassedSpecialIds } from "@/features/swipe-feed/feed-marks";
+import { EMPTY_FEED_QUEUE, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
+import { useGuestSpecialSaveKeys } from "@/features/swipe-feed/guest-special-saves";
 
 // Loads only when someone opens it, keeping it out of the first-load bundle.
 const SectionAssistantPanel = dynamic(() => import("@/features/assistant/section-assistant-panel").then((module) => module.SectionAssistantPanel), { ssr: false });
@@ -80,10 +82,12 @@ const FeedRow = memo(function FeedRow({ item, id, index, distance, selected, pre
     {"offerId" in item ? <OfferFeedCard item={item} {...cardProps} /> : <EntryFeedCard item={item} {...cardProps} />}
   </li>;
 });
-export function ViewportDiscoveryScreen(props: { category: ViewportCategory; mapApiKey?: string; specialsFeedMode?: SwipeFeedMode }) {
-  return <SpecialDetailsProvider category={props.category}><ViewportDiscoveryContent {...props} /></SpecialDetailsProvider>;
+type ViewportDiscoveryScreenProps = { category: ViewportCategory; mapApiKey?: string; specialsFeedMode?: SwipeFeedMode; feedMapMode?: SwipeFeedMode };
+// Saves sit above the screen so the map can heart saved pins.
+export function ViewportDiscoveryScreen(props: ViewportDiscoveryScreenProps) {
+  return <SpecialDetailsProvider category={props.category}><SavedSpecialsProvider><ViewportDiscoveryContent {...props} /></SavedSpecialsProvider></SpecialDetailsProvider>;
 }
-function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off" }: { category: ViewportCategory; mapApiKey?: string; specialsFeedMode?: SwipeFeedMode }) {
+function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off", feedMapMode = "off" }: ViewportDiscoveryScreenProps) {
   const details = useSpecialDetails();
   const params = useDiscoverySearchParams(), router = useRouter();
   const urlBounds = parseViewportBbox(params.get("bbox"));
@@ -141,7 +145,13 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   const feedItems = quick.filtered;
   const points = useMemo(() => (feedItems ?? []).map(toMapPoint), [feedItems]);
   const detailId = details?.id, openDetail = details?.open;
-  const select = useCallback((id: string) => { setSelected(id); if (detailId) openDetail?.(id); document.getElementById("viewport-" + id)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [detailId, openDetail]);
+  // The swipe feed (phase 1d) is the only explore view while it is enabled; it follows the URL's detailId.
+  const feedEnabled = isSwipeFeedEnabled(specialsFeedMode, params);
+  const feedOpen = feedEnabled;
+  // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and "Search this area".
+  const feedMapOn = feedOpen && isFeedMapEnabled(feedMapMode, params);
+  // While the feed is open, a pin opens its special in the feed.
+  const select = useCallback((id: string) => { setSelected(id); if (detailId || feedOpen) openDetail?.(id); document.getElementById("viewport-" + id)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [detailId, feedOpen, openDetail]);
   const closeSelection = useCallback(() => setSelected(undefined), []);
   const selectedIndex = selected && feedItems ? feedItems.findIndex(item => feedItemId(item) === selected) : -1;
   const { count: listCount, hasMore: listHasMore, sentinelRef: listSentinel } = useProgressiveWindow({ total: feedItems?.length ?? 0, resetKey: `${feedItems?.length ?? 0}:${feedItems?.[0] ? feedItemId(feedItems[0]) : ""}:${feedItems?.at(-1) ? feedItemId(feedItems.at(-1)!) : ""}`, minCount: selectedIndex + 1 });
@@ -159,10 +169,18 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     return "/offers?" + next;
   };
   const selectedItem = feedItems?.find(item => feedItemId(item) === selected);
-  // The swipe feed (phase 1d) is the only explore view while it is enabled; it follows the URL's detailId.
-  const feedEnabled = isSwipeFeedEnabled(specialsFeedMode, params);
-  const feedOpen = feedEnabled;
   const passedSpecialIds = usePassedSpecialIds();
+  const [feedQueue, setFeedQueue] = useState<FeedQueue>(EMPTY_FEED_QUEUE);
+  const { restartToken: feedRestartToken, onAreaSearch: handleFeedAreaSearch } = useAreaSearchRestart(loading);
+  const accountSaves = useSavedSpecials()?.saved;
+  const guestSaves = useGuestSpecialSaveKeys();
+  const savedSpecialIds = useMemo<ReadonlySet<string>>(() => {
+    if (!feedMapOn) return new Set();
+    return new Set((feedItems ?? []).flatMap(item => {
+      const key = specialKey("offerId" in item ? { category: "shopping", id: item.offerId } : { category: item.category, id: item.entryId });
+      return accountSaves?.has(key) || guestSaves.has(key) ? [feedItemId(item)] : [];
+    }));
+  }, [accountSaves, feedItems, feedMapOn, guestSaves]);
   // An old link may still carry the map/feed switch (`view`). It means nothing now, so tidy the address.
   const legacyView = params.has("view");
   useEffect(() => {
@@ -190,7 +208,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     return (6371 * 2 * Math.asin(Math.sqrt(Math.min(1, a)))).toFixed(1) + (userLocation ? " km away" : " km from map centre");
   };
   const selectedCard = selectedItem && "offerId" in selectedItem ? <OfferFeedCard item={selectedItem} selected expanded onOpenDetails={details ? () => details.open(selectedItem.offerId) : undefined} onClose={closeSelection} distance={distance(selectedItem.content.latitude, selectedItem.content.longitude)} /> : selectedItem ? <EntryFeedCard item={selectedItem} selected expanded onOpenDetails={details ? () => details.open(selectedItem.entryId) : undefined} onClose={closeSelection} distance={distance(selectedItem.content.latitude, selectedItem.content.longitude)} /> : undefined;
-  const mapProps: DiscoveryMapProps = { mapApiKey, place: currentPlace, searchQuery: controls.query, targetBounds: urlBounds ?? currentPlace?.bounds ?? null, onBoundsChange, onCameraChange: liveArea.onCameraChange, onUserLocation: setUserLocation, userLocation, serverNow: activeFeed?.serverNow ?? initialClock, points, selectedId: points.some(point => point.id === selected) ? selected : undefined, previewedId: previewed, passedIds: feedEnabled ? passedSpecialIds : undefined, onPreviewChange: setPreviewed, onSelect: select, categoryLabel: "Specials", selectedCard: details?.id || feedOpen ? undefined : selectedCard, onCloseSelection: closeSelection };
+  const mapProps: DiscoveryMapProps = { mapApiKey, place: currentPlace, searchQuery: controls.query, targetBounds: urlBounds ?? currentPlace?.bounds ?? null, onBoundsChange, onCameraChange: liveArea.onCameraChange, onUserLocation: setUserLocation, userLocation, serverNow: activeFeed?.serverNow ?? initialClock, points, selectedId: points.some(point => point.id === selected) ? selected : undefined, previewedId: previewed, passedIds: feedEnabled ? passedSpecialIds : undefined, ...(feedMapOn ? { feedMap: true, upcomingIds: feedQueue.upcoming, savedIds: savedSpecialIds, onAreaSearch: handleFeedAreaSearch } : {}), onPreviewChange: setPreviewed, onSelect: select, categoryLabel: "Specials", selectedCard: details?.id || feedOpen ? undefined : selectedCard, onCloseSelection: closeSelection };
   // The open special, so "Ask Piko" answers about it from its own fields.
   const openDetailId = details?.id;
   const openFeedItem = openDetailId ? feedItems?.find(item => feedItemId(item) === openDetailId) : undefined;
@@ -234,7 +252,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
         {feedOpen ? <DiscoverySheetOnly><div data-slot="filters-browse-controls" className="space-y-2"><p className="text-xs font-semibold text-muted-foreground">Sort</p>{sortControls}</div></DiscoverySheetOnly> : null}
       </SectionFiltersPanel> : null;
   const toggleFilters = () => setFiltersOpen(open => !open);
-  return <PikoTipProvider tip={openTip}><DiscoveryClock serverNow={activeFeed?.serverNow ?? initialClock}><SavedSpecialsProvider>{assistantOpen ? <SectionAssistantPanel category={category} onClose={() => { setAssistantOpen(false); focusDockAssistant(); }} resultCount={!loading && !error && feedItems ? feedItems.length : undefined} openItem={openFeedItem ? pikoItemFromFeed(openFeedItem) : null} topPicks={assistantPicks} onOpenItem={openFromAssistant} countMatches={countAssistantMatches} openItemTip={openTip} /> : null}<DiscoveryShell
+  return <PikoTipProvider tip={openTip}><DiscoveryClock serverNow={activeFeed?.serverNow ?? initialClock}>{assistantOpen ? <SectionAssistantPanel category={category} onClose={() => { setAssistantOpen(false); focusDockAssistant(); }} resultCount={!loading && !error && feedItems ? feedItems.length : undefined} openItem={openFeedItem ? pikoItemFromFeed(openFeedItem) : null} topPicks={assistantPicks} onOpenItem={openFromAssistant} countMatches={countAssistantMatches} openItemTip={openTip} /> : null}<DiscoveryShell
     sheetKey={category}
     resultsSummary={<DiscoveryResultsSummary label="Specials" count={activeFeed?.items.length} totalCount={activeFeed?.totalCount}
       loading={loading || !bounds} error={error || invalid || (placeError && !urlBounds)}
@@ -242,6 +260,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       onRetry={() => { refresh(); setPlaceRetry(value => value + 1); }} />}
     detail={feedOpen ? (surface: "desktop" | "mobile") => <SpecialFeedView items={feedItems ?? []} serverNow={activeFeed?.serverNow ?? initialClock} noun={{ singular, plural }}
       openId={details?.id} surface={surface} resultsLoading={loading || !bounds} toolbar={surface === "desktop" ? sortControls : undefined} onCursorChange={followFeed}
+      onQueueChange={feedMapOn ? setFeedQueue : undefined} restartToken={feedMapOn ? feedRestartToken : 0}
       filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
       onClearFilters={quick.active.length ? clearQuick : undefined} />
       : details?.id ? <SpecialDetailSurface /> : undefined}
@@ -271,5 +290,5 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
         return <FeedRow key={id} item={item} id={id} index={index} distance={distance(item.content.latitude, item.content.longitude)} selected={selected === id} previewed={previewed === id} dimmed={Boolean(active && active !== id)} onShowOnMap={select} onPreviewChange={setPreviewed} />;
       })}</ul>
       {listHasMore ? <div ref={listSentinel} aria-hidden="true" className="h-px w-full" /> : null}
-    </div>} /></SavedSpecialsProvider></DiscoveryClock></PikoTipProvider>;
+    </div>} /></DiscoveryClock></PikoTipProvider>;
 }

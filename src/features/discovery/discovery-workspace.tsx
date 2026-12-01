@@ -15,7 +15,7 @@ import { WorkspaceNavigationContext } from "./workspace-navigation";
 const environmentOrder: DiscoveryVertical[] = ["property", "shopping", "tourism", "event"];
 const PRELOAD_DELAY_MS = 1200;
 
-type ViewportScreen = ComponentType<{ category: ViewportCategory; mapApiKey?: string; specialsFeedMode?: SwipeFeedMode }>;
+type ViewportScreen = ComponentType<{ category: ViewportCategory; mapApiKey?: string; specialsFeedMode?: SwipeFeedMode; feedMapMode?: SwipeFeedMode }>;
 
 /**
  * Outside the landing route's initial bundle, but fetched soon after it. Held as
@@ -36,7 +36,7 @@ async function loadViewportScreen() {
  * stay mounted but hidden, so returning to one is instant and keeps its scroll,
  * filters and results.
  */
-export function DiscoveryWorkspace({ mapApiKey, swipeFeedMode, specialsFeedMode, children }: { mapApiKey?: string; swipeFeedMode?: SwipeFeedMode; specialsFeedMode?: SwipeFeedMode; children?: ReactNode }) {
+export function DiscoveryWorkspace({ mapApiKey, swipeFeedMode, specialsFeedMode, feedMapMode, children }: { mapApiKey?: string; swipeFeedMode?: SwipeFeedMode; specialsFeedMode?: SwipeFeedMode; feedMapMode?: SwipeFeedMode; children?: ReactNode }) {
   const routerPath = usePathname();
   const browserPath = useBrowserPathname();
   const params = useDiscoverySearchParams();
@@ -74,8 +74,8 @@ export function DiscoveryWorkspace({ mapApiKey, swipeFeedMode, specialsFeedMode,
         {environmentOrder.filter(vertical => visited.has(vertical)).map(vertical => (
           <Activity key={vertical} mode={vertical === active ? "visible" : "hidden"}>
             {vertical === "property"
-              ? <PropertyDiscovery mapApiKey={mapApiKey} swipeFeedMode={swipeFeedMode} />
-              : ViewportScreen ? <ViewportScreen category={vertical} mapApiKey={mapApiKey} specialsFeedMode={specialsFeedMode} /> : <DiscoveryPageFallback feed={isSwipeFeedEnabled(specialsFeedMode ?? "off", params)} />}
+              ? <PropertyDiscovery mapApiKey={mapApiKey} swipeFeedMode={swipeFeedMode} feedMapMode={feedMapMode} />
+              : ViewportScreen ? <ViewportScreen category={vertical} mapApiKey={mapApiKey} specialsFeedMode={specialsFeedMode} feedMapMode={feedMapMode} /> : <DiscoveryPageFallback feed={isSwipeFeedEnabled(specialsFeedMode ?? "off", params)} />}
           </Activity>
         ))}
         {children}
