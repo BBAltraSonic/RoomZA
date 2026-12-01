@@ -61,3 +61,25 @@ export function toDiscoveryPlace(row: DiscoveryPlaceRow): DiscoveryPlace {
     ...(row.extent_kind ? { extentKind: row.extent_kind } : {}),
   };
 }
+
+/** How far "areas around" a chosen place reaches, in kilometres. */
+export const NEARBY_RADIUS_KM = 15;
+/** The address keeps the choice, so a shared or reloaded link shows the same wider area. */
+export const NEARBY_PARAM = "nearby";
+
+/**
+ * A place's own extent, widened by about NEARBY_RADIUS_KM on every side, so a search
+ * for one town also shows the suburbs and towns just beyond its border.
+ */
+export function boundsWithAreasAround(bounds: DiscoveryPlace["bounds"], km = NEARBY_RADIUS_KM): DiscoveryPlace["bounds"] {
+  const latDelta = km / 111.32;
+  const midLat = (bounds.north + bounds.south) / 2;
+  const lngDelta = km / (111.32 * Math.max(0.2, Math.cos(midLat * Math.PI / 180)));
+  const round = (value: number) => Number(value.toFixed(6));
+  return {
+    west: round(Math.max(-180, bounds.west - lngDelta)),
+    south: round(Math.max(-85, bounds.south - latDelta)),
+    east: round(Math.min(180, bounds.east + lngDelta)),
+    north: round(Math.min(85, bounds.north + latDelta)),
+  };
+}

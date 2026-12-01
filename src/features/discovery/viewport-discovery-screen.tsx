@@ -21,7 +21,7 @@ import { authPathForRedirect } from "@/lib/redirects";
 import { focusDockAssistant, useRegisterDockAssistant } from "@/features/piko/dock-assistant";
 import { LocationSelector } from "@/features/map-discovery/location-selector";
 import { useLiveAreaLabel } from "@/features/map-discovery/lib/use-live-area-label";
-import type { DiscoveryPlace } from "@/features/places/place";
+import { boundsWithAreasAround, NEARBY_PARAM, type DiscoveryPlace } from "@/features/places/place";
 import type { GeoPoint, ViewportBounds } from "@/features/map-discovery/lib/types";
 import { OfferFeedCard } from "@/features/offers/offer-feed-card";
 import { EntryFeedCard } from "@/features/entries/entry-feed-card";
@@ -130,6 +130,9 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     return () => controller.abort();
   }, [areaId, placeRetry]);
   const currentPlace = place?.id === areaId ? place : null;
+  // "And areas around": the chosen place widened, so one town's search also reaches its neighbours.
+  const nearbyIncluded = Boolean(areaId) && params.get(NEARBY_PARAM) === "1";
+  const placeBounds = useMemo(() => currentPlace ? nearbyIncluded ? boundsWithAreasAround(currentPlace.bounds) : currentPlace.bounds : null, [currentPlace, nearbyIncluded]);
   const placeError = failedArea !== null && failedArea === areaId;
   const cameraReady = Boolean(urlBounds) || !areaId || Boolean(currentPlace) || placeError;
   const onBoundsChange = useCallback((next: ViewportBounds) => {
@@ -169,12 +172,19 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   const selectedIndex = selected && feedItems ? feedItems.findIndex(item => feedItemId(item) === selected) : -1;
   const { count: listCount, hasMore: listHasMore, sentinelRef: listSentinel } = useProgressiveWindow({ total: feedItems?.length ?? 0, resetKey: `${feedItems?.length ?? 0}:${feedItems?.[0] ? feedItemId(feedItems[0]) : ""}:${feedItems?.at(-1) ? feedItemId(feedItems.at(-1)!) : ""}`, minCount: selectedIndex + 1 });
   const navigation = useWorkspaceNavigation();
-  const choose = (next: DiscoveryPlace) => {
+  const choose = (next: DiscoveryPlace, options?: { nearby: true }) => {
     setPlace(next); setFailedArea(null); setBounds(null);
     const url = new URL(window.location.href); url.searchParams.delete("bbox");
     url.searchParams.set("areaId", next.id); url.searchParams.set("area", next.fullAddress);
+    if (options?.nearby) url.searchParams.set(NEARBY_PARAM, "1"); else url.searchParams.delete(NEARBY_PARAM);
     router.push(url.pathname + url.search);
   };
+  /** Widens the chosen place to the areas around it, or back to just the place. The map flies to fit. */
+  const setNearby = useCallback((include: boolean) => {
+    const url = new URL(window.location.href); url.searchParams.delete("bbox");
+    if (include) url.searchParams.set(NEARBY_PARAM, "1"); else url.searchParams.delete(NEARBY_PARAM);
+    window.history.pushState(window.history.state, "", url);
+  }, []);
   const categoryHref = (kind: "shopping" | "tourism" | "event") => {
     const next = new URLSearchParams(params);
     next.delete("detailId"); if (!keepsView) next.delete("view"); next.delete("page"); next.delete("afterConfirmedAt"); next.delete("afterOfferId");
@@ -256,7 +266,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     return (6371 * 2 * Math.asin(Math.sqrt(Math.min(1, a)))).toFixed(1) + (userLocation ? " km away" : " km from map centre");
   };
   const selectedCard = selectedItem && "offerId" in selectedItem ? <OfferFeedCard item={selectedItem} selected expanded onOpenDetails={details ? () => details.open(selectedItem.offerId) : undefined} onClose={closeSelection} distance={distance(selectedItem.content.latitude, selectedItem.content.longitude)} /> : selectedItem ? <EntryFeedCard item={selectedItem} selected expanded onOpenDetails={details ? () => details.open(selectedItem.entryId) : undefined} onClose={closeSelection} distance={distance(selectedItem.content.latitude, selectedItem.content.longitude)} /> : undefined;
-  const mapProps: DiscoveryMapProps = { mapApiKey, place: currentPlace, searchQuery: controls.query, targetBounds: urlBounds ?? currentPlace?.bounds ?? null, onBoundsChange, onCameraChange: liveArea.onCameraChange, onUserLocation: setUserLocation, userLocation, serverNow: activeFeed?.serverNow ?? initialClock, points, selectedId: points.some(point => point.id === selected) ? selected : undefined, previewedId: previewed, passedIds: feedEnabled ? passedSpecialIds : undefined, ...(feedMapOn ? { feedMap: true, upcomingIds: mapPinQueue.upcoming, savedIds: savedSpecialIds, onAreaSearch: handleFeedAreaSearch, coveredBottom: mapView ? mapRowHeight : 0 } : {}), onPreviewChange: setPreviewed, onSelect: select, categoryLabel: "Specials", selectedCard: details?.id || feedOpen ? undefined : selectedCard, onCloseSelection: closeSelection };
+  const mapProps: DiscoveryMapProps = { mapApiKey, place: currentPlace, searchQuery: controls.query, targetBounds: urlBounds ?? placeBounds, onBoundsChange, onCameraChange: liveArea.onCameraChange, onUserLocation: setUserLocation, userLocation, serverNow: activeFeed?.serverNow ?? initialClock, points, selectedId: points.some(point => point.id === selected) ? selected : undefined, previewedId: previewed, passedIds: feedEnabled ? passedSpecialIds : undefined, ...(feedMapOn ? { feedMap: true, upcomingIds: mapPinQueue.upcoming, savedIds: savedSpecialIds, onAreaSearch: handleFeedAreaSearch, coveredBottom: mapView ? mapRowHeight : 0 } : {}), onPreviewChange: setPreviewed, onSelect: select, categoryLabel: "Specials", selectedCard: details?.id || feedOpen ? undefined : selectedCard, onCloseSelection: closeSelection };
   // The open special, so "Ask Piko" answers about it from its own fields.
   const openDetailId = details?.id;
   const openFeedItem = openDetailId ? feedItems?.find(item => feedItemId(item) === openDetailId) : undefined;
@@ -303,7 +313,8 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   // The feed's empty state says where it is looking and what narrows it, and offers ways on.
   const postHref = category === "shopping" ? "/post/offers" : `/post/entries/${category === "tourism" ? "tourism" : "event"}`;
   const emptyContext: FeedEmptyContext = {
-    area: currentPlace?.label ?? liveArea.label,
+    area: currentPlace ? nearbyIncluded ? `${currentPlace.label} and areas around` : currentPlace.label : liveArea.label,
+    onIncludeNearby: currentPlace && !nearbyIncluded ? () => setNearby(true) : undefined,
     onChooseArea: () => document.getElementById("viewport-location-trigger")?.click(),
     query: controls.query,
     onClearQuery: () => controls.setQuery(""),
@@ -332,7 +343,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       onCurrentChange={followFeed} onOpenInFeed={openInFeed} onHeightChange={setMapRowHeight} /> : undefined}
     detailLabel={feedOpen ? label + " feed" : "Special details"} detailPlacement={feedOpen ? "rail" : "floating"} compactResults resultsLabel={label + " near the map"} header={<div className="relative z-[var(--z-chrome)] shrink-0"><PinpointHeader
     category="specials" areaId={areaId} area={currentPlace?.fullAddress} count={!loading && !error ? activeFeed?.totalCount : undefined}
-    location={<LocationSelector idPrefix="viewport" selectedLocation={currentPlace?.label} viewingArea={liveArea.label} onSelect={choose} />}
+    location={<LocationSelector idPrefix="viewport" selectedLocation={currentPlace?.label} viewingArea={liveArea.label} onSelect={choose} nearby={{ included: nearbyIncluded, onChange: setNearby }} />}
     searchActive={Boolean(controls.query)} search={<form role="search" className="xl:max-w-[520px]" onSubmit={event => event.preventDefault()}>
       <Search size={16} aria-hidden="true" /><input type="search" aria-label="Search specials on this page" placeholder="Search specials or venues" value={controls.query} onChange={event => controls.setQuery(event.target.value)} className="bg-transparent outline-none" />
       {controls.query ? <button type="button" aria-label="Clear search" className="flex size-11 shrink-0 items-center justify-center" onClick={() => controls.setQuery("")}><X size={16} aria-hidden="true" /></button> : null}
@@ -371,7 +382,8 @@ function ListEmpty({ context, noun, onClearFilters }: { context: FeedEmptyContex
     <div className="mt-3 flex flex-wrap gap-2">
       {query && context.onClearQuery ? <Button className="min-h-11" onClick={context.onClearQuery}>Clear search</Button> : null}
       {onClearFilters ? <Button className="min-h-11" variant={query ? "outline" : "default"} onClick={onClearFilters}>Clear filters</Button> : null}
-      {context.onChooseArea ? <Button className="min-h-11" variant={query || onClearFilters ? "outline" : "default"} onClick={context.onChooseArea}>Try another area</Button> : null}
+      {context.onIncludeNearby ? <Button className="min-h-11" variant={query || onClearFilters ? "outline" : "default"} onClick={context.onIncludeNearby}>Include areas around</Button> : null}
+      {context.onChooseArea ? <Button className="min-h-11" variant={query || onClearFilters || context.onIncludeNearby ? "outline" : "default"} onClick={context.onChooseArea}>Try another area</Button> : null}
     </div>
     {context.alternative ? <Link prefetch={false} href={context.alternative.href} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">{context.alternative.label}</Link> : null}
   </div>;

@@ -635,7 +635,7 @@ describe("Location search suggestions", () => {
     const input = screen.getByRole("combobox", { name: "Search listings" });
     fireEvent.change(input, { target: { value: "cape" } });
 
-    fireEvent.click(await screen.findByRole("option", { name: /Cape Town/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /^Cape Town(?! and areas around)/ }));
 
     expect(mapTilerHarness.forward).not.toHaveBeenCalled();
     expect(fetchUrls).toContain("/api/discovery/places?q=cape");
@@ -662,6 +662,35 @@ describe("Location search suggestions", () => {
     expect(refresh.searchParams.get("bbox")?.split(",").map(Number)).toEqual([18.2, -33.95, 18.7, -33.55]);
     expect(refresh.searchParams.get("beds")).toBe("2");
     expect(refresh.searchParams.get("mode")).toBe("buy");
+  });
+
+  it("offers a searched city with the areas around it, and keeps the wider choice in the address", async () => {
+    harness.searchParams = new URLSearchParams("mode=buy");
+    harness.router.push.mockImplementation((url: string) => {
+      harness.searchParams = new URLSearchParams(url.slice(url.indexOf("?") + 1));
+    });
+    cataloguePlaces = [{
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", providerId: "geonames:3369157", label: "Cape Town",
+      secondaryLabel: "Western Cape, South Africa", fullAddress: "Cape Town, Western Cape, South Africa",
+      center: { lng: 18.4241, lat: -33.9249 }, bounds: { west: 18.30, south: -34.05, east: 18.70, north: -33.70 }, extentKind: "source",
+    }];
+    const view = render(<DiscoveryPage mapApiKey="test-key" />);
+    await act(async () => { harness.mapProps?.onBoundsChange?.(BOUNDS_A); });
+    fireEvent.change(screen.getByRole("combobox", { name: "Search listings" }), { target: { value: "cape" } });
+    fireEvent.click(await screen.findByRole("option", { name: /Cape Town and areas around/ }));
+
+    const pushed = harness.router.push.mock.calls.at(-1)?.[0] as string;
+    const params = new URLSearchParams(pushed.slice(pushed.indexOf("?") + 1));
+    expect(params.get("areaId")).toBe(cataloguePlaces[0]!.id);
+    expect(params.get("nearby")).toBe("1");
+    view.rerender(<DiscoveryPage mapApiKey="test-key" />);
+    const bounds = harness.mapProps?.searchTarget?.bounds;
+    expect(bounds!.west).toBeLessThan(18.30);
+    expect(bounds!.south).toBeLessThan(-34.05);
+    expect(bounds!.east).toBeGreaterThan(18.70);
+    expect(bounds!.north).toBeGreaterThan(-33.70);
+    // The recent search is the city, not the option's wording.
+    expect(JSON.stringify(window.localStorage.getItem("roomza:discovery-recent-searches") ?? "")).not.toContain("areas around");
   });
 
   it("clears q and placeId while preserving filters, mode, quick filters, and unrelated params", () => {

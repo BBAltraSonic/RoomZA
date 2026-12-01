@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, CheckCircle2, MapPin, MapPinOff, RotateCcw, Search, SearchX, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { ArrowRight, CheckCircle2, MapPin, MapPinOff, Radius, RotateCcw, Search, SearchX, SlidersHorizontal, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,8 @@ export type FeedEmptyContext = {
   area?: string | null;
   /** Opens the header's location chooser. */
   onChooseArea?: () => void;
+  /** Widens a chosen place to the suburbs and towns around it. Only while it is not widened yet. */
+  onIncludeNearby?: () => void;
   /** The search that is on. */
   query?: string | null;
   onClearQuery?: () => void;
@@ -102,6 +104,7 @@ export function FeedEmptyState({ noun, seenAll, passedCount, onRestorePassed, on
   const actions: Action[] = [];
   if (query && context.onClearQuery) actions.push({ key: "query", label: "Clear search", icon: SearchX, onClick: context.onClearQuery });
   if (onClearFilters) actions.push({ key: "filters", label: filterLabels.length === 1 ? `Clear “${filterLabels[0]}”` : "Clear filters", icon: SlidersHorizontal, onClick: onClearFilters });
+  if (context.onIncludeNearby) actions.push({ key: "nearby", label: "Include areas around", icon: Radius, onClick: context.onIncludeNearby });
   if (passedCount > 0) actions.push({ key: "passed", label: `Show passed ${noun.plural}`, icon: RotateCcw, onClick: onRestorePassed });
   if (context.onChooseArea) actions.push({ key: "area", label: "Try another area", icon: MapPin, onClick: context.onChooseArea });
   if (onClose) actions.push({ key: "close", label: surface === "desktop" ? "Back to list" : "Back to map", icon: MapPin, onClick: onClose });
