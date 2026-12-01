@@ -181,10 +181,10 @@ export const ListingCarousel = memo(function ListingCarousel({
               <div
                 key={key}
                 data-slot="listing-card-skeleton"
-                className="flex min-h-28 w-full overflow-hidden rounded-[16px] border border-border/55 bg-card shadow-[var(--elevation-1)]"
+                className="flex min-h-32 w-full overflow-hidden rounded-[16px] border border-border/55 bg-card shadow-[var(--elevation-1)]"
                 aria-hidden="true"
               >
-                <div className="w-28 shrink-0 bg-muted sm:w-32" />
+                <div className="w-32 shrink-0 bg-muted sm:w-36" />
                 <div className="min-w-0 flex-1 space-y-2 px-3 py-3">
                   <div className="motion-skeleton h-4 w-24 overflow-hidden rounded bg-muted" />
                   <div className="motion-skeleton h-3.5 w-4/5 overflow-hidden rounded bg-muted" />

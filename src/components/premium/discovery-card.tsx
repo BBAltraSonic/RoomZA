@@ -35,14 +35,14 @@ function DiscoveryCardMedia({
   const compact = presentation === "compact";
   const fallback = <div data-testid={fallbackTestId} className="flex size-full items-center justify-center bg-muted text-muted-foreground">{placeholder}</div>;
   return (
-    <div className={cn("relative z-0 overflow-hidden", compact ? "w-28 shrink-0 self-stretch sm:w-32" : "w-full", presentation === "desktop-results" ? "h-48 xl:h-52" : presentation === "responsive-results" ? "h-36 sm:h-40 lg:h-48 xl:h-52" : compact ? undefined : "h-36 sm:h-40")} data-slot={`${slotPrefix}-media`}>
+    <div className={cn("relative z-0 overflow-hidden", compact ? "w-32 shrink-0 self-stretch sm:w-36" : "w-full", presentation === "desktop-results" ? "h-48 xl:h-52" : presentation === "responsive-results" ? "h-36 sm:h-40 lg:h-48 xl:h-52" : compact ? undefined : "h-36 sm:h-40")} data-slot={`${slotPrefix}-media`}>
       <div ref={setScrollElement} data-at-start={atStart} data-at-end={atEnd}
         className="scroll-contained absolute inset-0 flex h-full w-full snap-x snap-mandatory overflow-x-auto sm:overflow-hidden scrollbar-hide pointer-events-auto"
         onScroll={onScroll} onWheel={onWheel}>
         {imageUrls.length ? imageUrls.map((url, index) => (
           <div key={`${url}:${index}`} className="relative h-full w-full shrink-0 snap-center">
             <BlurImage src={url} alt={`${imageAlt} - Image ${index + 1}`} fill
-              sizes={compact ? "128px" : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"}
+              sizes={compact ? "144px" : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"}
               wrapperClassName="size-full" loadingTestId={loadingTestId}
               className="object-cover group-hover:scale-[1.02] motion-reduce:transform-none" fallback={fallback} />
           </div>
@@ -111,7 +111,7 @@ export function DiscoveryCard({
       className={cn(
         "motion-interactive property-card-pointer-glow group relative mx-auto w-full overflow-hidden border border-border bg-card text-left transition-[border-color,box-shadow,opacity,transform] duration-[220ms] ease-[var(--ease-out-expo)] hover:border-forest/20 hover:shadow-[var(--shadow-floating)]",
         // A row fills the panel's width, so it lifts on hover instead of growing past its neighbours.
-        isCompact ? "flex min-h-28 items-stretch rounded-[16px] shadow-[var(--elevation-1)] [--motion-scale-hover:1]" : "block rounded-[var(--radius-card)] shadow-[var(--property-card-shadow)]",
+        isCompact ? "flex min-h-32 items-stretch rounded-[16px] shadow-[var(--elevation-1)] [--motion-scale-hover:1]" : "block rounded-[var(--radius-card)] shadow-[var(--property-card-shadow)]",
         selected && "border-selection ring-2 ring-selection/25 shadow-[var(--elevation-2)]", className,
       )}
       data-slot={slotPrefix} data-card-category={category} data-card-id={cardId} data-layout={isCompact ? "row" : "stack"}
@@ -130,13 +130,13 @@ export function DiscoveryCard({
       layout={Boolean(layoutId)} layoutId={layoutId} transition={MOTION_SPRING.soft}
     >
       {media ? <DiscoveryCardMedia {...media} presentation={presentation} slotPrefix={slotPrefix} /> : null}
-      <div className={cn("relative bg-card", isCompact ? "min-w-0 flex-1 px-3 pb-2 pt-2.5" : isDesktopResults ? "px-4 pb-4 pt-4" : isResponsiveResults ? "px-3.5 pb-3 pt-3 lg:px-4 lg:pb-4 lg:pt-4" : "px-3.5 pb-3 pt-3")} data-slot={`${slotPrefix}-content`}>
+      <div className={cn("relative bg-card", isCompact ? "min-w-0 flex-1 px-3.5 pb-2.5 pt-3" : isDesktopResults ? "px-4 pb-4 pt-4" : isResponsiveResults ? "px-3.5 pb-3 pt-3 lg:px-4 lg:pb-4 lg:pt-4" : "px-3.5 pb-3 pt-3")} data-slot={`${slotPrefix}-content`}>
         {contentAction ? <div className="absolute right-1 top-1 z-20">{contentAction}</div> : null}
         {emphasis != null || (features && !isCompact) ? (
           <div className={cn("flex min-w-0 items-center justify-between gap-3", contentAction && "min-h-7 pr-10")}>
             {emphasis != null ? (
               <m.div data-slot={`${slotPrefix}-${category === "property" ? "price" : "emphasis"}`} layoutId={layoutId ? `${layoutId}-price` : undefined} className="flex min-w-0 items-baseline gap-1">
-                <span className={cn("font-heading font-bold leading-none tracking-tight text-ink", truncate ? "truncate" : "break-words leading-tight", isDesktopResults ? "text-lg" : isResponsiveResults ? "text-base lg:text-lg" : isCompact ? "text-[17px]" : "text-base")}>{emphasis}</span>
+                <span className={cn("font-heading font-bold leading-none tracking-tight text-ink", truncate ? "truncate" : "break-words leading-tight", isDesktopResults ? "text-lg" : isResponsiveResults ? "text-base lg:text-lg" : isCompact ? "text-[19px]" : "text-base")}>{emphasis}</span>
                 {emphasisSuffix ? <span className="shrink-0 text-[11px] font-semibold leading-none text-muted-foreground">{emphasisSuffix}</span> : null}
               </m.div>
             ) : null}
@@ -144,18 +144,18 @@ export function DiscoveryCard({
           </div>
         ) : null}
         <Heading layoutId={layoutId ? `${layoutId}-title` : undefined}
-          className={cn("font-heading font-semibold leading-tight text-ink", emphasis != null ? (isCompact ? "mt-1" : "mt-2") : features && !isCompact ? "mt-2" : contentAction ? "pr-10" : "", truncate ? "truncate" : "break-words", isDesktopResults ? "text-[15px]" : isResponsiveResults ? "text-sm lg:text-[15px]" : "text-sm")}>
+          className={cn("font-heading font-semibold leading-tight text-ink", emphasis != null ? (isCompact ? "mt-1" : "mt-2") : features && !isCompact ? "mt-2" : contentAction ? "pr-10" : "", truncate ? "truncate" : "break-words", isDesktopResults ? "text-[15px]" : isResponsiveResults ? "text-sm lg:text-[15px]" : isCompact ? "text-[15px]" : "text-sm")}>
           {href ? <Link href={href} prefetch={prefetch} onNavigate={onNavigate} aria-label={actionLabel} className={titleActionClasses}>{title}</Link>
             : onSelect ? <button type="button" onClick={onSelect} aria-label={actionLabel} className={titleActionClasses}>{title}</button> : title}
         </Heading>
         <div className={cn("flex items-center gap-1.5", isCompact ? "mt-0.5" : "mt-1")} data-slot={`${slotPrefix}-location`}>
           <MapPin className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <m.p layoutId={layoutId ? `${layoutId}-location` : undefined} className={cn("text-muted-foreground", isCompact ? "text-xs" : "text-[11px]", truncate ? "truncate" : "min-w-0 break-words")}>{location}</m.p>
+          <m.p layoutId={layoutId ? `${layoutId}-location` : undefined} className={cn("text-muted-foreground", isCompact ? "text-[13px]" : "text-[11px]", truncate ? "truncate" : "min-w-0 break-words")}>{location}</m.p>
         </div>
-        {features && isCompact ? <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-ink" data-slot={`${slotPrefix}-features`}>{features}</div> : null}
+        {features && isCompact ? <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] font-semibold text-ink" data-slot={`${slotPrefix}-features`}>{features}</div> : null}
         {signals.length ? (
           // A compact row shows only whole chips: any that do not fit wrap out of view rather than being cut mid-word.
-          <ul className={cn("flex min-h-5 items-center gap-1.5", isCompact && truncate ? "max-h-[22px] flex-wrap overflow-hidden" : truncate ? "overflow-hidden" : "flex-wrap", isDesktopResults ? "mt-3" : isResponsiveResults ? "mt-2 lg:mt-3" : "mt-2")} aria-label={signalsLabel} data-slot={`${slotPrefix}-signals`}>
+          <ul className={cn("flex min-h-5 items-center gap-1.5", isCompact && truncate ? "max-h-[24px] flex-wrap overflow-hidden" : truncate ? "overflow-hidden" : "flex-wrap", isDesktopResults ? "mt-3" : isResponsiveResults ? "mt-2 lg:mt-3" : "mt-2")} aria-label={signalsLabel} data-slot={`${slotPrefix}-signals`}>
             {signals.map((signal) => (
               <li key={`${signal.label}:${signal.description}`} aria-label={`${signal.label}. ${signal.description}`} title={signal.description}
                 className={cn("inline-flex items-center gap-1 truncate rounded-full border px-2 py-1 text-[10px] font-semibold leading-none", isCompact ? "max-w-full shrink-0" : "min-w-0 shrink",

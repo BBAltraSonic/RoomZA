@@ -131,7 +131,7 @@ export function ListingMarker({
           aria-hidden="true"
           data-pin-status={liveState}
           className={cn(
-            "relative size-3.5 rounded-full border-2 border-panel bg-selection shadow-[var(--elevation-1)] transition-colors",
+            "relative size-4 rounded-full border-2 border-panel bg-selection shadow-[var(--elevation-1)] transition-colors",
             selected && "ring-4 ring-selection/20",
             liveState === "available" && "bg-[var(--pin-available)]",
             animated && "[--pin-pulse-color:var(--pin-available)]",
@@ -143,7 +143,7 @@ export function ListingMarker({
         <>
           <span
             className={cn(
-              "relative flex flex-col items-center justify-center gap-1 rounded-full border px-3 py-2 text-center transition-[background-color,color,box-shadow]",
+              "relative flex flex-col items-center justify-center gap-1 rounded-full border px-3.5 py-2.5 text-center transition-[background-color,color,box-shadow]",
               details && detailLine && "rounded-2xl",
               selected
                 ? "border-selection bg-selection text-selection-foreground shadow-[var(--elevation-3)] ring-4 ring-selection/15"
@@ -157,21 +157,21 @@ export function ListingMarker({
             {pulse}
             <span className="flex items-center gap-1 whitespace-nowrap">
               {liveState === "available" ? (
-                <span aria-hidden="true" data-pin-status="available" className={cn("size-2 rounded-full bg-[var(--pin-available)]", animated && "map-pin-breathe")} />
+                <span aria-hidden="true" data-pin-status="available" className={cn("size-2.5 rounded-full bg-[var(--pin-available)]", animated && "map-pin-breathe")} />
               ) : null}
-              {liveState === "live-tour" ? <Video aria-hidden="true" className="size-3.5" /> : null}
-              {liveState === "instant-viewing" ? <Zap aria-hidden="true" className="size-3.5" /> : null}
-              {liveState === "live-tour" ? <span className="text-xs font-extrabold leading-none">Live</span> : null}
-              <span className="text-xs font-extrabold leading-none">{price}</span>
+              {liveState === "live-tour" ? <Video aria-hidden="true" className="size-4" /> : null}
+              {liveState === "instant-viewing" ? <Zap aria-hidden="true" className="size-4" /> : null}
+              {liveState === "live-tour" ? <span className="text-sm font-extrabold leading-none">Live</span> : null}
+              <span className="text-sm font-extrabold leading-none">{price}</span>
               {tag ? <span className="map-pin-tag">{tag}</span> : null}
             </span>
-            {detailLine ? <span className="whitespace-nowrap text-[0.6875rem] font-semibold leading-none opacity-80">{detailLine}</span> : null}
+            {detailLine ? <span className="whitespace-nowrap text-xs font-semibold leading-none opacity-80">{detailLine}</span> : null}
             <FeedPinBadges role={feedRole ?? "plain"} next={feedNext} saved={saved} />
           </span>
           <span
             aria-hidden="true"
             className={cn(
-              "-mt-1 size-2.5 rotate-45 border-b border-r border-border/70",
+              "-mt-1 size-3 rotate-45 border-b border-r border-border/70",
               "bg-forest",
             )}
           />

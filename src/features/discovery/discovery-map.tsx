@@ -164,7 +164,7 @@ const PointMarker = memo(function PointMarker({ point, selected, previewed, dimm
       {designed && shown === "dot" ? (
         <button type="button" aria-label={label} aria-pressed={selected} onClick={() => onSelect(point.id)} disabled={timing?.ended} {...preview} style={style} data-pin-mode="dot"
           className={cn("flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-55", motion)}>
-          <span aria-hidden="true" className="relative size-3.5 rounded-full border-2 border-panel bg-selection shadow-[var(--elevation-1)] ring-2 ring-[var(--special-marker-ring)]">
+          <span aria-hidden="true" className="relative size-4 rounded-full border-2 border-panel bg-selection shadow-[var(--elevation-1)] ring-2 ring-[var(--special-marker-ring)]">
             {animated ? <span className="map-pin-pulse" /> : null}
           </span>
         </button>
@@ -197,9 +197,9 @@ const PointMarker = memo(function PointMarker({ point, selected, previewed, dimm
 /** Desktop, beside the feed: what a pin is before clicking it opens it in the feed. */
 function PointPreview({ point }: { point: DiscoveryMapPoint }) {
   return (
-    <div data-slot="feed-pin-preview" className="flex w-60 gap-3 p-2 text-left">
-      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-        {point.imageUrl ? <Image src={point.imageUrl} alt="" fill sizes="64px" className="object-cover" /> : null}
+    <div data-slot="feed-pin-preview" className="flex w-72 gap-3 p-2.5 text-left">
+      <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
+        {point.imageUrl ? <Image src={point.imageUrl} alt="" fill sizes="80px" className="object-cover" /> : null}
       </div>
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm font-semibold leading-tight text-ink">{point.title}</p>
@@ -463,8 +463,8 @@ export function DiscoveryMap({
   if (!mapStyle) return <div className="h-full min-h-0 bg-muted" data-slot="category-map" />;
   const timedLayer = <>
     <PointMarkers points={singles} selectedId={selectedId} previewedId={previewedId} passedIds={passedIds} feedMap={feedMap} upcomingIds={upcomingIds} savedIds={savedIds} mode={PIN_MODES[markerDisplayMode(zoom)]} userLocation={userLocation} onSelect={selectPin} onPreviewChange={onPreviewChange} />
-    {hoveredPoint ? <Popup latitude={hoveredPoint.latitude} longitude={hoveredPoint.longitude} anchor="bottom" offset={48} closeButton={false} closeOnClick={false} className="pinpoint-map-popup pointer-events-none" maxWidth="16rem"><PointPreview point={hoveredPoint} /></Popup> : null}
-    {selectedPoint && selectedCard ? <Popup latitude={selectedPoint.latitude} longitude={selectedPoint.longitude} maxWidth="none" offset={34} closeButton={false} closeOnClick={false} onClose={onCloseSelection} className={styles.popup}><div className={styles.popupCard}>{selectedCard}</div></Popup> : null}
+    {hoveredPoint ? <Popup latitude={hoveredPoint.latitude} longitude={hoveredPoint.longitude} anchor="bottom" offset={52} closeButton={false} closeOnClick={false} className="pinpoint-map-popup pointer-events-none" maxWidth="19rem"><PointPreview point={hoveredPoint} /></Popup> : null}
+    {selectedPoint && selectedCard ? <Popup latitude={selectedPoint.latitude} longitude={selectedPoint.longitude} maxWidth="none" offset={38} closeButton={false} closeOnClick={false} onClose={onCloseSelection} className={styles.popup}><div className={styles.popupCard}>{selectedCard}</div></Popup> : null}
   </>;
   return (
     <div ref={pane} className="relative h-full min-h-0" data-slot="category-map">

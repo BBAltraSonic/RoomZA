@@ -230,7 +230,7 @@ function PropertyMapPreview({
   };
 
   return (
-    <article className="w-[min(20rem,calc(100vw-3rem))] bg-panel text-ink">
+    <article className="w-[min(22rem,calc(100vw-3rem))] bg-panel text-ink">
       <div className="relative aspect-[16/7.2] w-full overflow-hidden bg-muted">
         {listing.imageUrl ? (
           <Image
@@ -262,14 +262,14 @@ function PropertyMapPreview({
 
       <div className="px-4 pb-2.5 pt-3">
         <div className="min-w-0">
-          <p className="flex items-baseline gap-1 text-lg font-extrabold tracking-tight text-forest">
+          <p className="flex items-baseline gap-1 text-xl font-extrabold tracking-tight text-forest">
             {listing.fullPrice ?? listing.price}
             {listing.listingType !== "sale" ? (
               <span className="text-[0.6875rem] font-medium tracking-normal text-muted-foreground">/ month</span>
             ) : null}
           </p>
-          <h2 className="mt-0.5 truncate text-[0.9375rem] font-bold">{listing.title}</h2>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">{listing.area}</p>
+          <h2 className="mt-0.5 truncate text-base font-bold">{listing.title}</h2>
+          <p className="mt-0.5 truncate text-[13px] text-muted-foreground">{listing.area}</p>
         </div>
 
         {verifiedSignal || responseSignal || availabilityLabel ? (
@@ -292,7 +292,7 @@ function PropertyMapPreview({
           </div>
         ) : null}
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border/60 py-2 text-xs text-muted-foreground">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border/60 py-2 text-[13px] text-muted-foreground">
           {listing.bedrooms != null ? (
             <span className="inline-flex items-center gap-1.5">
               <BedDouble className="size-3.5" aria-hidden="true" />
@@ -375,9 +375,9 @@ function PropertyMapPreview({
 function FeedPinPreview({ listing }: { listing: ListingPin }) {
   const image = listing.imageUrl ?? listing.imageUrls?.[0] ?? null;
   return (
-    <div data-slot="feed-pin-preview" className="flex w-60 gap-3 p-2 text-left">
-      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-        {image ? <Image src={image} alt="" fill sizes="64px" className="object-cover" /> : null}
+    <div data-slot="feed-pin-preview" className="flex w-72 gap-3 p-2.5 text-left">
+      <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
+        {image ? <Image src={image} alt="" fill sizes="80px" className="object-cover" /> : null}
       </div>
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm font-semibold leading-tight text-ink">{listing.title}</p>
@@ -921,11 +921,11 @@ export function MapView({
             longitude={hoveredListing.coordinates.lng}
             latitude={hoveredListing.coordinates.lat}
             anchor="bottom"
-            offset={48}
+            offset={54}
             closeButton={false}
             closeOnClick={false}
             className="pinpoint-map-popup pointer-events-none"
-            maxWidth="16rem"
+            maxWidth="19rem"
           >
             <FeedPinPreview listing={hoveredListing} />
           </Popup>
@@ -936,12 +936,12 @@ export function MapView({
             longitude={selectedListing.coordinates.lng}
             latitude={selectedListing.coordinates.lat}
             anchor="bottom"
-            offset={32}
+            offset={38}
             closeButton={false}
             closeOnClick={false}
             onClose={() => onSelectListing?.("")}
             className="pinpoint-map-popup pinpoint-property-map-popup"
-            maxWidth="calc(20rem + 2px)"
+            maxWidth="calc(22rem + 2px)"
           >
             <PropertyMapPreview
               listing={selectedListing}
