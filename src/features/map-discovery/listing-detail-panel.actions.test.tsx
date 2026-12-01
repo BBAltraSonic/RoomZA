@@ -100,12 +100,11 @@ describe("listing header actions", () => {
 });
 
 describe("listing body and deep links", () => {
-  it("shows a live tour once, in the body rather than the action bar", async () => {
+  it("keeps the listing free of live tour and monthly utility extras", async () => {
     render(<ListingDetailPanel listing={{ ...rental, liveTourId: "tour-1" }} compact />);
-    const bar = await actionBar();
-    const tour = screen.getAllByRole("link", { name: "Join live video tour" });
-    expect(tour).toHaveLength(1);
-    expect(bar).not.toContainElement(tour[0]!);
+    await actionBar();
+    expect(screen.queryByRole("link", { name: "Join live video tour" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Amenities" })).not.toBeInTheDocument();
   });
 
   it("opens the Contact sheet for a message deep link", async () => {

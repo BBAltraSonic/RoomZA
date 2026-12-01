@@ -23,7 +23,6 @@ vi.mock("./location-picker-loader", () => ({
   ),
 }));
 vi.mock("./image-uploader", () => ({ ImageUploader: () => <p>Photo uploader</p> }));
-vi.mock("./components/instant-connect-publisher", () => ({ InstantConnectPublisher: () => null }));
 
 import { ListingForm } from "./listing-form";
 
@@ -67,7 +66,7 @@ describe("ListingForm as a step-by-step wizard", () => {
   it("should_reopen_a_new_draft_on_the_first_unanswered_question", () => {
     render(<ListingForm mode="edit" listingStatus="draft" mapApiKey="k" defaultValues={basics} />);
     expect(screen.getByRole("heading", { name: "Rooms and parking" })).toBeVisible();
-    expect(screen.getByText("Details · Step 1 of 4")).toBeInTheDocument();
+    expect(screen.getByText("Details · Step 1 of 2")).toBeInTheDocument();
   });
 
   it("should_keep_people_on_a_screen_until_its_required_answers_are_in", async () => {
@@ -90,14 +89,15 @@ describe("ListingForm as a step-by-step wizard", () => {
     actions.updateListing.mockResolvedValue({ success: true, data: { listingId: complete.id, updatedAt: "2026-11-30T10:05:00.000Z" } });
     window.history.replaceState(null, "", "/dashboard/listings/x/edit#costs");
     render(<ListingForm mode="edit" listingStatus="draft" mapApiKey="k" defaultValues={complete} />);
-    expect(screen.getByRole("heading", { name: "What will it really cost?" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Utilities and lease" })).toBeVisible();
 
-    fireEvent.click(screen.getAllByRole("radio", { name: "Included" })[0]!);
+    fireEvent.change(screen.getByLabelText("Deposit"), { target: { value: "9500" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "What does it come with?" })).toBeVisible());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Show it off" })).toBeVisible());
     expect(actions.updateListing).toHaveBeenCalledTimes(1);
     const sent = actions.updateListing.mock.calls[0]![1] as FormData;
-    expect(sent.get("electricity_included")).toBe("true");
+    expect(sent.get("deposit_amount")).toBe("9500");
+    expect(sent.get("electricity_estimate")).toBeNull();
     expect(sent.get("bedrooms")).toBe("1");
     expect(screen.getAllByText("Draft saved").length).toBeGreaterThan(0);
   });

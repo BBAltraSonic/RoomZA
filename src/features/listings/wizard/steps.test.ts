@@ -16,7 +16,9 @@ describe("listing steps", () => {
   it("should_open_older_section_links_on_the_matching_screen", () => {
     expect(stepForHash("#gallery")).toBe("photos");
     expect(stepForHash("#details")).toBe("rooms");
-    expect(stepForHash("#move_in_costs")).toBe("costs");
+    expect(stepForHash("#move_in_costs")).toBe("utilities");
+    expect(stepForHash("#costs")).toBe("utilities");
+    expect(stepForHash("#amenities")).toBe("utilities");
     expect(stepForHash("#instant-connect")).toBe("contact");
     expect(stepForHash("#location")).toBe("location");
     expect(stepForHash("#bedrooms")).toBe("rooms");

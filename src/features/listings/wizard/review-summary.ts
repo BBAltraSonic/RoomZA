@@ -43,15 +43,6 @@ function count(value: unknown, one: string, many: string) {
   return `${raw} ${Number(raw) === 1 ? one : many}`;
 }
 
-function amenityCount(metadata: unknown) {
-  try {
-    const parsed = JSON.parse(text(metadata) || "{}") as { amenities?: Record<string, unknown> };
-    return Object.values(parsed.amenities ?? {}).reduce<number>((total, items) => total + (Array.isArray(items) ? items.length : 0), 0);
-  } catch {
-    return 0;
-  }
-}
-
 function parkingSummary(type: unknown, bays: unknown) {
   if (type === "none") return "No parking";
   const kind = label(parkingTypeLabels, type).toLowerCase();
@@ -72,11 +63,7 @@ export function buildReview(
   { imageCount, hasContact }: { imageCount: number; hasContact: boolean },
 ): ReviewItem[] {
   const sale = values.listing_type === "sale";
-  const included = (["electricity", "water", "wifi", "parking"] as const)
-    .filter((cost) => values[`${cost}_included`] === "true")
-    .map((cost) => (cost === "wifi" ? "WiFi" : cost.charAt(0).toUpperCase() + cost.slice(1)));
   const date = text(values.availability_date);
-  const amenities = amenityCount(values.metadata);
 
   const summaries: Record<Exclude<ListingStepId, "review">, string> = {
     type: label(listingTypeLabels, values.listing_type) || "Not chosen",
@@ -100,17 +87,10 @@ export function buildReview(
         label(waterTypeLabels, values.water_availability) && `${label(waterTypeLabels, values.water_availability)} water`,
         label(leaseDurationLabels, values.lease_duration),
         date && `Available ${day.format(new Date(`${date}T00:00:00Z`))}`,
+        !sale && money(values.deposit_amount) ? `Deposit ${money(values.deposit_amount)}` : "",
       ],
       "Not answered yet",
     ),
-    costs: joined(
-      [
-        !sale && money(values.deposit_amount) ? `Deposit ${money(values.deposit_amount)}` : "",
-        included.length ? `${included.join(", ")} included` : "",
-      ],
-      "Optional, nothing added",
-    ),
-    amenities: amenities ? `${amenities} ${amenities === 1 ? "amenity" : "amenities"} selected` : "Optional, none selected",
     photos: `${imageCount} ${imageCount === 1 ? "photo" : "photos"}`,
     contact: hasContact ? "Public contact added" : "No public contact yet",
   };

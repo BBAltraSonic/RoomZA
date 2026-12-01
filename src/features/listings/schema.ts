@@ -61,11 +61,6 @@ const optionalMoneyField = z.preprocess(
   z.coerce.number().int("Amount must be a whole number").min(0, "Amount cannot be negative").nullable(),
 );
 
-const optionalBooleanField = z.preprocess(
-  (value) => (value === "" || value === undefined ? null : value === "true" ? true : value === "false" ? false : value),
-  z.boolean().nullable(),
-);
-
 const requiredNumberInput = (schema: z.ZodNumber) => z.preprocess(
   (value) => (value === "" || value === undefined || value === null ? undefined : value),
   schema,
@@ -162,16 +157,6 @@ export const listingFieldLabels: Record<string, string> = {
   parking_count: "Parking bays",
   electricity_type: "Electricity",
   water_availability: "Water",
-  electricity_included: "Electricity included",
-  electricity_estimate: "Electricity estimate",
-  water_included: "Water included",
-  water_estimate: "Water estimate",
-  wifi_available: "WiFi available",
-  wifi_included: "WiFi included",
-  wifi_estimate: "WiFi estimate",
-  parking_included: "Parking included",
-  parking_estimate: "Parking estimate",
-  security_fee_estimate: "Security/complex fees",
   deposit_amount: "Deposit",
   admin_fee: "Lease/admin fee",
   lease_duration: "Lease term",
@@ -230,16 +215,6 @@ export const listingSchema = z.object({
   parking_count: requiredNumberInput(z.coerce.number().int().min(0, "Parking count cannot be negative")),
   electricity_type: z.enum(electricityTypes, { message: "Select an electricity type" }),
   water_availability: z.enum(waterTypes, { message: "Select water availability" }),
-  electricity_included: optionalBooleanField,
-  electricity_estimate: optionalMoneyField,
-  water_included: optionalBooleanField,
-  water_estimate: optionalMoneyField,
-  wifi_available: optionalBooleanField,
-  wifi_included: optionalBooleanField,
-  wifi_estimate: optionalMoneyField,
-  parking_included: optionalBooleanField,
-  parking_estimate: optionalMoneyField,
-  security_fee_estimate: optionalMoneyField,
   deposit_amount: optionalMoneyField,
   admin_fee: optionalMoneyField,
   lease_duration: z.enum(leaseDurations, { message: "Select a lease duration" }),

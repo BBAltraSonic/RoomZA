@@ -1,21 +1,22 @@
-import { Bath, BedDouble, Car, Sofa } from "lucide-react";
+import { Bath, BedDouble, Car } from "lucide-react";
 
 import { parkingTypeLabels, propertyTypeLabels } from "@/features/listings/schema";
 import { cn } from "@/lib/utils";
 
 import type { ListingDetail } from "./types";
 
-type FactsListing = Pick<ListingDetail, "property_type" | "bedrooms" | "bathrooms" | "parking_type" | "metadata">;
+type FactsListing = Pick<ListingDetail, "property_type" | "bedrooms" | "bathrooms" | "parking_type">;
 
-const tileClass =
-  "flex flex-col items-center rounded-xl border border-border bg-warm-surface px-2 py-3 text-center sm:flex-row sm:items-center sm:gap-3 sm:rounded-md sm:px-3 sm:py-2.5 sm:text-left";
+const baseTileClass = "flex min-w-0 flex-col items-center rounded-xl border border-border bg-warm-surface px-2 py-3 text-center";
+// Side by side only where there is room; the narrow desktop rail keeps the stacked tile.
+const wideTileClass = "sm:flex-row sm:items-center sm:gap-3 sm:rounded-md sm:px-3 sm:py-2.5 sm:text-left";
 
-/** Four key facts as tiles: type and bedrooms, bathrooms, parking, furnishing. */
+/** Three key facts as tiles: type and bedrooms, bathrooms, parking. */
 export function ListingFactsGrid({ listing, compact }: { listing: FactsListing; compact?: boolean }) {
-  const furnished = Boolean(listing.metadata?.amenities?.essentials?.includes("furnished"));
+  const tileClass = cn(baseTileClass, !compact && wideTileClass);
 
   return (
-    <div className={cn("grid grid-cols-2 gap-2", compact ? "" : "sm:grid-cols-4 sm:gap-3")}>
+    <div className={cn("grid grid-cols-3 gap-2", !compact && "sm:gap-3")}>
       {/* Type — property type with the room/bedroom count as the sub-label */}
       <div className={tileClass}>
         <BedDouble className="size-5 text-forest sm:size-4" />
@@ -46,15 +47,6 @@ export function ListingFactsGrid({ listing, compact }: { listing: FactsListing; 
         <div className="mt-1.5 sm:mt-0">
           <p className="text-sm font-semibold text-ink">{parkingTypeLabels[listing.parking_type as keyof typeof parkingTypeLabels] ?? listing.parking_type}</p>
           <p className="text-[0.65rem] text-muted-foreground sm:text-xs">Parking</p>
-        </div>
-      </div>
-
-      {/* Furnished — derived from the essentials amenities. */}
-      <div className={tileClass}>
-        <Sofa className="size-5 text-forest sm:size-4" />
-        <div className="mt-1.5 sm:mt-0">
-          <p className="text-sm font-semibold text-ink">{furnished ? "Furnished" : "Unfurnished"}</p>
-          <p className="text-[0.65rem] text-muted-foreground sm:text-xs">{furnished ? "Move-in ready" : "Bring your own"}</p>
         </div>
       </div>
     </div>

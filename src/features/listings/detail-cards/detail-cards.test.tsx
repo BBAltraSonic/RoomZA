@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PURCHASE_STAGES } from "@/features/purchase/progress";
 
-import { AmenitiesSection } from "./amenities-section";
 import { BondCalculatorCard } from "./bond-calculator-card";
 import { formatListingDate } from "./format";
 import { LeaseUtilitiesCard } from "./lease-utilities-card";
@@ -15,7 +14,6 @@ import { ListerIdentity } from "./lister-identity";
 import { ListingActivitySignals } from "./listing-activity-signals";
 import { descriptionExcerpt, ListingDescription } from "./listing-description";
 import { ListingFactsGrid } from "./listing-facts-grid";
-import { LiveTourCallout } from "./live-tour-callout";
 import { MoveInCostCard } from "./move-in-cost-card";
 import { PurchaseProgressTimeline } from "./purchase-progress-timeline";
 import type { ListingDetail } from "./types";
@@ -70,25 +68,6 @@ describe("ListingDescription", () => {
   });
 });
 
-describe("LiveTourCallout", () => {
-  it("should_link_to_a_live_tour_in_progress", () => {
-    render(<LiveTourCallout listing={{ liveTourId: "tour-1" }} />);
-    expect(screen.getByRole("link", { name: "Join live video tour" })).toHaveAttribute("href", "/live-tours/tour-1");
-  });
-
-  it("should_show_when_the_next_live_open_house_starts", () => {
-    const scheduledAt = "2026-12-02T15:00:00.000Z";
-    render(<LiveTourCallout listing={{ liveTourId: null, upcomingLiveTour: { tourId: "t2", listingId: "l1", scheduledAt, durationMinutes: 30 } }} />);
-    expect(screen.getByText("Live open house")).toBeInTheDocument();
-    expect(document.querySelector(`time[datetime="${scheduledAt}"]`)).not.toBeNull();
-  });
-
-  it("should_render_nothing_without_a_tour", () => {
-    const { container } = render(<LiveTourCallout listing={{ liveTourId: null, upcomingLiveTour: null }} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-});
-
 describe("ListingActivitySignals", () => {
   it("should_list_recent_activity_when_it_is_strong_enough_to_show", () => {
     render(<ListingActivitySignals activity={{ viewedToday: 12, viewingNow: 0, lastScheduledAt: null, lastRentedAt: null }} />);
@@ -113,13 +92,13 @@ describe("formatListingDate", () => {
 });
 
 describe("ListingFactsGrid", () => {
-  it("should_show_type_bedrooms_bathrooms_parking_and_furnishing", () => {
+  it("should_show_type_bedrooms_bathrooms_and_parking", () => {
     render(<ListingFactsGrid listing={rental} />);
     expect(screen.getByText("Cottage")).toBeInTheDocument();
     expect(screen.getByText("1 Bedroom")).toBeInTheDocument();
     expect(screen.getByText("Bathroom")).toBeInTheDocument();
     expect(screen.getByText("None")).toBeInTheDocument();
-    expect(screen.getByText("Unfurnished")).toBeInTheDocument();
+    expect(screen.queryByText("Unfurnished")).not.toBeInTheDocument();
   });
 
   it("should_say_open_plan_when_there_are_no_bedrooms", () => {
@@ -128,12 +107,6 @@ describe("ListingFactsGrid", () => {
     expect(screen.getByText("Bathrooms")).toBeInTheDocument();
   });
 
-  it("should_mark_furnished_from_the_essentials_amenities", () => {
-    const amenities = { essentials: ["furnished" as const], security: [], lifestyle: [], appliances: [] };
-    render(<ListingFactsGrid listing={{ ...rental, metadata: { amenities } }} />);
-    expect(screen.getByText("Furnished")).toBeInTheDocument();
-    expect(screen.getByText("Move-in ready")).toBeInTheDocument();
-  });
 });
 
 describe("LeaseUtilitiesCard", () => {
@@ -150,24 +123,6 @@ describe("LeaseUtilitiesCard", () => {
     const card = screen.getByRole("heading", { name: "Property details" }).closest("section")!;
     expect(within(card).getByText("Cottage")).toBeInTheDocument();
     expect(within(card).getByText("Listed")).toBeInTheDocument();
-  });
-});
-
-describe("AmenitiesSection", () => {
-  it("should_render_nothing_when_no_amenities_are_selected", () => {
-    const { container } = render(<AmenitiesSection amenities={undefined} />);
-    expect(container).toBeEmptyDOMElement();
-    const empty = { essentials: [], security: [], lifestyle: [], appliances: [] };
-    const { container: second } = render(<AmenitiesSection amenities={empty} />);
-    expect(second).toBeEmptyDOMElement();
-  });
-
-  it("should_group_selected_amenities_by_category", () => {
-    render(<AmenitiesSection amenities={{ essentials: ["wifi"], security: [], lifestyle: ["pool"], appliances: [] }} />);
-    expect(screen.getByRole("heading", { name: "Amenities" })).toBeInTheDocument();
-    expect(screen.getByText("Essentials")).toBeInTheDocument();
-    expect(screen.getByText("Lifestyle")).toBeInTheDocument();
-    expect(screen.queryByText("Security")).not.toBeInTheDocument();
   });
 });
 

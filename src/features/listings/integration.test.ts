@@ -159,11 +159,7 @@ describe('createListing validation flow', () => {
         expect(result.success).toBe(true)
         if ('data' in result) {
             expect(result.data?.price).toBe(8000)
-            expect(result.data?.electricity_estimate).toBe(850)
-            expect(result.data?.water_included).toBe(true)
-            expect(result.data?.water_estimate).toBeNull()
-            expect(result.data?.wifi_available).toBe(true)
-            expect(result.data?.security_fee_estimate).toBe(450)
+            expect(result.data).not.toHaveProperty('electricity_estimate')
             expect(result.metadata?.amenities).toEqual({
                 essentials: ['wifi'],
                 security: [],
