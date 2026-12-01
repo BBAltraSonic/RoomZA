@@ -52,8 +52,10 @@ export default async function EditListingPage({ params }: EditListingPageProps) 
       <BackLink href={PROPERTY_LISTINGS_HREF}>My listings</BackLink>
       <PageHeader
         eyebrow="Listing management"
-        title="Edit listing"
-        description="Keep the listing complete and photo-led before publishing."
+        title={listing.data.status === "draft" ? "Finish your listing" : "Edit listing"}
+        description={listing.data.status === "draft"
+          ? "Pick up where you left off. Only you can see this draft until you publish it."
+          : "Changes you save appear on the live listing straight away."}
       />
       <ListingForm
         mode="edit"

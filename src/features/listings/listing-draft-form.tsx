@@ -1,21 +1,28 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { MapPin, Save, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { ChevronLeft, ChevronRight, Lock, MapPin, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { PROPERTY_LISTINGS_HREF } from "@/features/marketplace/my-listings";
 
 import { clearListingHandoff, parseListingHandoff, readStoredHandoff, type ListingHandoff } from "@/features/assistant/business/listing-handoff";
 
 import { addAssistantWritingToDraft, createListingDraft } from "./actions";
 import { LocationPickerLoader } from "./location-picker-loader";
-import { listingTypeLabels, listingTypes, propertyTypeLabels, propertyTypes } from "./schema";
+import { listingDraftSchema, listingTypes, propertyTypes } from "./schema";
+import { ChoiceCards, FieldError, MoneyField } from "./wizard/controls";
+import { listingTypeOptions, propertyTypeOptions } from "./wizard/listing-options";
+import { draftStepIds, errorsForStep, firstStepWithErrors, neighbourStep } from "./wizard/steps";
+import { useFieldErrors } from "./wizard/use-field-errors";
+import { focusFirstInvalid, formValues, listingFieldErrors } from "./wizard/validation";
+import { revealStep, StepScreen, WizardFooter, WizardProgress } from "./wizard/wizard-chrome";
+
+type DraftStepId = (typeof draftStepIds)[number];
 
 function subscribeToNothing() {
   return () => undefined;
@@ -27,7 +34,7 @@ function handoffNote(prefill: ListingHandoff) {
     prefill.features.length ? `${prefill.features.length} ${prefill.features.length === 1 ? "feature" : "features"}` : "",
   ].filter(Boolean);
   const added = extras.length ? ` When you create the draft, ${extras.join(" and ")} will be added to it.` : "";
-  return `Filled in from the assistant. Check each field and place the property.${added}`;
+  return `Filled in from the assistant. Check each answer and place the property.${added}`;
 }
 
 export function ListingDraftForm({
@@ -36,10 +43,16 @@ export function ListingDraftForm({
   mapApiKey?: string;
 }) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const draftId = useRef<string | null>(null);
   const busy = useRef(false);
+  const [step, setStep] = useState<DraftStepId>("type");
+  const [furthest, setFurthest] = useState(0);
+  const movedByUser = useRef(false);
   const [chosenType, setListingType] = useState<(typeof listingTypes)[number] | null>(null);
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [chosenPropertyType, setPropertyType] = useState<(typeof propertyTypes)[number] | null>(null);
+  const { errors, setErrors, clearError, errorFor } = useFieldErrors();
   const [isPending, startTransition] = useTransition();
   // A suggestion handed over from the assistant on My listings. Session storage is read as an
   // external store, so the server render (no storage) and the browser agree after hydration.
@@ -47,17 +60,54 @@ export function ListingDraftForm({
   const [dismissed, setDismissed] = useState(false);
   const prefill = useMemo(() => (dismissed ? null : parseListingHandoff(storedHandoff)), [storedHandoff, dismissed]);
   const listingType = chosenType ?? prefill?.listingType ?? "rent";
+  const propertyType = chosenPropertyType ?? prefill?.propertyType ?? null;
+  const stepNumber = draftStepIds.indexOf(step);
+  const isLastStep = stepNumber === draftStepIds.length - 1;
+  const priceField = listingType === "sale" ? "sale_price" : "price";
 
-  function fieldError(name: string) {
-    const message = errors[name]?.[0];
-    return message ? <p className="mt-1.5 text-sm font-medium text-destructive">{message}</p> : null;
+  useEffect(() => {
+    if (!movedByUser.current) return;
+    revealStep(formRef.current, headingRef.current);
+  }, [step]);
+
+  function goTo(id: DraftStepId) {
+    movedByUser.current = true;
+    setStep(id);
+    setFurthest((current) => Math.max(current, draftStepIds.indexOf(id)));
+  }
+
+  function handleContinue() {
+    const form = formRef.current;
+    if (!form) return;
+    const stepErrors = errorsForStep(step, listingFieldErrors(listingDraftSchema, formValues(form)));
+    if (Object.keys(stepErrors).length) {
+      setErrors(stepErrors);
+      focusFirstInvalid(form);
+      return;
+    }
+    setErrors({});
+    goTo(neighbourStep(draftStepIds, step, 1));
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!isLastStep) {
+      handleContinue();
+      return;
+    }
     if (busy.current) return;
+    const form = event.currentTarget;
+    const clientErrors = listingFieldErrors(listingDraftSchema, formValues(form));
+    const unfinished = firstStepWithErrors(draftStepIds, clientErrors);
+    if (unfinished) {
+      setErrors(clientErrors);
+      if (unfinished !== step) goTo(unfinished);
+      focusFirstInvalid(form);
+      return;
+    }
+
     busy.current = true;
-    const formData = new FormData(event.currentTarget);
+    const formData = new FormData(form);
     draftId.current ??= crypto.randomUUID();
     formData.set("draftId", draftId.current);
     setErrors({});
@@ -65,38 +115,42 @@ export function ListingDraftForm({
     startTransition(async () => {
       let result;
       try { result = await createListingDraft(formData); }
-      catch { busy.current = false; setErrors({ _form: ["Could not confirm draft creation. Retry or check your drafts."] }); return; }
+      catch { busy.current = false; setErrors({ _form: ["We couldn't confirm the draft was created. Try again, or check My listings for it."] }); return; }
       if (!result.success) {
         busy.current = false;
-        setErrors(result.details?.fieldErrors ?? { _form: [result.error] });
+        const fieldErrors = result.details?.fieldErrors ?? { _form: [result.error] };
+        setErrors(fieldErrors);
+        const target = firstStepWithErrors(draftStepIds, fieldErrors);
+        if (target && target !== step) goTo(target);
         return;
       }
 
       if (prefill && (prefill.description || prefill.features.length)) {
         const added = await addAssistantWritingToDraft(result.data.listingId, { description: prefill.description, features: prefill.features }).catch(() => null);
-        if (!added?.success) toast.warning("The suggested description wasn't added", { description: "Add it in the next step." });
+        if (!added?.success) toast.warning("The suggested description wasn't added", { description: "Add it on the headline step." });
       }
       clearListingHandoff();
-      toast.success("Draft created", {
-        description: "Add photos and complete the remaining details when you are ready.",
+      toast.success("Private draft created", {
+        description: "Next: rooms, utilities and photos.",
       });
-      router.push(`/dashboard/listings/${result.data.listingId}/edit#gallery`);
+      router.push(`/dashboard/listings/${result.data.listingId}/edit#rooms`);
     });
   }
 
   return (
-    <form onSubmit={handleSubmit} className="overflow-hidden rounded-[var(--radius-panel)] border border-border bg-panel shadow-[var(--elevation-1)]">
-      <div className="border-b border-border px-5 py-5 sm:px-7 sm:py-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-ink">Step 1 of 2</p>
-        <h2 className="mt-1 text-lg font-semibold text-ink">Start with the essentials</h2>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-          This creates a private draft. Photos, utilities, amenities, and lease details come next.
-        </p>
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      noValidate
+      className="scroll-mt-20 overflow-clip rounded-[var(--radius-panel)] border border-border bg-panel shadow-[var(--elevation-1)]"
+    >
+      <div className="border-b border-border px-3 py-4 sm:px-7 sm:py-5">
+        <WizardProgress current={step} reachable={draftStepIds.slice(0, furthest + 1)} onSelectStep={(id) => goTo(id as DraftStepId)} />
       </div>
 
-      <div className="space-y-7 px-5 py-6 sm:px-7">
+      <div className="px-4 py-8 sm:px-7 sm:py-10">
         {prefill ? (
-          <div role="status" className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
+          <div role="status" className="mx-auto mb-8 flex max-w-2xl items-start gap-2 rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm">
             <Sparkles className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden="true" />
             <p className="min-w-0 flex-1">{handoffNote(prefill)}</p>
             <button
@@ -113,115 +167,139 @@ export function ListingDraftForm({
         ) : null}
 
         {errors._form ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive" role="alert">
+          <div className="mx-auto mb-8 max-w-2xl rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive" role="alert">
             {errors._form[0]}
           </div>
         ) : null}
 
-        <div>
-          <Label className="text-xs font-semibold uppercase text-muted-foreground">Listing type</Label>
-          <div className="mt-2 grid grid-cols-2 rounded-lg border border-border bg-muted/20 p-1" role="group" aria-label="Listing type">
-            {listingTypes.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={listingType === value}
-                onClick={() => setListingType(value)}
-                className={cn(
-                  "min-h-11 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  listingType === value ? "bg-selection text-selection-foreground shadow-[var(--shadow-control)]" : "text-muted-foreground hover:bg-panel/70 hover:text-ink",
-                )}
-              >
-                {listingTypeLabels[value]}
-              </button>
-            ))}
-          </div>
-          <input type="hidden" name="listing_type" value={listingType} />
-          {fieldError("listing_type")}
-        </div>
+        <StepScreen
+          id="type"
+          active={step === "type"}
+          headingRef={headingRef}
+          title="What would you like to do?"
+          description="Choose one. You can switch between rent and sale later."
+        >
+          <ChoiceCards
+            name="listing_type"
+            legend="Listing type"
+            hideLegend
+            layout="row"
+            options={listingTypeOptions}
+            value={listingType}
+            onValueChange={(value) => { setListingType(value); clearError("listing_type"); }}
+            error={errorFor("listing_type")}
+          />
+        </StepScreen>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <Label htmlFor="title" className="text-xs font-semibold uppercase text-muted-foreground">Listing headline</Label>
-            <Input
-              key={`title-${prefill?.savedAt ?? 0}`}
-              defaultValue={prefill?.title}
-              id="title"
-              name="title"
-              placeholder="Sunny 2 bedroom home in Rosebank"
-              className="mt-2 h-11 bg-background text-base shadow-none"
-              autoComplete="off"
-              aria-invalid={Boolean(errors.title)}
-            />
-            {fieldError("title")}
-          </div>
+        <StepScreen
+          id="kind"
+          active={step === "kind"}
+          headingRef={headingRef}
+          title="What kind of place is it?"
+          description="Pick the closest match. Renters filter by this."
+        >
+          <ChoiceCards
+            name="property_type"
+            legend="Property type"
+            hideLegend
+            columns={3}
+            options={propertyTypeOptions}
+            value={propertyType}
+            onValueChange={(value) => { setPropertyType(value); clearError("property_type"); }}
+            error={errorFor("property_type")}
+          />
+        </StepScreen>
 
-          <div>
-            <Label htmlFor="property_type" className="text-xs font-semibold uppercase text-muted-foreground">Property type</Label>
-            <Select key={`type-${prefill?.savedAt ?? 0}`} name="property_type" defaultValue={prefill?.propertyType ?? undefined} items={propertyTypeLabels}>
-              <SelectTrigger id="property_type" className="mt-2 h-11 w-full bg-background shadow-none" aria-invalid={Boolean(errors.property_type)}>
-                <SelectValue placeholder="Select type" />
-              </SelectTrigger>
-              <SelectContent>
-                {propertyTypes.map((value) => <SelectItem key={value} value={value}>{propertyTypeLabels[value]}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            {fieldError("property_type")}
-          </div>
-
-          <div>
-            <Label htmlFor={listingType === "sale" ? "sale_price" : "price"} className="text-xs font-semibold uppercase text-muted-foreground">
-              {listingType === "sale" ? "Purchase price (ZAR)" : "Monthly rent (ZAR)"}
-            </Label>
-            <div className="relative mt-2">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">R</span>
-              <Input
-                key={`price-${listingType}-${prefill?.savedAt ?? 0}`}
-                defaultValue={prefill?.price ?? undefined}
-                id={listingType === "sale" ? "sale_price" : "price"}
-                name={listingType === "sale" ? "sale_price" : "price"}
-                type="number"
-                min={1}
-                placeholder={listingType === "sale" ? "1850000" : "12000"}
-                className="h-11 bg-background pl-9 shadow-none"
-                aria-invalid={Boolean(errors[listingType === "sale" ? "sale_price" : "price"])}
-              />
-              <input type="hidden" name={listingType === "sale" ? "price" : "sale_price"} value="" />
-            </div>
-            {fieldError(listingType === "sale" ? "sale_price" : "price")}
-          </div>
-        </div>
-
-        <div className="border-t border-border pt-7">
-          <div className="mb-4 flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-forest">
-              <MapPin className="size-5" />
-            </div>
+        <StepScreen
+          id="pricing"
+          active={step === "pricing"}
+          headingRef={headingRef}
+          title={listingType === "sale" ? "Name it and set the price" : "Name it and set the rent"}
+          description="The headline and price are the first things people see in search."
+        >
+          <div className="space-y-6">
             <div>
-              <h3 className="font-semibold text-ink">Place the property</h3>
-              <p className="mt-0.5 text-sm leading-6 text-muted-foreground">Search the address, then adjust the pin if needed.</p>
+              <label htmlFor="title" className="block text-sm font-semibold text-ink">Listing headline</label>
+              <Input
+                key={`title-${prefill?.savedAt ?? 0}`}
+                defaultValue={prefill?.title}
+                id="title"
+                name="title"
+                maxLength={120}
+                placeholder="Sunny 2 bedroom home in Rosebank"
+                className="mt-2 h-12 rounded-xl bg-background text-base shadow-none"
+                autoComplete="off"
+                onChange={() => clearError("title")}
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={errors.title ? "title-error title-hint" : "title-hint"}
+              />
+              <p id="title-hint" className="mt-1.5 text-xs text-muted-foreground">Lead with the size, the type of place and the area.</p>
+              <FieldError name="title" message={errorFor("title")} />
             </div>
-          </div>
-          {mapApiKey ? (
-            <LocationPickerLoader
-              mapApiKey={mapApiKey}
+            <MoneyField
+              key={`price-${listingType}-${prefill?.savedAt ?? 0}`}
+              id={priceField}
+              name={priceField}
+              label={listingType === "sale" ? "Purchase price (ZAR)" : "Monthly rent (ZAR)"}
+              hint={listingType === "sale" ? "The asking price. You can change it until the property sells." : "Rent per month before utilities. You'll add utility costs later."}
+              placeholder={listingType === "sale" ? "1850000" : "12000"}
+              defaultValue={prefill?.price ?? undefined}
+              min={1}
+              size="lg"
+              onValueChange={() => clearError(priceField)}
+              error={errorFor(priceField)}
             />
+            <input type="hidden" name={listingType === "sale" ? "price" : "sale_price"} value="" />
+          </div>
+        </StepScreen>
+
+        <StepScreen
+          id="location"
+          active={step === "location"}
+          headingRef={headingRef}
+          title="Where is it?"
+          description="Search the address, then drag the pin to the exact spot if it needs adjusting."
+          width="wide"
+        >
+          {mapApiKey ? (
+            <LocationPickerLoader mapApiKey={mapApiKey} invalid={Boolean(errors.address)} />
           ) : (
-            <div className="rounded-lg border border-dashed border-border bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-              The location picker is unavailable because its map or address service is not configured.
+            <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-muted/20 p-8 text-center text-sm text-muted-foreground">
+              <MapPin className="size-6 text-muted-foreground" aria-hidden="true" />
+              <p className="mt-3 font-semibold text-ink">The location picker isn&apos;t available right now</p>
+              <p className="mt-1">Its map or address service is not configured, so the draft can&apos;t be created yet.</p>
             </div>
           )}
-          {fieldError("address") || fieldError("latitude") || fieldError("longitude")}
-        </div>
+          <FieldError name="address" message={errorFor("address")} />
+        </StepScreen>
       </div>
 
-      <div className="flex flex-col-reverse gap-3 border-t border-border bg-background/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-        <p className="text-xs leading-5 text-muted-foreground">Only you can see this draft until it passes the publish checklist.</p>
-        <Button type="submit" disabled={isPending || !mapApiKey} className="h-11 bg-forest px-5 text-primary-foreground hover:bg-forest/90">
-          <Save className="size-4" />
-          {isPending ? "Creating draft..." : "Create private draft"}
-        </Button>
-      </div>
+      <WizardFooter
+        back={
+          stepNumber === 0 ? (
+            <Button variant="ghost" size="lg" render={<Link href={PROPERTY_LISTINGS_HREF} />} nativeButton={false} className="rounded-full px-4">
+              Cancel
+            </Button>
+          ) : (
+            <Button type="button" variant="outline" size="lg" onClick={() => goTo(neighbourStep(draftStepIds, step, -1))} disabled={isPending} className="rounded-full pl-3 pr-4">
+              <ChevronLeft aria-hidden="true" />
+              Back
+            </Button>
+          )
+        }
+        status={
+          <span className="inline-flex items-center gap-1.5">
+            <Lock className="size-3.5" aria-hidden="true" />
+            Only you can see this draft until you publish it.
+          </span>
+        }
+        actions={
+          <Button type="submit" size="lg" disabled={isPending || (isLastStep && !mapApiKey)} className="rounded-full px-5">
+            {isLastStep ? (isPending ? "Creating draft…" : "Create private draft") : "Continue"}
+            {!isLastStep ? <ChevronRight aria-hidden="true" /> : null}
+          </Button>
+        }
+      />
     </form>
   );
 }
