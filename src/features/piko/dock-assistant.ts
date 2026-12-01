@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { ASSISTANT_ENABLED } from "@/features/assistant/availability";
 
 /**
  * The dock's assistant circle belongs to the layout, while each discovery page owns its
@@ -24,16 +25,18 @@ function publish(next: DockAssistant | null) {
 
 /**
  * Registers the page's assistant with the dock while the page is mounted, and opens it
- * when the person arrived from another page's assistant circle.
+ * when the person arrived from another page's assistant circle. While the assistant is
+ * switched off nothing registers, so the dock, "Ask Piko" and the panels all stay hidden.
  */
 export function useRegisterDockAssistant(open: boolean, toggle: () => void) {
   useEffect(() => {
+    if (!ASSISTANT_ENABLED) return;
     const entry = { open, toggle };
     publish(entry);
     return () => { if (current === entry) publish(null); };
   }, [open, toggle]);
   useEffect(() => {
-    if (takeAssistantArrivalRequest()) toggle();
+    if (ASSISTANT_ENABLED && takeAssistantArrivalRequest()) toggle();
     // Only on arrival: later toggles belong to the person.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

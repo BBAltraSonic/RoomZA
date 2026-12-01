@@ -2,6 +2,9 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
+
+// The assistant is switched off in the app; these tests cover it for when it is switched back on.
+vi.mock("@/features/assistant/availability", () => ({ ASSISTANT_ENABLED: true }));
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { requestAssistantOnArrival, useDockAssistant, useRegisterDockAssistant } from "./dock-assistant";
 

@@ -81,6 +81,9 @@
   .search, .finder .search { display: block; grid-column: 1 / -1; grid-row: 3; min-width: 0; border-left: 0; }
   /* The sheet hosts search on mobile; the header copy only shows while it is away (e.g. hydrating). */
   .header[data-managed="true"] .finder .search { display: none; }
+  /* ...unless the dock's Search opened it, or it holds a query the person can see and clear. */
+  .header[data-managed="true"][data-search-open="true"] .finder .search,
+  .header[data-managed="true"][data-search-active="true"] .finder .search { display: block; }
   .finder .search form, .finder .search form:focus-within { min-height: 44px; border: 1px solid var(--border); background: var(--panel); padding-inline: 10px; }
   .search input { font-size: 16px; }
   .search form { padding-inline: 10px; gap: 4px; }

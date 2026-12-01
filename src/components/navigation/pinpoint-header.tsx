@@ -1,10 +1,11 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { DiscoverySearch, useDiscoveryToolbarDock } from "./discovery-search-dock";
 import { useDiscoveryAccount } from "./navigation-account-context";
+import { closeDockSearch, useDockSearch, useRegisterDockSearch } from "@/features/discovery/dock-search";
 import { useBrowserDiscoverySearchParams } from "@/features/discovery/use-discovery-search-params";
 import { verticalHref, type DiscoveryVertical } from "@/features/discovery/verticals";
 import { useWorkspaceNavigation } from "@/features/discovery/workspace-navigation";
@@ -55,7 +56,8 @@ export function DiscoveryCategories({ category, areaId, area, count, propertyHre
  * One bar for the whole discovery workspace: brand, what to look for, where and
  * account. Sorting belongs with the results, so it docks into the results panel on
  * desktop and the bottom sheet on mobile; the bar never expands. Create, Saved,
- * Notifications, Messages and the assistant live in the floating dock over the map.
+ * Notifications, Messages and Search live in the floating dock over the map. On phones the
+ * search field stays tucked away until the dock's Search opens it, or while it holds a query.
  */
 export function PinpointHeader({ category, areaId, area, count, location, search, filters, toolbar, propertyHref, searchHint, searchActive = false }: {
   /** Filters stays in the bar: beside search on desktop, beside the categories on phones. */
@@ -69,11 +71,31 @@ export function PinpointHeader({ category, areaId, area, count, location, search
   const dock = useDiscoveryToolbarDock();
   // Inside a discovery shell the results panel or sheet owns search and controls on mobile.
   const managed = dock.place !== "header" || dock.managed;
-  return <PinpointChrome variant="discovery" className={styles.header} data-slot="pinpoint-header" data-ready={ready} data-managed={managed} data-search-active={searchActive}>
+  useRegisterDockSearch(Boolean(search));
+  const searchOpen = useDockSearch().open;
+  const finder = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!searchOpen) return;
+    // Wherever the field is docked right now (the header, or the phone's results sheet), focus it.
+    const input = finder.current?.querySelector<HTMLInputElement>('input[type="search"]')
+      ?? document.querySelector<HTMLInputElement>('[data-slot="discovery-search-dock"] input[type="search"]');
+    input?.focus({ preventScroll: true });
+  }, [searchOpen]);
+  // An empty field tucks itself away again once the person moves on; Escape closes it too.
+  const closeIfEmpty = (event: FocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget as Element | null;
+    // The dock's Search toggles the field itself; closing here first would reopen it.
+    if (event.currentTarget.contains(next) || next?.closest("[data-mobile-search]")) return;
+    if (!event.currentTarget.querySelector<HTMLInputElement>('input[type="search"]')?.value) closeDockSearch();
+  };
+  const closeOnEscape = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape" && !event.defaultPrevented) closeDockSearch();
+  };
+  return <PinpointChrome variant="discovery" className={styles.header} data-slot="pinpoint-header" data-ready={ready} data-managed={managed} data-search-active={searchActive} data-search-open={searchOpen || undefined}>
     <div className={`${chrome.topRow} ${styles.bar}`} data-slot="pinpoint-header-bar">
       <PinpointBrandLink tagline />
       <DiscoveryCategories category={category} areaId={areaId} area={area} count={count} propertyHref={propertyHref} />
-      <div className={styles.finder} data-slot="pinpoint-header-finder" data-search={Boolean(search)}>
+      <div ref={finder} className={styles.finder} data-slot="pinpoint-header-finder" data-search={Boolean(search)} onBlur={closeIfEmpty} onKeyDown={closeOnEscape}>
         <div className={styles.location}>{location}</div>
         {search ? <DiscoverySearch view="map" hint={searchHint}>{search}</DiscoverySearch> : null}
       </div>

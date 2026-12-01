@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ASSISTANT_ENABLED } from "@/features/assistant/availability";
 import { BusinessAssistantButton } from "@/features/assistant/business/business-assistant-button";
 import { getImportAccess } from "@/features/listing-imports/access";
 import { PropertyListingCards } from "@/features/listings/components/property-listing-cards";
@@ -25,7 +26,7 @@ export default async function MyListingsPage({ searchParams }: { searchParams: P
   return <MyListingsView
     view={view}
     importAllowed={importAccess.allowed}
-    assistant={<BusinessAssistantButton />}
+    assistant={ASSISTANT_ENABLED ? <BusinessAssistantButton /> : undefined}
     sections={{
       property: <PropertyListingCards rows={loads.property.rows} params={params}
         upcomingTours={loads.property.upcomingTours} scheduledToursEnabled={loads.property.scheduledToursEnabled} />,

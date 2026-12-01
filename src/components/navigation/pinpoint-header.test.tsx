@@ -101,3 +101,28 @@ describe("discovery header leaves destinations to the dock", () => {
   });
 });
 
+
+describe("search opened from the dock", () => {
+  it("shows and focuses the search field when the dock's Search opens it, and tucks an empty one away on Escape", async () => {
+    const { act, fireEvent } = await import("@testing-library/react");
+    const { openDockSearch } = await import("@/features/discovery/dock-search");
+    render(<PinpointHeader category="specials" location={<button>Location</button>}
+      search={<form role="search"><input type="search" aria-label="Search specials" /></form>} />);
+    const header = document.querySelector('[data-slot="pinpoint-header"]')!;
+    expect(header).not.toHaveAttribute("data-search-open");
+    act(() => openDockSearch());
+    expect(header).toHaveAttribute("data-search-open", "true");
+    const input = screen.getByRole("searchbox", { name: "Search specials" });
+    expect(input).toHaveFocus();
+    act(() => { fireEvent.keyDown(input, { key: "Escape" }); });
+    expect(header).not.toHaveAttribute("data-search-open");
+  });
+
+  it("opens on arrival from another page's Search", () => {
+    sessionStorage.setItem("pinpoint:open-search", "1");
+    render(<PinpointHeader category="property" location={<button>Location</button>}
+      search={<form role="search"><input type="search" aria-label="Search listings" /></form>} />);
+    expect(document.querySelector('[data-slot="pinpoint-header"]')).toHaveAttribute("data-search-open", "true");
+    expect(sessionStorage.getItem("pinpoint:open-search")).toBeNull();
+  });
+});
