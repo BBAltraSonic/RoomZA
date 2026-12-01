@@ -1,6 +1,4 @@
 import { unstable_rethrow } from "next/navigation";
-import { getHostUpcomingLiveTours } from "@/features/live-tours/actions";
-import { getInstantConnectPhase3Flags } from "@/features/live-tours/feature-flags";
 import { getMyListings } from "@/features/listings/actions";
 import { readEntryWorkspace } from "@/features/entries/workspace-data";
 import { privateEntryStatus } from "@/features/entries/workspace-contract";
@@ -18,8 +16,6 @@ type ListLoad = CategoryLoad & { items: ManagedItem[] };
 type PropertyData = Extract<Awaited<ReturnType<typeof getMyListings>>, { success: true }>["data"];
 type PropertyLoad = CategoryLoad & {
   rows: PropertyData;
-  upcomingTours: Awaited<ReturnType<typeof getHostUpcomingLiveTours>>;
-  scheduledToursEnabled: boolean;
 };
 
 function failed(category: string, error: unknown): CategoryLoad {
@@ -31,12 +27,12 @@ function failed(category: string, error: unknown): CategoryLoad {
 
 async function loadProperty(): Promise<PropertyLoad> {
   try {
-    const [result, upcomingTours, flags] = await Promise.all([getMyListings(), getHostUpcomingLiveTours(), getInstantConnectPhase3Flags()]);
-    if (!result.success) return { ...failed("Your homes", result.error), rows: [], upcomingTours: [], scheduledToursEnabled: false };
+    const result = await getMyListings();
+    if (!result.success) return { ...failed("Your homes", result.error), rows: [] };
     const rows = result.data ?? [];
-    return { count: rows.length, hasMore: false, error: null, rows, upcomingTours, scheduledToursEnabled: flags.scheduledTours };
+    return { count: rows.length, hasMore: false, error: null, rows };
   } catch (error) {
-    return { ...failed("Your homes", error), rows: [], upcomingTours: [], scheduledToursEnabled: false };
+    return { ...failed("Your homes", error), rows: [] };
   }
 }
 

@@ -97,17 +97,9 @@ type ListingPin = {
   liveActivity?: ListingLiveActivity;
 };
 
-function listingLiveState(listing: ListingPin) {
-  if (listing.liveTourId) return "live-tour";
-  if (listing.hasInstantViewing) return "instant-viewing";
-  return listing.landlordPresence === "available" ? "available" : "default";
-}
-
-const LIVE_ATTENTION = { "live-tour": 3, "instant-viewing": 2, available: 1, default: 0 };
-
-/** Live tours and instant viewings are what a visitor can act on right now. */
+/** Pins carry no live or instant state: viewings are booked from the landlord's calendar. */
 const listingSignals = (listing: ListingPin): PinSignals => ({
-  live: LIVE_ATTENTION[listingLiveState(listing)] >= 2,
+  live: false,
   price: listing.priceValue,
 });
 
@@ -280,7 +272,7 @@ function PropertyMapPreview({
           <p className="mt-0.5 truncate text-xs text-muted-foreground">{listing.area}</p>
         </div>
 
-        {verifiedSignal || responseSignal || listing.landlordPresence === "available" || listing.hasInstantViewing || availabilityLabel ? (
+        {verifiedSignal || responseSignal || availabilityLabel ? (
           <div className="mt-2 flex flex-wrap gap-1">
             {verifiedSignal ? (
               <span className="rounded-full bg-forest/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-forest">
@@ -292,15 +284,7 @@ function PropertyMapPreview({
                 {responseSignal.label}
               </span>
             ) : null}
-            {listing.landlordPresence === "available" ? (
-              <span className="rounded-full bg-forest/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-forest">
-                Available now
-              </span>
-            ) : listing.hasInstantViewing ? (
-              <span className="rounded-full bg-forest/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-forest">
-                Instant viewing
-              </span>
-            ) : availabilityLabel ? (
+            {availabilityLabel ? (
               <span className="rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-semibold text-muted-foreground">
                 From {availabilityLabel}
               </span>
@@ -434,7 +418,6 @@ const ListingPinMarker = memo(function ListingPinMarker({ listing, selected, pre
         dimmed={dimmed}
         passed={passed}
         displayMode={displayMode}
-        liveState={listingLiveState(listing)}
         animated={animated}
         pulseKey={listing.id}
         beds={typeof listing.bedrooms === "number" ? listing.bedrooms : undefined}
@@ -551,7 +534,7 @@ export function MapView({
   }), [listings]);
   const animatedPins = useMemo(() => animatedPinIds(singles.map((listing) => ({
     id: listing.id,
-    attention: LIVE_ATTENTION[listingLiveState(listing)],
+    attention: 0,
   }))), [singles]);
   const selectedRadius = useMemo(
     () => selectedCoordinates ? createRadiusFeature(selectedCoordinates, 800) : null,

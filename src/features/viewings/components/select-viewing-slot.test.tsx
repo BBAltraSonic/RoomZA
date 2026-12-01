@@ -24,9 +24,10 @@ describe("viewing booking journeys", () => {
     expect(screen.queryByRole("link", { name: "Open viewing" })).not.toBeInTheDocument();
     expect(screen.getByText(/Meet at the property/)).toBeVisible();
   });
-  it("books a buyer appointment through the buyer action and opens its video route", async () => {
+  it("books a buyer appointment through the buyer action, with no video route for an older video slot", async () => {
     render(<SelectViewingSlot buyerInterestId="interest" slots={[{ ...slot, mode: "video_call" }]} />); choose();
-    expect(await screen.findByRole("link", { name: "Open viewing" })).toHaveAttribute("href", "/viewings/buyer-viewing/live");
+    expect(await screen.findByText(/Video viewings are no longer offered/)).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open viewing" })).not.toBeInTheDocument();
     expect(mocks.buyer).toHaveBeenCalledWith({ buyerInterestId: "interest", slotId: "slot" });
     expect(mocks.rental).not.toHaveBeenCalled();
   });

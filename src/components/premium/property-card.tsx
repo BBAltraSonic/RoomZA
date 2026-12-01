@@ -103,19 +103,13 @@ type CardSignal = {
 
 function cardSignals(property: PropertyCardData, isNew: boolean, isSale: boolean): CardSignal[] {
   const trustSignal = selectLandlordTrustSignals(property.landlordTrust)[0];
-  const primary: CardSignal = property.liveTourId
-    ? { label: "Live tour", description: "A live video tour is happening now.", tone: "info" }
-    : property.hasInstantViewing
-      ? { label: "Viewing now", description: "An instant viewing is in progress.", tone: "warning" }
-      : property.landlordPresence === "available"
-        ? { label: "Available now", description: "The landlord is currently available.", tone: "success" }
-        : isSale
-          ? { label: "For sale", description: "This property is listed for sale.", tone: "neutral" }
-          : {
-              label: availabilityLabel(property.availabilityDate),
-              description: "The advertised availability for this home.",
-              tone: "neutral",
-            };
+  const primary: CardSignal = isSale
+    ? { label: "For sale", description: "This property is listed for sale.", tone: "neutral" }
+    : {
+        label: availabilityLabel(property.availabilityDate),
+        description: "The advertised availability for this home.",
+        tone: "neutral",
+      };
 
   const verification: CardSignal | null = property.nsfasApproved
     ? {

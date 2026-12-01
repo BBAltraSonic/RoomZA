@@ -11,8 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { archiveListing, deleteListing, duplicateListing, publishListing, restoreListing, unpublishListing } from "@/features/listings/actions";
 import { canPublishListing, canUnpublishListing } from "@/features/listings/listing-status";
-import { LiveTourControls } from "@/features/live-tours/go-live-button";
-import type { LiveTour } from "@/features/live-tours/types";
 import type { Database } from "@/lib/supabase/types";
 
 type ListingStatus = Database["public"]["Enums"]["listing_status"];
@@ -22,15 +20,11 @@ export function ListingControls({
   expectedUpdatedAt,
   status,
   applicantCount,
-  upcomingTour,
-  scheduledToursEnabled = false,
 }: {
   listingId: string;
   expectedUpdatedAt: string;
   status: ListingStatus;
   applicantCount: number;
-  upcomingTour?: LiveTour | null;
-  scheduledToursEnabled?: boolean;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -85,11 +79,6 @@ export function ListingControls({
         ) : null}
         {canUnpublishListing(status) ? (
           <>
-            <LiveTourControls
-              listingId={listingId}
-              upcomingTour={upcomingTour}
-              scheduledEnabled={scheduledToursEnabled}
-            />
             <Button
               variant="outline"
               className="h-9"

@@ -7,10 +7,6 @@ export const FILTER_PARAM_KEYS = [
   "beds",
   "baths",
   "type",
-  "availableNow",
-  "liveTours",
-  "instantViewings",
-  "repliesUnder5",
 ] as const;
 
 function numberParam(params: URLSearchParams, key: string) {
@@ -32,9 +28,5 @@ export function filtersFromSearchParams(params: URLSearchParams): FilterState {
     beds: numberParam(params, "beds"),
     baths: numberParam(params, "baths"),
     propertyTypes: propertyTypes?.length ? propertyTypes : undefined,
-    ...(params.has("availableNow") ? { availableNow: true } : {}),
-    ...(params.has("liveTours") ? { liveTours: true } : {}),
-    ...(params.has("instantViewings") ? { instantViewings: true } : {}),
-    ...(params.has("repliesUnder5") ? { repliesUnder5: true } : {}),
   };
 }

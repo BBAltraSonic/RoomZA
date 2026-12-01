@@ -16,10 +16,6 @@ export function propertyFilterLabels(filters: FilterState, quickLabel?: string |
   if (filters.beds !== undefined) labels.push(`${filters.beds}+ ${filters.beds === 1 ? "bed" : "beds"}`);
   if (filters.baths !== undefined) labels.push(`${filters.baths}+ ${filters.baths === 1 ? "bath" : "baths"}`);
   if (filters.propertyTypes?.length) labels.push(filters.propertyTypes.length === 1 ? capitalise(filters.propertyTypes[0]!) : `${filters.propertyTypes.length} property types`);
-  if (filters.availableNow) labels.push("Available now");
-  if (filters.liveTours) labels.push("Live tours");
-  if (filters.instantViewings) labels.push("Instant viewings");
-  if (filters.repliesUnder5) labels.push("Fast replies");
   return labels;
 }
 

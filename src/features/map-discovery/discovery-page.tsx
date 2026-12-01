@@ -579,11 +579,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
       Number(Boolean(filters.price?.min || filters.price?.max)) +
       Number(filters.beds !== undefined) +
       Number(filters.baths !== undefined) +
-      Number(Boolean(filters.propertyTypes?.length)) +
-      Number(Boolean(filters.availableNow)) +
-      Number(Boolean(filters.liveTours)) +
-      Number(Boolean(filters.instantViewings)) +
-      Number(Boolean(filters.repliesUnder5)),
+      Number(Boolean(filters.propertyTypes?.length)),
     [filters],
   );
   // Quick filters sit inside the Filters panel, so its button counts them too.
@@ -608,10 +604,6 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
       params.delete("beds");
       params.delete("baths");
       params.delete("type");
-      params.delete("availableNow");
-      params.delete("liveTours");
-      params.delete("instantViewings");
-      params.delete("repliesUnder5");
       setFilters({});
     } else {
       params.set("quick", quickFilter);
@@ -809,15 +801,6 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     if (newFilters.propertyTypes && newFilters.propertyTypes.length > 0) params.set("type", newFilters.propertyTypes.join(","));
     else params.delete("type");
 
-    for (const [key, active] of [
-      ["availableNow", newFilters.availableNow],
-      ["liveTours", newFilters.liveTours],
-      ["instantViewings", newFilters.instantViewings],
-      ["repliesUnder5", newFilters.repliesUnder5],
-    ] as const) {
-      if (active) params.set(key, "1");
-      else params.delete(key);
-    }
 
     replaceDiscoveryUrl(`${pathname}?${params.toString()}`);
   }, [searchParams, pathname, setPreviewedListingId, setClusterPreview]);

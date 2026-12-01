@@ -5,8 +5,8 @@ import { propertyFilterLabels } from "./filter-labels";
 describe("propertyFilterLabels", () => {
   it("names each filter that is on, quick filter first", () => {
     // Rand amounts use the locale's own spaces, so compare with plain ones.
-    const labels = propertyFilterLabels({ price: { max: 8000 }, beds: 2, baths: 1, availableNow: true }, "Furnished").map(label => label.replace(/\s/g, " "));
-    expect(labels).toEqual(["Furnished", "Under R 8 000", "2+ beds", "1+ bath", "Available now"]);
+    const labels = propertyFilterLabels({ price: { max: 8000 }, beds: 2, baths: 1 }, "Furnished").map(label => label.replace(/\s/g, " "));
+    expect(labels).toEqual(["Furnished", "Under R 8 000", "2+ beds", "1+ bath"]);
   });
 
   it("is empty when nothing narrows the results", () => {

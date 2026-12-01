@@ -213,14 +213,11 @@ export default async function ApplicationsPage({
                         {isVideoViewing ? <Video className="size-3.5" /> : <Home className="size-3.5" />}
                         {isVideoViewing ? "Video call" : "In-person"}
                       </p>
+                      {isVideoViewing ? (
+                        <p className="mt-1 text-xs">Video viewings are no longer offered. Message the landlord to arrange an in-person time.</p>
+                      ) : null}
                       </div>
                     </div>
-                    {isVideoViewing ? (
-                      <Button render={<Link href={`/viewings/${bookedViewing.id}/live`} />} className="h-10 bg-forest text-primary-foreground hover:bg-forest/90">
-                        <Video className="size-4" />
-                        Join
-                      </Button>
-                    ) : null}
                   </div>
                 ) : availableSlots.length > 0 ? (
                   <div className="mt-5">
