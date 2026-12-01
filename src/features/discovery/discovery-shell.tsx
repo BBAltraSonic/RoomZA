@@ -4,6 +4,7 @@ import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState, us
 import { DiscoveryFeedPanelHost, DiscoverySearchProvider, DiscoveryToolbarDock } from "@/components/navigation/discovery-search-dock";
 import { MobileBottomSheet } from "@/features/map-discovery/mobile/bottom-sheet";
 import { parseStoredSnap, type SheetSnap } from "@/features/map-discovery/lib/sheet";
+import { FeedChipsRow } from "@/features/swipe-feed/feed-chips-row";
 import { holdFeedImmersive } from "@/features/swipe-feed/feed-immersive";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +37,7 @@ export function DiscoveryShell({
   header, results, map, resultsLabel, compactResults = false, detail,
   detailLabel = "Special details", detailPlacement = "floating", sheetKey = "discovery", resultsSummary,
   announcements, progress, rail, sheet, onSearchFocus, detailExpanded, onToggleDetailExpanded, onCloseDetail,
-  mobileView = "detail", mobileMapOverlay,
+  mobileView = "detail", mobileMapOverlay, mobileMapChips,
 }: {
   /**
    * Phones only. "map" steps the detail (the swipe feed) aside to show the map, keeping it
@@ -45,6 +46,8 @@ export function DiscoveryShell({
    */
   mobileView?: "detail" | "map";
   mobileMapOverlay?: ReactNode;
+  /** Phones, map view: the feed's quick filter chips, on the same line under the categories as over the feed. */
+  mobileMapChips?: ReactNode;
   /** Content can differ per surface, such as a compact desktop detail. */
   detail?: ReactNode | ((surface: DiscoverySurface) => ReactNode);
   detailLabel?: string;
@@ -175,7 +178,9 @@ export function DiscoveryShell({
           </aside> : null}
         </div> : null}
         <section aria-label="Discovery map" className="relative h-full min-w-0 flex-1">{map}
-          {mapShown ? <div aria-hidden="true" data-slot="mobile-map-shade" className="pointer-events-none absolute inset-x-0 top-0 z-[var(--z-controls)] h-24 bg-gradient-to-b from-media-surface/55 to-transparent" /> : null}
+          {mapShown ? <div aria-hidden="true" data-slot="mobile-map-shade" className={cn("pointer-events-none absolute inset-x-0 top-0 z-[var(--z-controls)] bg-gradient-to-b from-media-surface/55 to-transparent", mobileMapChips ? "h-36" : "h-24")} /> : null}
+          {/* 68px down: the feed's top row (20px in, 44px tall) and its 4px gap, so the chips do not move between feed and map. */}
+          {mapShown && mobileMapChips ? <FeedChipsRow backdrop="media" className="absolute inset-x-0 top-[68px] z-[var(--z-controls)] px-3">{mobileMapChips}</FeedChipsRow> : null}
           {!desktop && mapShown && mobileMapOverlay ? <div ref={overlay} data-slot="mobile-map-overlay" className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-controls)]">{mobileMapOverlay}</div> : null}
           {desktop && detailContent && !detailInRail ? <FloatingDiscoveryDetail label={detailLabel} expanded={expanded} onClose={onCloseDetail} onToggleExpanded={onToggleDetailExpanded ?? (() => setOwnDetailExpanded(value => !value))}>{detailContent}</FloatingDiscoveryDetail> : null}
         </section>
