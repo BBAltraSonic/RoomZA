@@ -3,8 +3,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./conversation-viewing-actions", () => ({
-  ConversationViewingActions: () => <div>Landlord viewing actions</div>,
+vi.mock("./journey-step-actions", () => ({
+  JourneyStepActions: ({ actions }: { actions: { kind: string; label?: string }[] }) => (
+    <>{actions.map((action) => <span key={action.kind + (action.label ?? "")}>action:{action.label ?? action.kind}</span>)}</>
+  ),
 }));
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -19,19 +21,26 @@ const baseProps = {
   listingTitle: "A calm home",
 };
 
-describe("ConversationJourneyPanel viewing actions", () => {
+describe("ConversationJourneyPanel", () => {
   afterEach(() => { cleanup(); refresh.mockClear(); });
 
-  it("shows actions in the landlord desktop and mobile journey surfaces", () => {
-    render(<ConversationJourneyPanel {...baseProps} isLandlord />);
-
-    expect(screen.getAllByText("Landlord viewing actions")).toHaveLength(2);
+  it("shows the journey header once on phones: opening it reveals only the steps", () => {
+    const { container } = render(<ConversationJourneyPanel {...baseProps} applicationId={null} isLandlord={false} />);
+    const mobile = container.querySelector("section[aria-label='Rental journey']")!;
+    expect(mobile.textContent?.match(/Rental journey/gi)).toHaveLength(1);
+    expect(mobile.textContent?.match(/20%/g)).toHaveLength(1);
+    expect(mobile.querySelectorAll("[role='progressbar']")).toHaveLength(1);
   });
 
-  it("does not show landlord actions to renters", () => {
-    render(<ConversationJourneyPanel {...baseProps} isLandlord={false} />);
+  it("lets a renter in an inquiry apply from the stuck step", () => {
+    render(<ConversationJourneyPanel {...baseProps} applicationId={null} isLandlord={false} />);
+    expect(screen.getAllByText("action:apply")).toHaveLength(2);
+  });
 
-    expect(screen.queryByText("Landlord viewing actions")).toBeNull();
+  it("lets a landlord in an inquiry invite the renter to apply", () => {
+    render(<ConversationJourneyPanel {...baseProps} applicationId={null} isLandlord />);
+    expect(screen.getAllByText("action:Invite to apply")).toHaveLength(2);
+    expect(screen.queryByText("action:apply")).toBeNull();
   });
 
   it("describes an inquiry as awaiting an application for its owner", () => {

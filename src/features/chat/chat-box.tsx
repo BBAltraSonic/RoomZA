@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/browser";
 import type { Database } from "@/lib/supabase/types";
 
 import { markConversationRead, refreshConversationMessages, sendMessage } from "./actions";
+import { CHAT_DRAFT_EVENT, type ChatDraftDetail } from "./chat-draft";
 
 type ChatMessage = Omit<Database["public"]["Tables"]["messages"]["Row"],"system_call_id">;
 
@@ -85,6 +86,24 @@ function ChatConversation({
   const refreshRef = useRef<Promise<void> | null>(null);
   const visibleIdsRef = useRef(new Set(initialMessages.map(message => message.id)));
   const supabase = useMemo(() => createClient(), []);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Drafts from the journey panel land in the composer to edit before sending.
+  useEffect(() => {
+    const onDraft = (event: Event) => {
+      const detail = (event as CustomEvent<ChatDraftDetail>).detail;
+      if (!detail || detail.conversationId !== conversationId) return;
+      setContent(detail.text);
+      requestAnimationFrame(() => {
+        const input = inputRef.current;
+        if (!input) return;
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      });
+    };
+    window.addEventListener(CHAT_DRAFT_EVENT, onDraft);
+    return () => window.removeEventListener(CHAT_DRAFT_EVENT, onDraft);
+  }, [conversationId]);
 
   const persistScroll = useScrollPosition({
     keyName: `roomza:chat-scroll:${conversationId}`,
@@ -463,6 +482,7 @@ function ChatConversation({
             Type a message
           </label>
           <input
+            ref={inputRef}
             id="message-input"
             type="text"
             value={content}

@@ -18,8 +18,9 @@ import Link from "next/link";
 import type { DerivedJourney, JourneyStep } from "@/features/applications/journey";
 import { cn } from "@/lib/utils";
 
-import { ConversationViewingActions } from "./conversation-viewing-actions";
 import { ConversationJourneyReload } from "./conversation-journey-reload";
+import { JourneyStepActions, type StepActionContext } from "./journey-step-actions";
+import { planStepActions, type ConversationJourneyFacts, type StepActionPlan } from "./journey-step-plan";
 
 type DisplayStep = {
   id: string;
@@ -110,13 +111,22 @@ function ProgressBar({ percent }: { percent: number }) {
   );
 }
 
-function Timeline({ steps }: { steps: DisplayStep[] }) {
+function Timeline({
+  steps,
+  plan,
+  context,
+}: {
+  steps: DisplayStep[];
+  plan: StepActionPlan;
+  context: StepActionContext;
+}) {
   return (
     <ol className="space-y-0">
       {steps.map((step, index) => {
         const Icon = step.icon;
         const isComplete = step.state === "complete";
         const isCurrent = step.state === "current";
+        const actions = plan[step.id as keyof StepActionPlan] ?? [];
 
         return (
           <li key={step.id} className="relative flex gap-3 pb-4 last:pb-0">
@@ -140,7 +150,7 @@ function Timeline({ steps }: { steps: DisplayStep[] }) {
             >
               {isComplete ? <Check className="size-4" strokeWidth={3} /> : <Icon className="size-3.5" />}
             </span>
-            <div className="min-w-0 pt-0.5">
+            <div className="min-w-0 flex-1 pt-0.5">
               <div className="flex items-center gap-2">
                 <p className={cn("text-sm font-semibold text-ink", isCurrent && "text-brand-ink")}>
                   {step.label}
@@ -152,6 +162,7 @@ function Timeline({ steps }: { steps: DisplayStep[] }) {
                 ) : null}
               </div>
               <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{step.caption}</p>
+              <JourneyStepActions actions={actions} context={context} />
             </div>
           </li>
         );
@@ -160,15 +171,21 @@ function Timeline({ steps }: { steps: DisplayStep[] }) {
   );
 }
 
-function JourneyContent({
-  journey,
-  applicationId,
-  listingId,
-  listingTitle,
-  isLandlord,
-}: ConversationJourneyPanelProps) {
-  const unavailable = Boolean(applicationId && !journey);
-  const steps = journey ? applicationSteps(journey) : inquirySteps(isLandlord);
+type ConversationJourneyPanelProps = {
+  journey: DerivedJourney | null;
+  /** Signals behind the journey that decide which steps the viewer can act on. */
+  facts?: ConversationJourneyFacts | null;
+  conversationId: string;
+  applicationId?: string | null;
+  listingId: string;
+  listingTitle: string;
+  isLandlord: boolean;
+};
+
+function describeJourney(props: ConversationJourneyPanelProps) {
+  const { journey } = props;
+  const unavailable = Boolean(props.applicationId && !journey);
+  const steps = journey ? applicationSteps(journey) : inquirySteps(props.isLandlord);
   const current = steps.find((step) => step.state === "current");
   const percent = journey ? journey.percent : 20;
   const statusLabel =
@@ -179,70 +196,41 @@ function JourneyContent({
         : journey?.outcome === "withdrawn"
           ? "Application withdrawn"
           : current?.label ?? "Journey started";
+  const plan = planStepActions({
+    journey,
+    facts: props.facts ?? null,
+    isLandlord: props.isLandlord,
+    hasApplication: Boolean(props.applicationId),
+  });
+  const context: StepActionContext = {
+    conversationId: props.conversationId,
+    listingId: props.listingId,
+    applicationId: props.applicationId ?? null,
+    facts: props.facts ?? null,
+  };
+  return { unavailable, steps, percent, statusLabel, plan, context };
+}
 
+function UnavailableNotice() {
   return (
-    <>
-      <div className="px-5 pb-5 pt-6">
-        <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-          Rental journey
-        </p>
-        <Link
-          href={`/listing/${listingId}`}
-          className="mt-2 block truncate text-base font-bold tracking-tight text-ink hover:text-brand-ink"
-        >
-          {listingTitle}
-        </Link>
-        {unavailable ? (
-          <div className="mt-5">
-            <p role="status" className="text-sm font-semibold text-ink">Application progress unavailable</p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              We could not load this application’s progress. Your conversation is still available.
-            </p>
-            <ConversationJourneyReload />
-          </div>
-        ) : (
-          <>
-            <div className="mt-5 flex items-end justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-ink">{statusLabel}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {journey ? `${percent}% complete` : "Your next steps, in one place"}
-                </p>
-              </div>
-              <span className="text-lg font-bold tabular-nums text-brand-ink">{percent}%</span>
-            </div>
-            <div className="mt-3">
-              <ProgressBar percent={percent} />
-            </div>
-          </>
-        )}
-      </div>
-      {!unavailable ? (
-        <div className="border-t border-border px-5 py-5">
-          <Timeline steps={steps} />
-        </div>
-      ) : null}
-    </>
+    <div>
+      <p role="status" className="text-sm font-semibold text-ink">Application progress unavailable</p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+        We could not load this application’s progress. Your conversation is still available.
+      </p>
+      <ConversationJourneyReload />
+    </div>
   );
 }
 
-type ConversationJourneyPanelProps = {
-  journey: DerivedJourney | null;
-  conversationId: string;
-  applicationId?: string | null;
-  listingId: string;
-  listingTitle: string;
-  isLandlord: boolean;
-};
-
 export function ConversationJourneyPanel(props: ConversationJourneyPanelProps) {
-  const unavailable = Boolean(props.applicationId && !props.journey);
-  const steps = props.journey ? applicationSteps(props.journey) : inquirySteps(props.isLandlord);
-  const current = steps.find((step) => step.state === "current");
-  const percent = props.journey?.percent ?? 20;
+  const { unavailable, steps, percent, statusLabel, plan, context } = describeJourney(props);
+
+  const timeline = <Timeline steps={steps} plan={plan} context={context} />;
 
   return (
     <>
+      {/* Phones: the summary row is the header. Opening it reveals only the steps, never a second copy of the header. */}
       <section className="shrink-0 border-b border-border bg-panel lg:hidden" aria-label="Rental journey">
         <details className="group">
           <summary className="flex min-h-20 cursor-pointer list-none items-center gap-4 px-4 py-3 [&::-webkit-details-marker]:hidden">
@@ -254,22 +242,18 @@ export function ConversationJourneyPanel(props: ConversationJourneyPanelProps) {
                 {!unavailable ? <span className="text-xs font-bold tabular-nums text-brand-ink">{percent}%</span> : null}
               </div>
               <p className="mt-1 truncate text-sm font-semibold text-ink">
-                {unavailable ? "Application progress unavailable" : current?.label ?? "Journey complete"}
+                {unavailable ? "Application progress unavailable" : statusLabel}
               </p>
-              {!unavailable ? <div className="mt-2">
-                <ProgressBar percent={percent} />
-              </div> : null}
+              {!unavailable ? (
+                <div className="mt-2">
+                  <ProgressBar percent={percent} />
+                </div>
+              ) : null}
             </div>
             <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
           </summary>
-          <div className="max-h-[42vh] overflow-y-auto border-t border-border">
-            <JourneyContent {...props} />
-            {props.isLandlord ? (
-              <ConversationViewingActions
-                listingId={props.listingId}
-                applicationId={props.applicationId}
-              />
-            ) : null}
+          <div className="max-h-[52vh] overflow-y-auto border-t border-border px-4 py-4">
+            {unavailable ? <UnavailableNotice /> : timeline}
           </div>
         </details>
       </section>
@@ -278,13 +262,38 @@ export function ConversationJourneyPanel(props: ConversationJourneyPanelProps) {
         className="hidden min-h-0 flex-col overflow-y-auto border-r border-border bg-panel lg:flex"
         aria-label="Rental journey"
       >
-        <JourneyContent {...props} />
-        {props.isLandlord ? (
-          <ConversationViewingActions
-            listingId={props.listingId}
-            applicationId={props.applicationId}
-          />
-        ) : null}
+        <div className="px-5 pb-5 pt-6">
+          <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+            Rental journey
+          </p>
+          <Link
+            href={`/listing/${props.listingId}`}
+            className="mt-2 block truncate text-base font-bold tracking-tight text-ink hover:text-brand-ink"
+          >
+            {props.listingTitle}
+          </Link>
+          {unavailable ? (
+            <div className="mt-5">
+              <UnavailableNotice />
+            </div>
+          ) : (
+            <>
+              <div className="mt-5 flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-ink">{statusLabel}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {props.journey ? `${percent}% complete` : "Your next steps, in one place"}
+                  </p>
+                </div>
+                <span className="text-lg font-bold tabular-nums text-brand-ink">{percent}%</span>
+              </div>
+              <div className="mt-3">
+                <ProgressBar percent={percent} />
+              </div>
+            </>
+          )}
+        </div>
+        {!unavailable ? <div className="border-t border-border px-5 py-5">{timeline}</div> : null}
       </aside>
     </>
   );

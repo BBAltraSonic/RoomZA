@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ChatHeader } from "@/features/chat/chat-header";
 import { ChatBox } from "@/features/chat/chat-box";
 import { ConversationJourneyPanel } from "@/features/chat/conversation-journey-panel";
-import { getConversationJourney } from "@/features/chat/conversation-journey-actions";
+import { getConversationJourney, linkConversationApplication } from "@/features/chat/conversation-journey-actions";
 import { requireUser } from "@/lib/auth";
 
 import { getProfileDisplayName } from "@/lib/utils";
@@ -25,11 +25,13 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
     // The member's chosen display name, never a fragment of their email address.
     const otherPersonName = otherPerson?.full_name?.trim() || getProfileDisplayName(otherPerson);
 
-    const [messages, journey] = await Promise.all([
+    // A chat that started as an inquiry is linked to the renter's application
+    // here if they applied elsewhere, so its journey never stays stuck at "Apply".
+    const applicationId = conversation.application_id ?? (await linkConversationApplication(conversation.id));
+
+    const [messages, journeyState] = await Promise.all([
         getMessages(id),
-        conversation.application_id
-            ? getConversationJourney(conversation.application_id)
-            : Promise.resolve(null),
+        applicationId ? getConversationJourney(applicationId) : Promise.resolve(null),
     ]);
 
     return (
@@ -47,9 +49,10 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
             />
             <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-1 xl:grid-cols-[24rem_minmax(0,1fr)]">
                 <ConversationJourneyPanel
-                    journey={journey}
+                    journey={journeyState?.journey ?? null}
+                    facts={journeyState?.facts ?? null}
                     conversationId={conversation.id}
-                    applicationId={conversation.application_id}
+                    applicationId={applicationId}
                     listingId={conversation.listing_id}
                     listingTitle={conversation.listing.title}
                     isLandlord={isLandlord}
