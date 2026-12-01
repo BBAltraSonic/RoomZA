@@ -165,10 +165,13 @@ describe("MapView beside the feed: the camera", () => {
 });
 
 describe("MapView: an empty area searched wider", () => {
-  it("should say it is looking further out while the wider search runs", async () => {
+  it("should only announce that it is looking further out, with no toast over the map", async () => {
     const { rerender } = await renderFeedMap({ feedMap: false });
     rerender({ feedMap: false, searchingWider: true });
-    expect(screen.getByRole("status")).toHaveTextContent("No homes here. Looking further out…");
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("No homes here. Looking further out…");
+    expect(status.children).toHaveLength(1);
+    expect(status.firstElementChild).toHaveClass("sr-only");
   });
 
   it("should zoom out once to the nearest homes, say how far they are, and not reload for that move", async () => {
