@@ -22,7 +22,7 @@ import { AnimatedNumber } from "@/lib/motion/primitives";
 import type { Role } from "@/lib/roles";
 import { cn, formatPrice } from "@/lib/utils";
 import { rememberNamedLocation, searchNamedLocations } from "@/features/places/catalogue-client";
-import type { DiscoveryPlace } from "@/features/places/place";
+import { boundsWithAreasAround, NEARBY_PARAM, type DiscoveryPlace } from "@/features/places/place";
 import { discoveryCategoryHref, DiscoverySortSelect, PinpointHeader } from "@/components/navigation/pinpoint-header";
 import type { FeedEmptyContext } from "@/features/swipe-feed/feed-empty-state";
 import { authPathForRedirect } from "@/lib/redirects";
@@ -308,6 +308,10 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   const selectedArea = searchParams.get("area");
   const selectedAreaId = searchParams.get("areaId");
   const selectedAreaKey = `${selectedAreaId ?? ""}:${selectedArea ?? ""}`;
+  // "And areas around": the chosen place widened, so one town's search also reaches its neighbours.
+  const nearbyIncluded = Boolean(selectedAreaId || selectedArea) && searchParams.get(NEARBY_PARAM) === "1";
+  // The place behind areaId, kept so its surroundings can be added or dropped without another lookup.
+  const selectedPlaceRef = useRef<DiscoveryPlace | null>(null);
   const [areaResolution, setAreaResolution] = useState<{ key: string; center: GeoPoint } | null>(null);
   const lastViewportAreaRef = useRef("");
   const listingMode = searchParams.get("mode") === "buy" ? "buy" : "rent";
@@ -328,6 +332,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     params.delete("placeId");
     params.delete("area");
     params.delete("areaId");
+    params.delete(NEARBY_PARAM);
     params.delete("listingId");
     if (urlQuery) params.set("q", urlQuery);
     else params.delete("q");
@@ -736,9 +741,11 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
         return;
       }
       lastResolvedAreaRef.current = areaKey;
+      selectedPlaceRef.current = location;
       setAreaResolution({ key: selectedAreaKey, center: location.center });
       searchTargetNonceRef.current += 1;
-      setSearchTarget({ center: location.center, bounds: location.bounds, nonce: searchTargetNonceRef.current });
+      const widen = searchParams.get(NEARBY_PARAM) === "1";
+      setSearchTarget({ center: location.center, bounds: widen ? boundsWithAreasAround(location.bounds) : location.bounds, nonce: searchTargetNonceRef.current });
       if (!stableId || selectedArea !== location.fullAddress) {
         const params = createDiscoveryParams(searchParams);
         params.set("area", location.fullAddress);
@@ -758,6 +765,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   const locationSuggestions = useMemo(
     () => buildLocationSuggestions({
       query: draftSearchQuery,
+      offerNearby: true,
       recentSearches,
       placeSuggestions:
         draftSearchQuery.trim().length >= 2 ? placeSuggestions : [],
@@ -1004,7 +1012,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     setActiveSearchSurface(shouldOpen ? surface : null);
   }, [recentSearches.length, setDraftSearchQuery, setActiveSearchSuggestionIndex, setPlaceSuggestions, setActiveSearchSurface]);
 
-  const handleLocationSelect = useCallback((location: DiscoveryPlace, clearSearch = false) => {
+  const handleLocationSelect = useCallback((location: DiscoveryPlace, clearSearch = false, nearby = false) => {
     clearDetailPanel();
     const params = createDiscoveryParams(searchParams);
     params.delete("listingId");
@@ -1016,21 +1024,36 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     }
     params.set("area", location.fullAddress);
     params.set("areaId", location.id);
+    if (nearby) params.set(NEARBY_PARAM, "1"); else params.delete(NEARBY_PARAM);
     lastResolvedAreaRef.current = `${location.id}:${location.fullAddress}`;
+    selectedPlaceRef.current = location;
     setAreaResolution({ key: lastResolvedAreaRef.current, center: location.center });
     searchTargetNonceRef.current += 1;
-    setSearchTarget({ center: location.center, bounds: location.bounds, nonce: searchTargetNonceRef.current });
+    setSearchTarget({ center: location.center, bounds: nearby ? boundsWithAreasAround(location.bounds) : location.bounds, nonce: searchTargetNonceRef.current });
     rememberNamedLocation(location);
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   }, [clearDetailPanel, pathname, router, searchParams, setSearchTarget, setDraftSearchQuery, setPlaceSuggestions, setAreaResolution]);
 
+  /** Widens the chosen place to the areas around it, or back to just the place. The map flies to fit. */
+  const handleNearbyChange = useCallback((include: boolean) => {
+    const place = selectedPlaceRef.current;
+    const params = createDiscoveryParams(searchParams);
+    if (include) params.set(NEARBY_PARAM, "1"); else params.delete(NEARBY_PARAM);
+    if (place) {
+      searchTargetNonceRef.current += 1;
+      setSearchTarget({ center: place.center, bounds: include ? boundsWithAreasAround(place.bounds) : place.bounds, nonce: searchTargetNonceRef.current });
+    }
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [pathname, router, searchParams, setSearchTarget]);
+
   const handleSuggestionSelect = useCallback((suggestion: LocationSuggestion) => {
-    const normalizedLabel = normalizeListingSearchQuery(suggestion.label);
+    // "Durban and areas around" is remembered as the search for Durban.
+    const normalizedLabel = normalizeListingSearchQuery(suggestion.nearby && suggestion.place ? suggestion.place.label : suggestion.label);
     setDraftSearchQuery(normalizedLabel);
     closeSearchSuggestions();
     rememberSearch(normalizedLabel);
     if (suggestion.place) {
-      handleLocationSelect(suggestion.place, true);
+      handleLocationSelect(suggestion.place, true, Boolean(suggestion.nearby));
       return;
     }
     if (suggestion.target) {
@@ -1827,7 +1850,8 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
 
   // The feed's empty state says where it is looking and what narrows it, and offers ways on.
   const feedEmptyContext: FeedEmptyContext = {
-    area: selectedArea?.split(",")[0] || viewportContext?.label,
+    area: selectedArea ? `${selectedArea.split(",")[0]}${nearbyIncluded ? " and areas around" : ""}` : viewportContext?.label,
+    onIncludeNearby: selectedArea && !nearbyIncluded ? () => handleNearbyChange(true) : undefined,
     onChooseArea: () => document.getElementById("desktop-location-trigger")?.click(),
     query: urlQuery,
     onClearQuery: handleClearSearch,
@@ -1847,7 +1871,8 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
           propertyHref={`${pathname}?${searchParams.toString()}`}
           viewSwitch={feedMapOn ? <FeedViewSwitch value={mapView ? "map" : "feed"} onChange={changeFeedView} /> : undefined}
           count={!isLoadingResults && !listingError ? filteredListings.length : undefined}
-          location={<LocationSelector idPrefix="desktop" selectedLocation={selectedArea?.split(",")[0]} viewingArea={!selectedArea ? resultLocationLabel : undefined} onSelect={handleLocationSelect} />}
+          location={<LocationSelector idPrefix="desktop" selectedLocation={selectedArea?.split(",")[0]} viewingArea={!selectedArea ? resultLocationLabel : undefined} onSelect={(location, options) => handleLocationSelect(location, false, Boolean(options?.nearby))}
+            nearby={{ included: nearbyIncluded, onChange: handleNearbyChange }} />}
           searchActive={Boolean(draftSearchQuery)}
           search={<div
           ref={desktopSearchSurfaceRef}

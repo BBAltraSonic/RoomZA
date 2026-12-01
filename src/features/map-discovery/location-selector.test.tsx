@@ -201,4 +201,50 @@ describe("LocationSelector", () => {
     fireEvent.click(screen.getByRole("button", { name: /Location:/ }));
     expect(await screen.findAllByRole("option")).toHaveLength(6);
   });
+
+  it("offers the areas around the top match, even for one town", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([place])));
+    const onSelect = vi.fn();
+    render(<LocationSelector idPrefix="around" onSelect={onSelect} nearby={{ included: false, onChange: vi.fn() }} />);
+    fireEvent.click(screen.getByRole("button", { name: /Location:/ }));
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "Rondebosch" } });
+    const around = await screen.findByRole("option", { name: /Rondebosch and areas around/ });
+    expect(screen.getAllByRole("option").map(option => option.getAttribute("aria-label"))).toEqual([
+      "Rondebosch, Cape Town, Western Cape, South Africa",
+      "Rondebosch and areas around, about 15 km beyond its border",
+    ]);
+    expect(screen.getByText(/Choose one, or include the areas around it\./)).toBeInTheDocument();
+    fireEvent.click(around);
+    expect(onSelect).toHaveBeenCalledWith(place, { nearby: true });
+  });
+
+  it("prompts to widen a chosen place and to narrow it back", async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<LocationSelector idPrefix="widen" selectedLocation="Rondebosch" onSelect={vi.fn()} nearby={{ included: false, onChange }} />);
+    const trigger = screen.getByRole("button", { name: "Location: Rondebosch" });
+    fireEvent.click(trigger);
+    expect(screen.getByText("Showing Rondebosch only")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Include areas around" }));
+    expect(onChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    rerender(<LocationSelector idPrefix="widen" selectedLocation="Rondebosch" onSelect={vi.fn()} nearby={{ included: true, onChange }} />);
+    expect(screen.getByRole("button", { name: "Location: Rondebosch and areas around" })).toHaveTextContent("Rondebosch + nearby");
+    fireEvent.click(screen.getByRole("button", { name: /Location:/ }));
+    expect(screen.getByText("Including areas around Rondebosch")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Just Rondebosch" }));
+    expect(onChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("keeps the areas-around offer to pages that can show it", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([place])));
+    render(<LocationSelector idPrefix="plain" selectedLocation="Rondebosch" onSelect={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Location:/ }));
+    expect(screen.queryByText("Showing Rondebosch only")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "Rondebosch" } });
+    expect(await screen.findByRole("option", { name: /Rondebosch, Cape Town/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /areas around/ })).not.toBeInTheDocument();
+  });
 });

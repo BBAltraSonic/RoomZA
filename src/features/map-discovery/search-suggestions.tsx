@@ -1,11 +1,11 @@
 "use client";
 
-import { Clock3, MapPin } from "lucide-react";
+import { Clock3, MapPin, Radius } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 import type { MapSearchTarget } from "./lib/types";
-import type { DiscoveryPlace } from "@/features/places/place";
+import { NEARBY_RADIUS_KM, type DiscoveryPlace } from "@/features/places/place";
 
 export function findLocationSuggestions(
   query: string,
@@ -45,6 +45,8 @@ export type LocationSuggestion = {
   target?: Omit<MapSearchTarget, "nonce">;
   place?: DiscoveryPlace;
   source: "recent" | "places" | "in-view";
+  /** The place and the suburbs and towns around it, rather than the place alone. */
+  nearby?: boolean;
 };
 
 export type PlaceSuggestion = {
@@ -65,12 +67,15 @@ export function buildLocationSuggestions({
   placeSuggestions,
   inViewCandidates,
   limit = 6,
+  offerNearby = false,
 }: {
   query: string;
   recentSearches: string[];
   placeSuggestions: PlaceSuggestion[];
   inViewCandidates: Array<string | null | undefined>;
   limit?: number;
+  /** Adds "<place> and areas around" under the first named place, so a search for one town can reach its neighbours. */
+  offerNearby?: boolean;
 }): LocationSuggestion[] {
   const normalizedQuery = suggestionKey(query);
   const suggestions: LocationSuggestion[] = [];
@@ -123,7 +128,15 @@ export function buildLocationSuggestions({
     addSuggestions(findLocationSuggestions(query, inViewCandidates, limit), "in-view");
   }
 
-  return suggestions.slice(0, limit);
+  const shown = suggestions.slice(0, limit);
+  const first = offerNearby ? shown.findIndex((suggestion) => suggestion.source === "places" && suggestion.place) : -1;
+  if (first < 0) return shown;
+  const place = shown[first]!;
+  return [
+    ...shown.slice(0, first + 1),
+    { ...place, id: `${place.id}-nearby`, label: `${place.label} and areas around`, secondaryLabel: `Nearby suburbs and towns too, about ${NEARBY_RADIUS_KM} km out`, nearby: true },
+    ...shown.slice(first + 1),
+  ];
 }
 
 export function moveSuggestionIndex(
@@ -187,6 +200,8 @@ export function SearchSuggestions({
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-forest/10 text-forest">
                 {suggestion.source === "recent" ? (
                   <Clock3 className="size-4" aria-hidden="true" />
+                ) : suggestion.nearby ? (
+                  <Radius className="size-4" aria-hidden="true" />
                 ) : (
                   <MapPin className="size-4" aria-hidden="true" />
                 )}

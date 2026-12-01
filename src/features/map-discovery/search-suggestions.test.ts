@@ -29,6 +29,20 @@ describe("findLocationSuggestions", () => {
 describe("buildLocationSuggestions", () => {
   const target = { center: { lat: -33.92, lng: 18.42 } };
 
+  it("offers the areas around the first named place when asked", () => {
+    const place = {
+      id: "7a4f8a21-694b-43de-8e72-efc81947b4b5", providerId: "durban", label: "Durban", secondaryLabel: "KwaZulu-Natal",
+      fullAddress: "Durban, KwaZulu-Natal, South Africa", center: { lat: -29.86, lng: 31.03 },
+      bounds: { west: 30.95, south: -29.9, east: 31.05, north: -29.8 },
+    };
+    const input = { query: "durban", recentSearches: [], inViewCandidates: [],
+      placeSuggestions: [{ providerId: "durban", label: "Durban", secondaryLabel: "KwaZulu-Natal", target, place }] };
+    expect(buildLocationSuggestions(input).map(item => item.label)).toEqual(["Durban"]);
+    const offered = buildLocationSuggestions({ ...input, offerNearby: true });
+    expect(offered.map(item => [item.label, item.nearby ?? false])).toEqual([["Durban", false], ["Durban and areas around", true]]);
+    expect(offered[1]).toMatchObject({ id: "places-durban-nearby", place, source: "places" });
+  });
+
   it("merges recent, catalogue, and in-view candidates without duplicates", () => {
     expect(
       buildLocationSuggestions({

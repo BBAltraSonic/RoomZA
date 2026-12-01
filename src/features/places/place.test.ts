@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedLocation } from "@/lib/maptiler";
-import { placeInputFromGeocoder } from "./place";
+import { boundsWithAreasAround, placeInputFromGeocoder } from "./place";
 
 const place: NormalizedLocation = {
   id: "neighbourhood.rondebosch",
@@ -26,5 +26,20 @@ describe("place catalogue admission", () => {
   it("rejects unbounded and street-level suggestions", () => {
     expect(placeInputFromGeocoder({ ...place, bounds: undefined })).toBeNull();
     expect(placeInputFromGeocoder({ ...place, placeType: "address" })).toBeNull();
+  });
+});
+
+describe("areas around a place", () => {
+  it("widens a place by about 15 km on every side", () => {
+    const durban = { west: 30.95, south: -29.9, east: 31.05, north: -29.8 };
+    const wider = boundsWithAreasAround(durban);
+    const kmPerLat = 111.32, kmPerLng = 111.32 * Math.cos(-29.85 * Math.PI / 180);
+    expect((durban.south - wider.south) * kmPerLat).toBeCloseTo(15, 1);
+    expect((wider.north - durban.north) * kmPerLat).toBeCloseTo(15, 1);
+    expect((durban.west - wider.west) * kmPerLng).toBeCloseTo(15, 1);
+    expect((wider.east - durban.east) * kmPerLng).toBeCloseTo(15, 1);
+  });
+  it("stays inside the map's limits", () => {
+    expect(boundsWithAreasAround({ west: -179.99, south: -84.99, east: 179.99, north: 84.99 })).toEqual({ west: -180, south: -85, east: 180, north: 85 });
   });
 });

@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, ChevronDown, Clock3, MapPin, Search, X } from "lucide-react";
+import { Check, ChevronDown, Radius, Clock3, MapPin, Search, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useOnClickOutside } from "@/lib/hooks/use-on-click-outside";
-import type { DiscoveryPlace } from "@/features/places/place";
+import { NEARBY_RADIUS_KM, type DiscoveryPlace } from "@/features/places/place";
 import { CATALOGUE_SEARCH_URL, RECENT_LOCATION_KEY, MAX_RECENT_LOCATIONS, catalogueResponseSchema,
   locationMatches, recentLocationIdsSchema } from "@/features/places/catalogue-contract";
 import { cn } from "@/lib/utils";
@@ -13,10 +13,18 @@ type LocationSelectorProps = {
   idPrefix: string;
   mapApiKey?: string;
   selectedLocation?: string | null; viewingArea?: string | null;
-  onSelect: (location: DiscoveryPlace) => void;
+  /** A plain pick passes only the place; "and areas around" adds `{ nearby: true }`. */
+  onSelect: (location: DiscoveryPlace, options?: { nearby: true }) => void;
+  /**
+   * Offers the areas around a place: as an option under the top search match, and as a
+   * prompt to widen (or narrow back) the place already chosen.
+   */
+  nearby?: { included: boolean; onChange: (include: boolean) => void };
   className?: string;
   searchUrl?: string;
 };
+
+type Option = { place: DiscoveryPlace; nearby: boolean };
 
 function Highlight({ text, query }: { text: string; query: string }) {
   const words = query.trim().split(/[\s,]+/).filter(Boolean).map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -26,12 +34,13 @@ function Highlight({ text, query }: { text: string; query: string }) {
     ? <mark key={index} className="bg-accent text-inherit font-semibold">{part}</mark> : part);
 }
 
-export function LocationSelector({ idPrefix, selectedLocation, viewingArea, onSelect, className, searchUrl = CATALOGUE_SEARCH_URL }: LocationSelectorProps) {
+export function LocationSelector({ idPrefix, selectedLocation, viewingArea, onSelect, nearby, className, searchUrl = CATALOGUE_SEARCH_URL }: LocationSelectorProps) {
   const usesCatalogue = searchUrl === CATALOGUE_SEARCH_URL;
   // The map's current area stands in until someone picks a place, so the header
   // always says where the map is pointing. "this area" means no name is known yet.
   const liveArea = viewingArea?.trim() && viewingArea.trim().toLowerCase() !== "this area" ? viewingArea.trim() : null;
-  const label = selectedLocation || liveArea || "Choose location";
+  const widened = Boolean(selectedLocation && nearby?.included);
+  const label = selectedLocation ? widened ? `${selectedLocation} + nearby` : selectedLocation : liveArea || "Choose location";
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<DiscoveryPlace[]>([]);
@@ -52,7 +61,11 @@ export function LocationSelector({ idPrefix, selectedLocation, viewingArea, onSe
   // The server also matches aliases and misspellings; literal filtering here
   // would hide those valid suggestions.
   const suggestedOptions = results.filter(place => !recentOptionIds.has(place.id));
-  const options = [...recentOptions, ...suggestedOptions].slice(0, 6);
+  const placeOptions = [...recentOptions, ...suggestedOptions].slice(0, 6);
+  // Even a search for one town offers its surroundings, right under the best match.
+  const offersNearby = Boolean(nearby) && searching && placeOptions.length > 0;
+  const options: Option[] = placeOptions.flatMap((place, index) => offersNearby && index === 0
+    ? [{ place, nearby: false }, { place, nearby: true }] : [{ place, nearby: false }]);
 
   const show = () => {
     if (usesCatalogue) {
@@ -133,7 +146,7 @@ export function LocationSelector({ idPrefix, selectedLocation, viewingArea, onSe
       ?.scrollIntoView?.({ block: "nearest" });
   }, [open, activeIndex, idPrefix]);
 
-  const select = (location: DiscoveryPlace) => {
+  const select = ({ place: location, nearby: withNearby }: Option) => {
     if (usesCatalogue) {
       const ids = [location.id, ...recentIds.filter(id => id !== location.id)].slice(0, MAX_RECENT_LOCATIONS);
       setRecentIds(ids);
@@ -141,7 +154,8 @@ export function LocationSelector({ idPrefix, selectedLocation, viewingArea, onSe
       cacheRef.current.clear();
       try { localStorage.setItem(RECENT_LOCATION_KEY, JSON.stringify(ids)); } catch { /* Storage may be disabled. */ }
     }
-    onSelect(location);
+    if (withNearby) onSelect(location, { nearby: true });
+    else onSelect(location);
     close();
     triggerRef.current?.focus();
   };
@@ -156,7 +170,7 @@ export function LocationSelector({ idPrefix, selectedLocation, viewingArea, onSe
         ref={triggerRef}
         id={`${idPrefix}-location-trigger`}
         type="button"
-        aria-label={`Location: ${selectedLocation || (liveArea ? `showing ${liveArea} on the map. Choose a location` : "Choose a location")}`}
+        aria-label={`Location: ${selectedLocation ? widened ? `${selectedLocation} and areas around` : selectedLocation : (liveArea ? `showing ${liveArea} on the map. Choose a location` : "Choose a location")}`}
         title={!selectedLocation && liveArea ? `Showing ${liveArea} on the map. Tap to choose a location.` : undefined}
         aria-expanded={open}
         aria-controls={open ? `${idPrefix}-location-panel` : undefined}
@@ -171,6 +185,19 @@ export function LocationSelector({ idPrefix, selectedLocation, viewingArea, onSe
       {open ? (
         <div id={`${idPrefix}-location-panel`} className="absolute left-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] max-h-[min(34rem,65dvh)] overflow-y-auto rounded-2xl border border-border bg-panel p-2 shadow-[var(--elevation-3)]">
           <div className="px-2 pb-2 pt-1 text-sm font-semibold text-ink">Choose a location</div>
+          {nearby && selectedLocation && !query.trim() ? (
+            <div data-slot="nearby-prompt" className="mb-2 flex items-center gap-3 rounded-xl border border-forest/25 bg-forest/5 px-3 py-2">
+              <Radius className="size-4 shrink-0 text-forest" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-ink">{widened ? `Including areas around ${selectedLocation}` : `Showing ${selectedLocation} only`}</p>
+                <p className="text-xs text-muted-foreground">{widened ? `About ${NEARBY_RADIUS_KM} km beyond its border.` : `Nearby suburbs and towns may have more.`}</p>
+              </div>
+              <button type="button" aria-pressed={widened} onClick={() => { nearby.onChange(!widened); close(); triggerRef.current?.focus(); }}
+                className="min-h-11 shrink-0 rounded-full border border-forest/40 bg-panel px-3 text-xs font-semibold text-forest hover:bg-forest/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {widened ? `Just ${selectedLocation}` : "Include areas around"}
+              </button>
+            </div>
+          ) : null}
           <div className="flex items-center gap-2 rounded-xl border border-border px-3 focus-within:border-forest focus-within:ring-1 focus-within:ring-forest">
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <input
@@ -223,7 +250,7 @@ export function LocationSelector({ idPrefix, selectedLocation, viewingArea, onSe
           <div id={`${idPrefix}-location-status`} role="status" aria-live="polite" className="px-2 pt-2 text-xs text-muted-foreground">
             {error ? rateLimited ? "Too many searches. Please wait a moment." : "Could not load locations. Try again."
               : loading ? searching ? "Searching locations…" : "Loading suggestions…"
-              : options.length ? searching ? `${options.length} matching locations.` : "Search or choose a location below."
+              : options.length ? searching ? `${placeOptions.length} matching ${placeOptions.length === 1 ? "location" : "locations"}.${offersNearby ? " Choose one, or include the areas around it." : ""}` : "Search or choose a location below."
               : searching ? "No location found. Try another spelling or a nearby town."
               : query.trim().length === 1 || !usesCatalogue ? "Type at least two letters."
               : "Search for a suburb, town or city. No suggested locations are available yet."}
@@ -239,27 +266,31 @@ export function LocationSelector({ idPrefix, selectedLocation, viewingArea, onSe
           </div> : null}
           {options.length ? (
             <ul id={`${idPrefix}-location-options`} role="listbox" aria-label="South African locations" aria-busy={loading} className="mt-1 max-h-64 overflow-y-auto">
-              {options.map((location, index) => (
-                <li key={location.id} role="presentation">
+              {options.map(({ place: location, nearby: aroundOption }, index) => (
+                <li key={location.id + (aroundOption ? "-nearby" : "")} role="presentation">
                   {!query.trim() && index === recentOptions.length ? <div role="presentation" className="px-2 pb-1 pt-2 text-xs font-semibold text-muted-foreground">Explore locations</div> : null}
                   <button
                     type="button"
                     id={`${idPrefix}-location-${index}`}
                     role="option"
-                    aria-label={`${location.label}, ${location.secondaryLabel}`}
+                    aria-label={aroundOption ? `${location.label} and areas around, about ${NEARBY_RADIUS_KM} km beyond its border` : `${location.label}, ${location.secondaryLabel}`}
                     tabIndex={-1}
                     aria-selected={activeIndex === index}
                     onMouseEnter={() => setActiveIndex(index)}
                     onMouseDown={event => event.preventDefault()}
-                    onClick={() => select(location)}
+                    onClick={() => select(options[index]!)}
                     className={cn("flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", activeIndex === index && "bg-muted")}
                   >
-                    {recentOptionIds.has(location.id) ? <Clock3 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <MapPin className="size-4 shrink-0 text-forest" aria-hidden="true" />}
-                    <span className="min-w-0 flex-1">
+                    {aroundOption ? <Radius className="size-4 shrink-0 text-forest" aria-hidden="true" />
+                      : recentOptionIds.has(location.id) ? <Clock3 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <MapPin className="size-4 shrink-0 text-forest" aria-hidden="true" />}
+                    {aroundOption ? <span className="min-w-0 flex-1">
+                      <span className="block font-medium"><Highlight text={location.label} query={query} /> and areas around</span>
+                      <span className="block text-xs text-muted-foreground">Nearby suburbs and towns too, about {NEARBY_RADIUS_KM} km out</span>
+                    </span> : <span className="min-w-0 flex-1">
                       <span className="block font-medium"><Highlight text={location.label} query={query} /></span>
                       {location.secondaryLabel ? <span className="block text-xs text-muted-foreground"><Highlight text={location.secondaryLabel} query={query} /></span> : null}
-                    </span>
-                    {selectedLocation === location.label ? <Check className="size-4 shrink-0 text-forest" aria-hidden="true" /> : null}
+                    </span>}
+                    {selectedLocation === location.label && Boolean(aroundOption) === widened ? <Check className="size-4 shrink-0 text-forest" aria-hidden="true" /> : null}
                   </button>
                 </li>
               ))}

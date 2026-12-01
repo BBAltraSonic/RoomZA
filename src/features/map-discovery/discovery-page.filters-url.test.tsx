@@ -347,7 +347,7 @@ describe("DiscoveryPage filter ↔ URL initialization (Req 6.3)", () => {
     render(<DiscoveryPage />);
     const input = screen.getAllByRole("combobox", { name: "Search listings" })[0]!;
     fireEvent.change(input, { target: { value: "Port Elizabeth" } });
-    await screen.findByRole("option", { name: /Gqeberha/ });
+    await screen.findByRole("option", { name: /^Gqeberha(?! and areas around)/ });
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "Enter" });
     const selected = new URL(routerMock.push.mock.calls.at(-1)![0], "https://pinpoint.test").searchParams;
