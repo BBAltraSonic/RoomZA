@@ -1868,7 +1868,6 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     query: urlQuery,
     onClearQuery: handleClearSearch,
     filterLabels: propertyFilterLabels(filters, activeQuickFilter !== "all" ? propertyQuickFilterLabel(activeQuickFilter) : null),
-    alternative: { label: "Browse specials here instead", href: discoveryCategoryHref("specials", selectedAreaId, selectedArea) },
     create: { prompt: "Own or manage a home here?", label: "List it on Pinpoint", href: favoritesAuthenticated ? "/post" : authPathForRedirect("/post") },
     extra: viewportBounds ? <details className="rounded-xl border border-border bg-panel px-4">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">Get alerts when homes are listed here</summary>

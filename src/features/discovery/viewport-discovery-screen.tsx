@@ -14,7 +14,7 @@ import { RotateCw, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { AnimatedNumber } from "@/lib/motion/primitives";
 import { cn } from "@/lib/utils";
-import { discoveryCategoryHref, PinpointHeader, DiscoverySortPills } from "@/components/navigation/pinpoint-header";
+import { PinpointHeader, DiscoverySortPills } from "@/components/navigation/pinpoint-header";
 import { useDiscoveryAccount } from "@/components/navigation/navigation-account-context";
 import { feedEmptyCopy, type FeedEmptyContext } from "@/features/swipe-feed/feed-empty-state";
 import { authPathForRedirect } from "@/lib/redirects";
@@ -327,7 +327,6 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     query: controls.query,
     onClearQuery: () => controls.setQuery(""),
     filterLabels: quick.active.map(sectionQuickLabel),
-    alternative: { label: "Browse property here instead", href: discoveryCategoryHref("property", areaId, currentPlace?.fullAddress) },
     create: {
       prompt: category === "shopping" ? "Run a business here?" : category === "tourism" ? "Run a place worth visiting here?" : "Hosting something here?",
       label: category === "shopping" ? "Post a special" : category === "tourism" ? "List your place" : "Post an event",
@@ -393,6 +392,5 @@ function ListEmpty({ context, noun, onClearFilters }: { context: FeedEmptyContex
       {context.onIncludeNearby ? <Button className="min-h-11" variant={query || onClearFilters ? "outline" : "default"} onClick={context.onIncludeNearby}>Include areas around</Button> : null}
       {context.onChooseArea ? <Button className="min-h-11" variant={query || onClearFilters || context.onIncludeNearby ? "outline" : "default"} onClick={context.onChooseArea}>Try another area</Button> : null}
     </div>
-    {context.alternative ? <Link prefetch={false} href={context.alternative.href} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">{context.alternative.label}</Link> : null}
   </div>;
 }
