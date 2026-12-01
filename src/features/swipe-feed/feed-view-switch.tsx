@@ -6,6 +6,19 @@ import { cn } from "@/lib/utils";
 
 export type FeedViewMode = "feed" | "map";
 
+/** The `view` values the phone switch writes to the address. */
+export function isFeedViewMode(value: string | null): value is FeedViewMode {
+  return value === "feed" || value === "map";
+}
+
+/**
+ * Phones open on the map; `view=feed` shows the feed and `view=map` the map. A page
+ * for one listing passes "feed" as `fallback`, so a shared link opens on that listing.
+ */
+export function phoneFeedView(view: string | null, fallback: FeedViewMode = "map"): FeedViewMode {
+  return isFeedViewMode(view) ? view : fallback;
+}
+
 const option = "flex size-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**

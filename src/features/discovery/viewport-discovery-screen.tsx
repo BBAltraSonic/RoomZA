@@ -50,7 +50,7 @@ import { isFeedMapEnabled, isSwipeFeedEnabled, type SwipeFeedMode } from "@/feat
 import { feedFilterLabel } from "@/features/swipe-feed/feed-filter-label";
 import { usePassedSpecialIds } from "@/features/swipe-feed/feed-marks";
 import { EMPTY_FEED_QUEUE, FEED_MAP_UPCOMING, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
-import { FeedViewSwitch, type FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
+import { FeedViewSwitch, isFeedViewMode, phoneFeedView, type FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
 import { useGuestSpecialSaveKeys } from "@/features/swipe-feed/guest-special-saves";
 
 // Loads only when someone opens it, keeping it out of the first-load bundle.
@@ -162,10 +162,10 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   const feedOpen = feedEnabled;
   // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and the area search status.
   const feedMapOn = feedOpen && isFeedMapEnabled(feedMapMode, params);
-  // Phones: the map with a row of the feed's cards (`view=map`); Back returns to the feed.
+  // Phones open on the map with a row of the feed's cards; `view=feed` shows the feed, and Back returns to the map.
   const desktopLayout = useDesktopDiscovery();
-  const mapView = feedMapOn && !desktopLayout && params.get("view") === "map";
-  const keepsView = feedMapOn && params.get("view") === "map";
+  const mapView = feedMapOn && !desktopLayout && phoneFeedView(params.get("view")) === "map";
+  const keepsView = feedMapOn && isFeedViewMode(params.get("view"));
   const [mapRowHeight, setMapRowHeight] = useState(0);
   // While the feed is open, a pin opens its special in the feed.
   const select = useCallback((id: string) => { setSelected(id); if (detailId || feedOpen) openDetail?.(id); document.getElementById("viewport-" + id)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [detailId, feedOpen, openDetail]);
@@ -216,23 +216,19 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     setSelected(id ?? undefined);
     if (!id) return;
     const url = new URL(window.location.href);
-    // Only the phone map view (`view=map`) is still a view; older values are dropped while the address is rewritten.
-    const staleView = url.searchParams.has("view") && url.searchParams.get("view") !== "map";
+    // Only the phone switch (`view=map` / `view=feed`) is still a view; older values are dropped while the address is rewritten.
+    const staleView = url.searchParams.has("view") && !isFeedViewMode(url.searchParams.get("view"));
     if (url.searchParams.get("detailId") === id && !staleView) return;
     url.searchParams.set("detailId", id); if (staleView) url.searchParams.delete("view");
     window.history.replaceState(window.history.state, "", url);
   }, []);
-  /** Feed ↔ map on phones. Opening the map adds a history entry, so Back returns to the feed. */
+  /** Feed ↔ map on phones. Opening the feed adds a history entry, so Back returns to the map. */
   const changeFeedView = useCallback((mode: FeedViewMode, id?: string) => {
     const url = new URL(window.location.href);
     if (id) url.searchParams.set("detailId", id);
-    if (mode === "map") {
-      url.searchParams.set("view", "map");
-      window.history.pushState(window.history.state, "", url);
-      return;
-    }
-    url.searchParams.delete("view");
-    window.history.replaceState(window.history.state, "", url);
+    url.searchParams.set("view", mode);
+    if (mode === "feed") window.history.pushState(window.history.state, "", url);
+    else window.history.replaceState(window.history.state, "", url);
   }, []);
   const openInFeed = useCallback((id: string) => { setSelected(id); changeFeedView("feed", id); }, [changeFeedView]);
   // The row over the map holds the feed's specials in its order, without the ones passed this visit.
