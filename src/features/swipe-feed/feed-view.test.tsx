@@ -37,6 +37,8 @@ vi.mock("@/features/chat/actions", () => ({ getOrCreateInquiryConversation: vi.f
 vi.mock("@/features/purchase/actions", () => ({ contactSellerForPurchase: vi.fn(), requestPurchaseViewing: vi.fn() }));
 vi.mock("@/features/purchase/use-purchase-progress", () => ({ usePurchaseProgress: () => [] }));
 
+import { Activity } from "react";
+
 import { FeedView, type FeedViewProps } from "./feed-view";
 import { SESSION_PASSES_KEY } from "./session-passes";
 import { GUEST_SAVES_KEY } from "./guest-saves";
@@ -128,6 +130,33 @@ describe("FeedView", () => {
     view.rerender(<FeedView listings={listings} listingMode="rent" surface="desktop" onCursorChange={onCursorChange} restartToken={1} />);
     await waitFor(() => expect(currentCard()).toHaveAccessibleName("Garden cottage"));
     expect(onCursorChange).toHaveBeenLastCalledWith("a");
+  });
+
+  it("should_not_replay_an_old_restart_when_it_comes_back_from_behind_the_map", async () => {
+    const feed = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}><FeedView listings={listings} listingMode="rent" surface="mobile" onCursorChange={vi.fn()} restartToken={1} openListingId="c" /></Activity>
+    );
+    const view = render(feed("visible"));
+    await waitFor(() => expect(currentCard()).toHaveAccessibleName("Beach flat"));
+    view.rerender(feed("hidden"));
+    view.rerender(feed("visible"));
+    await waitFor(() => expect(currentCard()).toHaveAccessibleName("Beach flat"));
+    expect(screen.getByText("3 / 3")).toBeInTheDocument();
+  });
+
+  it("should_open_the_card_picked_on_the_map_and_never_report_the_one_it_left", async () => {
+    const onCursorChange = vi.fn();
+    const feed = (mode: "visible" | "hidden", openListingId?: string) => (
+      <Activity mode={mode}><FeedView listings={listings} listingMode="rent" surface="mobile" onCursorChange={onCursorChange} openListingId={openListingId} /></Activity>
+    );
+    const view = render(feed("visible"));
+    pressInCard("Pass");
+    await waitFor(() => expect(currentCard()).toHaveAccessibleName("City loft"));
+    view.rerender(feed("hidden", "c"));
+    onCursorChange.mockClear();
+    view.rerender(feed("visible", "c"));
+    await waitFor(() => expect(currentCard()).toHaveAccessibleName("Beach flat"));
+    expect(onCursorChange).not.toHaveBeenCalledWith("b");
   });
 
   it("should_bring_back_the_last_listing_on_undo", async () => {

@@ -92,7 +92,7 @@ export function DiscoveryFeedPanelHost() {
   const attachPanel = useCallback((node: HTMLDivElement | null) => setSheetPanelTarget?.(node), [setSheetPanelTarget]);
   if (!dock || dock.panel) return null;
   return <div ref={attachPanel} data-slot="discovery-feed-panel"
-    className="absolute inset-x-0 bottom-0 z-40 max-h-[80%] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-panel px-4 pt-4 text-ink shadow-[var(--elevation-3)] empty:hidden lg:hidden"
+    className="pointer-events-auto absolute inset-x-0 bottom-0 z-40 max-h-[80%] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-panel px-4 pt-4 text-ink shadow-[var(--elevation-3)] empty:hidden lg:hidden"
     style={{ paddingBottom: "calc(0.75rem + var(--feed-bottom-inset, 0px))" }} />;
 }
 

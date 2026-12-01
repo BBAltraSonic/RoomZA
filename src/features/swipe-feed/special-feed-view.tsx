@@ -3,11 +3,8 @@
 import { useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { specialKey, useSavedSpecials, type SavedSpecialTarget } from "@/features/discovery/saved-specials-client";
-import { authPathForRedirect } from "@/lib/redirects";
 import { cn } from "@/lib/utils";
 
 import type { FeedCardHandle } from "./feed-card";
@@ -15,11 +12,11 @@ import { FeedCardSkeleton } from "./feed-card-skeleton";
 import { FeedEmptyState, type FeedEmptyContext } from "./feed-empty-state";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { FeedOverlayControls } from "./feed-overlay-controls";
-import { useQueueReport, type FeedQueue } from "./feed-map";
+import { useFeedRestart, useQueueReport, type FeedQueue } from "./feed-map";
 import { createFeedState, feedPosition, feedReducer, upcomingIds } from "./feed-queue";
-import { addGuestSpecialSave, mergeGuestSpecialSaves, readGuestSpecialSaves, removeGuestSpecialSave, useGuestSpecialSaveKeys } from "./guest-special-saves";
 import { readSessionPasses, SPECIAL_SESSION_PASSES_KEY, writeSessionPasses } from "./session-passes";
 import { SpecialFeedCard } from "./special-feed-card";
+import { savedTarget, useSpecialFeedSaves } from "./special-feed-saves";
 import { specialFeedId, specialFeedSeed, specialFeedTarget, type SpecialFeedItem } from "./special-feed-item";
 import type { SwipeDecision } from "./swipe-physics";
 import { useFeedKeys } from "./use-feed-keys";
@@ -81,7 +78,8 @@ export function SpecialFeedView({
   useEffect(() => { writeSessionPasses(state.passed, undefined, SPECIAL_SESSION_PASSES_KEY); }, [state.passed]);
   useEffect(() => { dispatch({ type: "results", order }); }, [order]);
   // After the results effect, so a restart in the same render lands on the new first card.
-  useEffect(() => { if (restartToken > 0) dispatch({ type: "restart" }); }, [restartToken]);
+  const restart = useCallback(() => dispatch({ type: "restart" }), []);
+  useFeedRestart(restartToken, restart);
   useQueueReport(state, onQueueChange);
 
   // A special opened from outside: a pin or card while the feed is already open.
@@ -91,17 +89,19 @@ export function SpecialFeedView({
     const item = openId ? byId.get(openId) : undefined;
     if (item) setPinned(item);
   }
-  useEffect(() => {
-    if (!openId || openId === reportedRef.current) return;
-    reportedRef.current = openId;
-    dispatch({ type: "open", id: openId });
-  }, [openId]);
-
+  // Before the open effect, as in the homes feed: a feed coming back from behind the map
+  // must not report the card it is leaving.
   useEffect(() => {
     if (cursor === reportedRef.current) return;
     reportedRef.current = cursor;
     onCursorChange(cursor);
   }, [cursor, onCursorChange]);
+
+  useEffect(() => {
+    if (!openId || openId === reportedRef.current) return;
+    reportedRef.current = openId;
+    dispatch({ type: "open", id: openId });
+  }, [openId]);
 
   const itemFor = useCallback((id: string) => byId.get(id) ?? (pinned && specialFeedId(pinned) === id ? pinned : undefined), [byId, pinned]);
 
@@ -201,69 +201,4 @@ export function SpecialFeedView({
       </p>
     </section>
   );
-}
-
-const savedTarget = (item: SpecialFeedItem): SavedSpecialTarget =>
-  "offerId" in item ? { category: "shopping", id: item.offerId } : { category: item.category, id: item.entryId };
-
-/**
- * ♡ without a sign-in redirect: Saved Specials for signed-in visitors, this device
- * for guests, merged onto the account after they sign in.
- */
-function useSpecialFeedSaves() {
-  const account = useSavedSpecials();
-  const local = useGuestSpecialSaveKeys();
-  const addedRef = useRef(new Set<string>());
-  const promptedRef = useRef(false);
-
-  useEffect(() => {
-    if (!account || readGuestSpecialSaves().length === 0) return;
-    let cancelled = false;
-    void account.isAuthenticated().then(async (signedIn) => {
-      if (!signedIn || cancelled) return;
-      const { merged } = await mergeGuestSpecialSaves((target) => account.mutate(target, 0, true));
-      if (cancelled || merged.length === 0) return;
-      toast.success(merged.length === 1 ? "Your saved special is on your account" : `${merged.length} saved specials are on your account`);
-    });
-    return () => { cancelled = true; };
-    // Once per provider: a merge only needs to run after the page knows who is signed in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [account?.isAuthenticated]);
-
-  const save = useCallback(async (target: SavedSpecialTarget) => {
-    const key = specialKey(target);
-    if (account && await account.isAuthenticated()) {
-      if (account.saved.has(key)) return;
-      // A failed save stays on this device and is posted again after the next sign-in.
-      if (await account.mutate(target, 0, true)) addedRef.current.add(key);
-      else addGuestSpecialSave(target);
-      return;
-    }
-    addGuestSpecialSave(target);
-    if (promptedRef.current) return;
-    promptedRef.current = true;
-    toast("Saved on this device", {
-      description: "Sign in to keep your saves on your account.",
-      action: { label: "Sign in", onClick: () => window.location.assign(authPathForRedirect(`${window.location.pathname}${window.location.search}`)) },
-    });
-  }, [account]);
-
-  const unsave = useCallback(async (target: SavedSpecialTarget) => {
-    const key = specialKey(target);
-    if (local.has(key)) {
-      removeGuestSpecialSave(target);
-      return;
-    }
-    if (account && addedRef.current.has(key)) {
-      addedRef.current.delete(key);
-      await account.mutate(target, 0, false);
-    }
-  }, [account, local]);
-
-  const isSaved = useCallback((target: SavedSpecialTarget) => {
-    const key = specialKey(target);
-    return local.has(key) || Boolean(account?.saved.has(key));
-  }, [account, local]);
-
-  return useMemo(() => ({ save, unsave, isSaved }), [isSaved, save, unsave]);
 }
