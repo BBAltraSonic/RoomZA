@@ -21,6 +21,8 @@ export type LocationPickerProps = {
   defaultLat?: number;
   defaultLng?: number;
   invalid?: boolean;
+  /** Called whenever the chosen spot changes; null while the address is being retyped. */
+  onLocationChange?: (location: { address: string; lat: number; lng: number } | null) => void;
 };
 
 const JOBURG = { lat: -26.2041, lng: 28.0473 };
@@ -32,6 +34,7 @@ export function LocationPicker({
   defaultLat,
   defaultLng,
   invalid = false,
+  onLocationChange,
 }: LocationPickerProps) {
   const mapRef = useRef<MapRef | null>(null);
   const searchControllerRef = useRef<AbortController | null>(null);
@@ -54,6 +57,18 @@ export function LocationPicker({
   const isDark = useDarkTheme();
 
   const mapStyle = useMapTilerStyle(mapApiKey, isDark);
+  const onLocationChangeRef = useRef(onLocationChange);
+  const reportedRef = useRef<string | null>(null);
+  useEffect(() => { onLocationChangeRef.current = onLocationChange; });
+  useEffect(() => {
+    const next = hasLocation && lat && lng ? { address, lat, lng } : null;
+    const key = JSON.stringify(next);
+    // The saved spot is the starting point, not a change.
+    if (reportedRef.current === null) { reportedRef.current = key; return; }
+    if (reportedRef.current === key) return;
+    reportedRef.current = key;
+    onLocationChangeRef.current?.(next);
+  }, [address, hasLocation, lat, lng]);
   const center = useMemo(
     () => defaultLat && defaultLng ? { lat: defaultLat, lng: defaultLng } : JOBURG,
     [defaultLat, defaultLng],
