@@ -36,7 +36,6 @@ export function verticalHref(target: DiscoveryVertical, search: string, property
     if (value !== null) next.set(key, value);
   }
   if (kind) next.set("kind", kind);
-  if (target !== "property") next.set("view", "map");
   const query = next.toString();
   return query ? `${path}?${query}` : path;
 }

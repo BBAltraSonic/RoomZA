@@ -46,7 +46,7 @@ const ListingDetailPanel = dynamic(
 // The swipe feed replaces the detail panel behind SWIPE_FEED, in its own chunk for the same reason.
 const FeedView = dynamic(
   () => import("@/features/swipe-feed/feed-view").then((m) => m.FeedView),
-  { ssr: false, loading: () => <div role="status" aria-label="Loading listing feed" className="m-3 h-[calc(100%-1.5rem)] animate-pulse rounded-2xl bg-muted motion-reduce:animate-none" /> },
+  { ssr: false, loading: () => <FeedCardSkeleton label="Loading listing feed" /> },
 );
 import { useDiscoveryControls } from "@/features/discovery/url-controls";
 import { DiscoveryMapSlot } from "@/features/discovery/discovery-stage";
@@ -83,6 +83,7 @@ import type { GeoPoint, ListingCardModel, MapSearchTarget, QuickFilterKey } from
 import type { LandlordTrustSummary } from "@/features/trust/landlord-signals";
 import type { PresenceBadge } from "@/features/presence/presence-status";
 import type { ListingLiveActivity } from "./live-activity";
+import { FeedCardSkeleton } from "@/features/swipe-feed/feed-card-skeleton";
 import { feedEntry } from "@/features/swipe-feed/feed-entry";
 import { useGuestSaveIds, usePassedListingIds } from "@/features/swipe-feed/feed-marks";
 import { isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
@@ -120,6 +121,8 @@ function loadRecentSearches() {
 function createDiscoveryParams(searchParams: Pick<URLSearchParams, "toString">) {
   const params = new URLSearchParams(searchParams.toString());
   params.delete("placeId");
+  // The feed is the only view, so the old map/feed switch (`view`) means nothing; drop it as links are rewritten.
+  params.delete("view");
   return params;
 }
 
@@ -420,6 +423,15 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   const feedRoute = feedEntry({ enabled: feedEnabled, searchParams, pathname, routeListingId: routeListingId ?? initialListing?.id });
   const [feedTarget, setFeedTarget] = useState<string | null>(feedRoute.target);
   const feedOpen = feedRoute.open;
+  // An old link may still carry the map/feed switch (`view`). It means nothing now, so tidy the address.
+  useEffect(() => {
+    if (!searchParams.has("view")) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("view");
+    const query = params.toString();
+    replaceDiscoveryUrl(`${pathname}${query ? `?${query}` : ""}`);
+  }, [pathname, searchParams]);
+
   const handleFeedCursorChange = useCallback((listingId: string | null) => {
     setSelectedListingId(listingId ?? undefined);
     setPreviewedListingId(undefined);
@@ -427,7 +439,6 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     const params = createDiscoveryParams(searchParams);
     if (params.get("listingId") === listingId) return;
     params.set("listingId", listingId);
-    params.set("view", "feed");
     // Swiping moves through listings; it should not fill Back with every card.
     replaceDiscoveryUrl(`${pathname}?${params.toString()}`);
   }, [pathname, searchParams, setPreviewedListingId, setSelectedListingId]);
@@ -771,7 +782,6 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     if (syncHistory && pathname === "/" && searchParams.get("listingId") !== listingId) {
       const params = createDiscoveryParams(searchParams);
       params.set("listingId", listingId);
-      if (feedEnabled) params.set("view", "feed");
       router.push(`${pathname}?${params.toString()}`, { scroll: false });
     }
 
@@ -1743,7 +1753,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
           propertyHref={`${pathname}?${searchParams.toString()}`}
           count={!isLoadingResults && !listingError ? filteredListings.length : undefined}
           location={<LocationSelector idPrefix="desktop" selectedLocation={selectedArea?.split(",")[0]} viewingArea={!selectedArea ? resultLocationLabel : undefined} onSelect={handleLocationSelect} />}
-          view="map" searchActive={Boolean(draftSearchQuery)}
+          searchActive={Boolean(draftSearchQuery)}
           search={<div
           ref={desktopSearchSurfaceRef}
           data-slot="desktop-search-surface"

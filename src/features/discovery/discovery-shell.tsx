@@ -45,8 +45,6 @@ export function DiscoveryShell({
   results?: ReactNode;
   map: ReactNode;
   resultsLabel: string;
-  /** Accepted for older callers; discovery always renders the map. */
-  view?: "feed" | "map";
   onboarding?: boolean;
   compactResults?: boolean;
   sheetKey?: string;

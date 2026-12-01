@@ -16,6 +16,7 @@ import { authPathForRedirect } from "@/lib/redirects";
 import { cn } from "@/lib/utils";
 
 import { FeedCard, type FeedCardHandle } from "./feed-card";
+import { FeedCardSkeleton } from "./feed-card-skeleton";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { FeedOverlayControls } from "./feed-overlay-controls";
 import { createFeedState, feedPosition, feedReducer, upcomingIds } from "./feed-queue";
@@ -190,7 +191,7 @@ export function FeedView({
             />
           ))
         ) : resultsLoading && order.length === 0 ? (
-          <div role="status" aria-label="Loading listings" className="absolute inset-3 animate-pulse rounded-2xl bg-muted motion-reduce:animate-none" />
+          <FeedCardSkeleton label="Loading listings" className="absolute inset-0" />
         ) : (
           <FeedEnd
             empty={order.length === 0}

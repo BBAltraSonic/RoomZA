@@ -26,7 +26,7 @@ describe("discovery verticals", () => {
     const href = verticalHref("shopping", "?areaId=a1&area=Sandton&bbox=1,2,3,4&q=cheap&sort=Nearest&quick=pet&listingId=x&mode=buy");
     const url = new URL(href, "https://pinpoint.invalid");
     expect(url.pathname).toBe("/offers");
-    expect(Object.fromEntries(url.searchParams)).toEqual({ areaId: "a1", area: "Sandton", bbox: "1,2,3,4", q: "cheap", sort: "Nearest", view: "map" });
+    expect(Object.fromEntries(url.searchParams)).toEqual({ areaId: "a1", area: "Sandton", bbox: "1,2,3,4", q: "cheap", sort: "Nearest" });
   });
 
   it("should restore property-only state when returning to property", () => {

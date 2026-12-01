@@ -500,7 +500,8 @@ describe("Discovery empty-state recovery", () => {
     expect(params.get("areaId")).toBe("7a4f8a21-694b-43de-8e72-efc81947b4b5");
     expect(params.get("mode")).toBe("buy");
     expect(params.get("sort")).toBe("Closest");
-    expect(params.get("view")).toBe("feed");
+    // The old map/feed switch is dropped; other unknown params are kept.
+    expect(params.has("view")).toBe(false);
     expect(params.get("foo")).toBe("keep");
   });
 });
@@ -610,7 +611,16 @@ describe("DiscoveryPage legacy Feed URLs", () => {
     renderPage();
     await waitFor(() => expect(screen.getAllByText(/This place could not be loaded/).length).toBeGreaterThan(0));
     expect(viewportUrls()).toHaveLength(0);
-    expect(replaceUrlMock).not.toHaveBeenCalled();
+    // The only rewrite drops the meaningless view switch; the unmatched place is left as it was.
+    expect(replaceUrlMock).toHaveBeenCalledTimes(1);
+    expect(Object.fromEntries(lastReplaceParams())).toEqual({ area: "Rondebosch", areaId: "neighbourhood.missing" });
+  });
+
+  it("drops the old map/feed switch from the address and keeps everything else", () => {
+    searchParamsMock = new URLSearchParams("view=map&mode=buy&beds=2&foo=keep");
+    renderPage();
+    expect(replaceUrlMock).toHaveBeenCalledTimes(1);
+    expect(Object.fromEntries(lastReplaceParams())).toEqual({ mode: "buy", beds: "2", foo: "keep" });
   });
 
   it("ignores a late legacy-place resolution after the visitor changes place", async () => {
@@ -625,9 +635,9 @@ describe("DiscoveryPage legacy Feed URLs", () => {
         bounds: { west: 18.4, south: -34, east: 18.6, north: -33.8 },
       }] } }) });
     }));
-    searchParamsMock = new URLSearchParams("view=feed&area=First&areaId=neighbourhood.first");
+    searchParamsMock = new URLSearchParams("area=First&areaId=neighbourhood.first");
     const view = renderPage();
-    searchParamsMock = new URLSearchParams("view=feed&area=Second&areaId=neighbourhood.second");
+    searchParamsMock = new URLSearchParams("area=Second&areaId=neighbourhood.second");
     view.rerender(<DiscoveryPage mapApiKey="test-key" />);
     await waitFor(() => expect(replaceUrlMock).toHaveBeenCalledTimes(1));
     await act(async () => {
