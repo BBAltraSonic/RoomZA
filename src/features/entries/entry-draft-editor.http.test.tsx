@@ -23,7 +23,7 @@ describe.each(["tourism", "event"] as const)("%s editor with the real HTTP helpe
     fireEvent.click(screen.getByRole("button", { name: "Save private draft" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/Could not confirm.*text is still here/);
     expect(screen.queryByText("Private draft saved.")).toBeNull();
-    expect(screen.getByText(/Version 1.*Unsaved changes/)).toBeTruthy();
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
     expect((screen.getByLabelText("Entry title") as HTMLInputElement).value).toBe("Keep this edited title");
     expect(fetcher).toHaveBeenCalledOnce();
     expect(mocks.refresh).not.toHaveBeenCalled();
@@ -42,7 +42,7 @@ describe.each(["tourism", "event"] as const)("%s editor with the real HTTP helpe
     fireEvent.click(screen.getByRole("button", { name: "Save private draft" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Load the latest version");
     expect(screen.queryByText("Private draft saved.")).toBeNull();
-    expect(screen.getByText(/Version 1.*Unsaved changes/)).toBeTruthy();
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
     expect((screen.getByLabelText("Entry title") as HTMLInputElement).value).toBe("Unsaved category-specific text");
     expect(screen.getByRole("button", { name: "Load latest version" })).toBeTruthy();
     expect(mocks.refresh).not.toHaveBeenCalled();

@@ -62,10 +62,13 @@ describe("private editor conflict and submission behavior", () => {
     await screen.findByRole("alert");
     expect(mocks.request).toHaveBeenCalledOnce();
   });
-  it("shows submitted content separately from a changed private draft", () => {
+  it("keeps the editor to the draft, without version or submission history", () => {
     render(<OfferDraftEditor detail={{ ...detail, offer: { ...detail.offer, pendingRevisionId: offerId }, submission: { id: offerId, content: { title: "Immutable submission" }, submittedAt: detail.offer.updatedAt } }} />);
     fireEvent.change(screen.getByLabelText("Offer title"), { target: { value: "Later private text" } });
-    expect(screen.getByText("Immutable submission")).toBeVisible();
+    expect(screen.queryByText("Immutable submission")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Version 2/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Recent history" })).not.toBeInTheDocument();
+    expect(screen.getByText("Unsaved changes")).toBeVisible();
     expect(screen.getByRole("button", { name: "Submit for confirmation" })).toBeDisabled();
   });
   it("requires an explicit withdrawal confirmation", async () => {

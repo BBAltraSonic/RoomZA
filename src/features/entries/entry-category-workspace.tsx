@@ -44,7 +44,7 @@ export function EntryCategoryWorkspace({ workspace, page }: { workspace: EntryWo
       {workspace.entries.length ? <ul className="divide-y divide-border border-y border-border">{workspace.entries.map((entry) => <li key={entry.id}>
         <Link href={`/post/entries/${workspace.category}/${entry.id}`} className="flex min-h-16 flex-col gap-1 rounded-lg px-2 py-4 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="break-words font-medium">{entry.draft.title || "Untitled entry"}</span>
-          <span className="text-sm text-muted-foreground">{privateEntryStatus(entry)} · Version {entry.version}</span>
+          <span className="text-sm text-muted-foreground">{privateEntryStatus(entry)}</span>
         </Link>
       </li>)}</ul> : <p className="py-5 text-sm text-muted-foreground">{page === 1 ? `Create a private draft to add your first ${workspace.category === "event" ? "event" : "place"}.` : "No entries on this page."}</p>}
       <nav aria-label="Entry pages" className="flex gap-5 text-sm font-semibold text-forest">{page > 1 ? <Link className="inline-flex min-h-11 items-center" href={`/post/entries/${workspace.category}?page=${page - 1}`}>Previous</Link> : null}{workspace.hasNext && page < 10000 ? <Link className="inline-flex min-h-11 items-center" href={`/post/entries/${workspace.category}?page=${page + 1}`}>Next</Link> : null}</nav>
