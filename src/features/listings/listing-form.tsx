@@ -676,26 +676,21 @@ export function ListingForm({ defaultValues, defaultMetadata, defaultImages, lis
                     </div>
                 </StepScreen>
 
-                <StepScreen id="utilities" active={step === "utilities"} headingRef={headingRef} title="How do power and water work?" description="Choose how the property gets electricity and water.">
+                <StepScreen
+                    id="utilities"
+                    active={step === "utilities"}
+                    headingRef={headingRef}
+                    title={isRent ? "Utilities and lease" : "Utilities and availability"}
+                    description={isRent ? "How power and water work, the lease you offer and when it's free." : "How power and water work, and when the property can be occupied."}
+                >
                     <div className="space-y-8">
                         <ChoiceCards name="electricity_type" legend="Electricity" options={electricityTypeOptions} defaultValue={defaultValues?.electricity_type ?? null} onValueChange={() => clearError("electricity_type")} error={errorFor("electricity_type")} />
                         <ChoiceCards name="water_availability" legend="Water" options={waterTypeOptions} defaultValue={defaultValues?.water_availability ?? null} onValueChange={() => clearError("water_availability")} error={errorFor("water_availability")} />
-                    </div>
-                </StepScreen>
-
-                <StepScreen
-                    id="lease"
-                    active={step === "lease"}
-                    headingRef={headingRef}
-                    title={isRent ? "What lease do you offer?" : "Lease and move-in date"}
-                    description={isRent ? "The lease term and the first day someone can move in." : "Any lease that applies, and when the property can be occupied."}
-                >
-                    <div className="space-y-8">
                         <ChoiceCards name="lease_duration" legend="Lease term" layout="row" options={leaseDurationOptions} defaultValue={defaultValues?.lease_duration ?? null} onValueChange={() => clearError("lease_duration")} error={errorFor("lease_duration")} />
                         <fieldset aria-invalid={errors.availability_date ? true : undefined}>
                             <legend className="mb-3">
                                 <span className="block text-sm font-semibold text-ink">Available from</span>
-                                <span className="mt-0.5 block text-sm text-muted-foreground">Pick a shortcut or choose a date.</span>
+                                <span className="mt-0.5 block text-sm text-muted-foreground">The first day someone can move in.</span>
                             </legend>
                             <div className="flex flex-wrap items-center gap-2">
                                 {[{ label: "Now", value: todayDate() }, { label: "1st of next month", value: firstOfNextMonth() }].map((option) => (

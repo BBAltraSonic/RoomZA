@@ -27,8 +27,7 @@ describe("buildReview", () => {
     expect(review.kind?.summary).toBe("Apartment");
     expect(review.pricing?.summary).toMatch(/^Sunny 2 bedroom flat · R\s?12\s?000 a month$/);
     expect(review.rooms?.summary).toBe("2 bedrooms · 1.5 bathrooms · 1 covered bay");
-    expect(review.utilities?.summary).toBe("Prepaid electricity · Municipal water");
-    expect(review.lease?.summary).toBe("12 months · Available 1 Jan 2027");
+    expect(review.utilities?.summary).toBe("Prepaid electricity · Municipal water · 12 months · Available 1 Jan 2027");
     expect(review.costs?.summary).toMatch(/^Deposit R\s?12\s?000 · Water included$/);
     expect(review.amenities?.summary).toBe("3 amenities selected");
     expect(Object.values(review).some((item) => item.issue)).toBe(false);

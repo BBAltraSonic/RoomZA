@@ -67,7 +67,7 @@ describe("ListingForm as a step-by-step wizard", () => {
   it("should_reopen_a_new_draft_on_the_first_unanswered_question", () => {
     render(<ListingForm mode="edit" listingStatus="draft" mapApiKey="k" defaultValues={basics} />);
     expect(screen.getByRole("heading", { name: "Rooms and parking" })).toBeVisible();
-    expect(screen.getByText("Details · Step 1 of 5")).toBeInTheDocument();
+    expect(screen.getByText("Details · Step 1 of 4")).toBeInTheDocument();
   });
 
   it("should_keep_people_on_a_screen_until_its_required_answers_are_in", async () => {
@@ -83,7 +83,7 @@ describe("ListingForm as a step-by-step wizard", () => {
     fireEvent.click(screen.getByRole("radio", { name: "None" }));
     expect(screen.getByLabelText("Parking bays")).toHaveValue(0);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.getByRole("heading", { name: "How do power and water work?" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Utilities and lease" })).toBeVisible();
   });
 
   it("should_save_a_complete_draft_as_people_continue", async () => {

@@ -20,6 +20,7 @@ describe("listing steps", () => {
     expect(stepForHash("#instant-connect")).toBe("contact");
     expect(stepForHash("#location")).toBe("location");
     expect(stepForHash("#bedrooms")).toBe("rooms");
+    expect(stepForHash("#lease")).toBe("utilities");
     expect(stepForHash("")).toBeNull();
     expect(stepForHash("#nothing-here")).toBeNull();
   });

@@ -98,11 +98,6 @@ export function buildReview(
       [
         label(electricityTypeLabels, values.electricity_type) && `${label(electricityTypeLabels, values.electricity_type)} electricity`,
         label(waterTypeLabels, values.water_availability) && `${label(waterTypeLabels, values.water_availability)} water`,
-      ],
-      "Not answered yet",
-    ),
-    lease: joined(
-      [
         label(leaseDurationLabels, values.lease_duration),
         date && `Available ${day.format(new Date(`${date}T00:00:00Z`))}`,
       ],

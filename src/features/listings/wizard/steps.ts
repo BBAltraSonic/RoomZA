@@ -25,8 +25,7 @@ export const listingSteps = [
   { id: "pricing", phase: "basics", label: "Headline and price", fields: ["title", "description", "price", "sale_price"] },
   { id: "location", phase: "basics", label: "Location", fields: ["address", "latitude", "longitude"] },
   { id: "rooms", phase: "details", label: "Rooms and parking", fields: ["bedrooms", "bathrooms", "parking_type", "parking_count"] },
-  { id: "utilities", phase: "details", label: "Utilities", fields: ["electricity_type", "water_availability"] },
-  { id: "lease", phase: "details", label: "Lease and availability", fields: ["lease_duration", "availability_date"] },
+  { id: "utilities", phase: "details", label: "Utilities and availability", fields: ["electricity_type", "water_availability", "lease_duration", "availability_date"] },
   {
     id: "costs",
     phase: "details",
@@ -60,6 +59,7 @@ const legacyAnchors: Record<string, ListingStepId> = {
   guest_contact: "contact",
   "instant-connect": "contact",
   publish: "review",
+  lease: "utilities",
 };
 
 export function stepIndex(id: ListingStepId) {
