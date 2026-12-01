@@ -18,8 +18,8 @@ export default async function NewListingPage() {
       <BackLink href={PROPERTY_LISTINGS_HREF}>My listings</BackLink>
       <PageHeader
         eyebrow="Listing management"
-        title="Create a quick draft"
-        description="Start with the property essentials. Complete the operational details before publishing."
+        title="List your property"
+        description="Four quick questions create a private draft. Rooms, costs and photos come next, and nothing is public until you publish."
       />
       <ListingDraftForm
         mapApiKey={process.env.NEXT_PUBLIC_MAPTILER_API_KEY}

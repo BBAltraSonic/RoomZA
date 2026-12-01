@@ -2,7 +2,7 @@
 
 import { ImagePlus, Trash2, Upload } from "lucide-react";
 import Image from "next/image";
-import { useCallback, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -17,10 +17,12 @@ type ImageUploaderProps = {
     getExpectedUpdatedAt: () => string | undefined;
     onVersionChange: (updatedAt: string) => void;
     onPendingChange: (pending: boolean) => void;
+    /** Told the number of saved photos whenever it changes. */
+    onCountChange?: (count: number) => void;
     disabled?: boolean;
 };
 
-export function ImageUploader({ listingId, defaultImages = [], getExpectedUpdatedAt, onVersionChange, onPendingChange, disabled = false }: ImageUploaderProps) {
+export function ImageUploader({ listingId, defaultImages = [], getExpectedUpdatedAt, onVersionChange, onPendingChange, onCountChange, disabled = false }: ImageUploaderProps) {
     const [images, setImages] = useState<ListingImage[]>(defaultImages);
     const [isPending, startTransition] = useTransition();
     const [error, setError] = useState<string | null>(null);
@@ -28,6 +30,9 @@ export function ImageUploader({ listingId, defaultImages = [], getExpectedUpdate
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const imageCount = images.length;
+    useEffect(() => {
+        onCountChange?.(imageCount);
+    }, [imageCount, onCountChange]);
     const hasMinimum = imageCount >= MIN_LISTING_IMAGES;
 
     const handleUpload = useCallback(
