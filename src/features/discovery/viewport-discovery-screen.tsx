@@ -59,7 +59,7 @@ const specialSorts = ["Ending soon", "Latest", "Nearest"] as const;
 type FeedItem = NonNullable<ReturnType<typeof useViewportFeed>["feed"]>["items"][number];
 const feedItemId = (item: FeedItem) => "offerId" in item ? item.offerId : item.entryId;
 function toMapPoint(item: FeedItem): DiscoveryMapProps["points"][number] {
-  const base = { id: feedItemId(item), title: item.content.title, latitude: item.content.latitude, longitude: item.content.longitude };
+  const base = { id: feedItemId(item), title: item.content.title, latitude: item.content.latitude, longitude: item.content.longitude, imageUrl: item.media?.[0]?.url };
   if ("offerId" in item) {
     const { benefit, shopName: identity, priceCents, originalPriceCents, title } = item.content;
     return { ...base, ...specialPinContent({ title, benefit, identity, priceCents, originalPriceCents }), kind: "special", identity, priceLabel: priceCents === undefined ? undefined : formatDealPrice(priceCents), amount: specialPriceCents({ title, benefit, priceCents }), startsAt: item.startsAt, endsAt: item.endsAt };
