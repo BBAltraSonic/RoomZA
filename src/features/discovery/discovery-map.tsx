@@ -37,7 +37,9 @@ import { animatedPinIds, eventWhenLabel, formatPinDistance, pinPulseDelay } from
 import { markerDisplayMode } from "@/features/map-discovery/lib/viewport-context";
 import type { MapCamera } from "@/features/map-discovery/map-view";
 import { FEED_FOLLOW_INSET, FEED_MAP_UPCOMING, feedPinLabel, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
-import { AreaSearchPill, FeedMapKey, FeedPinBadges } from "@/features/swipe-feed/feed-map-ui";
+import { FeedMapKey, FeedPinBadges } from "@/features/swipe-feed/feed-map-ui";
+import { AreaSearchStatus } from "@/features/map-discovery/area-search-status";
+import type { WidenedSearch } from "@/features/map-discovery/lib/widen-search";
 
 export type DiscoveryMapPoint = {
   id: string;
@@ -87,15 +89,19 @@ export type DiscoveryMapProps = {
   /**
    * The map beside the feed (SWIPE_FEED_MAP): `selectedId` is the card on screen.
    * Following the feed pans only when its pin is off screen and never reloads
-   * results; moving the map offers "Search this area" instead of reloading.
+   * results; moving the map reloads them and starts the feed again.
    */
   feedMap?: boolean;
   /** The feed's next cards, numbered on their pins. */
   upcomingIds?: readonly string[];
   /** Saved on the account or this device, shown with a heart. */
   savedIds?: ReadonlySet<string>;
-  /** "Search this area" was pressed; the new bounds were already reported. */
+  /** Beside the feed, the map moved to a new area; the new bounds were already reported. */
   onAreaSearch?: () => void;
+  /** The area on screen was empty and a wider one is being searched. */
+  searchingWider?: boolean;
+  /** The area on screen was empty; results come from this wider area, and the map zooms out to them once. */
+  widenedSearch?: WidenedSearch | null;
   /** Phones, map view: how much of the map's bottom the card row covers. A pin under it counts as off screen. */
   coveredBottom?: number;
 };
@@ -258,6 +264,7 @@ export function DiscoveryMap({
   searchQuery, selectedCard, onCloseSelection,
   initialCamera, onCameraChange, arrival = 0,
   feedMap = false, upcomingIds, savedIds, onAreaSearch, coveredBottom = 0,
+  searchingWider = false, widenedSearch,
 }: DiscoveryMapProps) {
   const ref = useRef<MapRef>(null);
   const pane = useRef<HTMLDivElement>(null);
@@ -273,17 +280,12 @@ export function DiscoveryMap({
   const moveIntent = useRef<MoveIntent>("report");
   // The pin a visitor just clicked: its selection centres as before, instead of only revealing it.
   const clickedPin = useRef<string | null>(null);
-  // Beside the feed, an area the visitor moved to but has not searched yet.
-  const [pendingArea, setPendingArea] = useState<ViewportBounds | null>(null);
   const feedMapRef = useRef(feedMap);
   useEffect(() => { feedMapRef.current = feedMap; }, [feedMap]);
+  const onAreaSearchRef = useRef(onAreaSearch);
+  useEffect(() => { onAreaSearchRef.current = onAreaSearch; }, [onAreaSearch]);
   const coveredRef = useRef(coveredBottom);
   useEffect(() => { coveredRef.current = coveredBottom; }, [coveredBottom]);
-  const [pendingFeedMap, setPendingFeedMap] = useState(feedMap);
-  if (pendingFeedMap !== feedMap) {
-    setPendingFeedMap(feedMap);
-    if (!feedMap) setPendingArea(null);
-  }
   // A live map resumes its camera instead of snapping back to the linked target.
   const positionedTarget = useRef(initialCamera && targetBounds ? formatViewportBbox(targetBounds) : null);
   const located = useRef(false);
@@ -319,19 +321,13 @@ export function DiscoveryMap({
     setVisibleBounds(visible);
     setZoom(zoomBucket(zoomLevel));
     onCameraChange?.({ lng: center.lng, lat: center.lat, zoom: zoomLevel });
-    // Beside the feed, only a chosen place reloads results: a gesture waits for
-    // "Search this area", and following the feed never reloads.
-    if (feedMapRef.current && intent === "gesture") { setPendingArea(visible); return; }
-    if (feedMapRef.current && intent === "quiet") return;
-    if (feedMapRef.current) setPendingArea(null);
+    // Every drag, scroll or zoom reloads results for the area on screen. Following
+    // the feed, or zooming out to a widened search's results, never does.
+    if (intent === "widen" || (feedMapRef.current && intent === "quiet")) return;
     onBoundsChange?.(visible);
+    // Beside the feed, a new area starts the feed again at its first card.
+    if (feedMapRef.current && intent === "gesture") onAreaSearchRef.current?.();
   }, [intro, onBoundsChange, onCameraChange]);
-  const searchArea = useCallback(() => {
-    if (!pendingArea) return;
-    setPendingArea(null);
-    onBoundsChange?.(pendingArea);
-    onAreaSearch?.();
-  }, [onAreaSearch, onBoundsChange, pendingArea]);
   const selectPin = useCallback((id: string) => {
     clickedPin.current = id;
     onSelect(id);
@@ -377,6 +373,25 @@ export function DiscoveryMap({
         duration: 0,
       });
   }, [points, place]);
+  // An empty area was searched wider: zoom out once so the nearest results are on screen,
+  // as ride apps do. Results already on screen (a background refresh) leave the camera alone.
+  const handledWiden = useRef(initialCamera ? widenedSearch?.nonce ?? null : null);
+  useEffect(() => {
+    const map = ref.current;
+    if (!loaded || !map || !widenedSearch || handledWiden.current === widenedSearch.nonce || points.length === 0) return;
+    handledWiden.current = widenedSearch.nonce;
+    const container = map.getMap().getContainer();
+    const size = { width: container.clientWidth, height: container.clientHeight };
+    const inset = { ...FEED_FOLLOW_INSET, bottom: FEED_FOLLOW_INSET.bottom + coveredRef.current };
+    if (points.some(point => isInsideView(map.project([point.longitude, point.latitude]), size, inset))) return;
+    const bounds = boundsFromPoints(points.map(point => ({ lat: point.latitude, lng: point.longitude })));
+    if (!bounds) return;
+    // Keep the spot the visitor was looking at in view too, so the jump makes sense.
+    const center = map.getCenter();
+    const withCenter = { west: Math.min(bounds.west, center.lng), east: Math.max(bounds.east, center.lng), south: Math.min(bounds.south, center.lat), north: Math.max(bounds.north, center.lat) };
+    moveIntent.current = "widen";
+    map.fitBounds(toMapBounds(withCenter), { padding: { top: 72, right: 64, bottom: 64 + coveredRef.current, left: 64 }, maxZoom: map.getZoom(), duration: reducedMotion ? 0 : 600 });
+  }, [loaded, points, reducedMotion, widenedSearch]);
   useEffect(() => {
     if (!loaded || !ref.current || !targetBounds) return;
     const key = formatViewportBbox(targetBounds);
@@ -524,11 +539,7 @@ export function DiscoveryMap({
         {serverNow ? <DiscoveryClock serverNow={serverNow}>{timedLayer}</DiscoveryClock> : timedLayer}
       </Map>
       {categoryLabel === "Specials" ? <div aria-label="Special marker ring legend" className="absolute bottom-[calc(var(--discovery-sheet-height,0px)+1rem)] left-4 z-10 flex flex-wrap items-center gap-3 rounded-full border border-border bg-panel px-4 py-2 text-xs shadow-sm lg:bottom-4"><strong>Ring = time left</strong><span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-status-error-text" />&lt; 1h</span><span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-gold" />&lt; 3h</span><span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-forest" />later</span></div> : null}
-      {feedMap && pendingArea ? (
-        <div className="pointer-events-none absolute inset-x-0 top-4 z-[var(--z-controls)] flex justify-center px-20">
-          <AreaSearchPill className="pointer-events-auto" onSearch={searchArea} />
-        </div>
-      ) : null}
+      <AreaSearchStatus searching={searchingWider} widened={widenedSearch} noun={categoryLabel.toLowerCase()} />
       {feedMap ? <div className={cn("absolute left-4 z-10 hidden lg:block", categoryLabel === "Specials" ? "bottom-16" : "bottom-4")}><FeedMapKey /></div> : null}
       <MapControls className="absolute top-4 z-[var(--z-controls)]"
         onZoomIn={() => { moveIntent.current = "gesture"; ref.current?.zoomIn({ duration: reducedMotion ? 0 : 220 }); }}

@@ -23,7 +23,7 @@ export type FeedEvent =
   | { type: "results"; order: readonly string[] }
   | { type: "open"; id: string }
   | { type: "restorePassed" }
-  /** Back to the first card not passed, as after "Search this area". */
+  /** Back to the first card not passed, as after the map moves to a new area. */
   | { type: "restart" }
   /** Passes stored earlier this session, read after the first render. */
   | { type: "passes"; ids: Iterable<string> };

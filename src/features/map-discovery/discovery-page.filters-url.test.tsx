@@ -45,6 +45,12 @@ const routerMock = {
 };
 // Records in-place URL updates (see ./discovery-url); tests can make it commit to searchParamsMock.
 const replaceUrlMock = vi.fn();
+// These tests are about the request for the area on screen; widening an empty area is covered in widen-search.test.ts.
+vi.mock("@/features/map-discovery/lib/widen-search", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/map-discovery/lib/widen-search")>();
+  return { ...actual, searchWidening: async <T,>(bounds: Parameters<typeof actual.searchWidening>[0], load: (area: typeof bounds) => Promise<readonly T[]>) => ({ items: await load(bounds), widened: null }) };
+});
+
 vi.mock("./discovery-url", () => ({ replaceDiscoveryUrl: (url: string) => replaceUrlMock(url) }));
 let searchParamsMock = new URLSearchParams();
 vi.mock("next/navigation", () => ({

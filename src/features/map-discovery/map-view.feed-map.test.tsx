@@ -139,30 +139,58 @@ describe("MapView beside the feed: the camera", () => {
     expect(onBoundsChange).not.toHaveBeenCalled();
   });
 
-  it("should hold a dragged area until Search this area, then report it", async () => {
+  it("should reload a dragged area on its own and start the feed again, with no button to press", async () => {
     const { onBoundsChange, onAreaSearch } = await renderFeedMap();
     captured.bounds.west = 18.2;
     act(() => { moveStart(true); moveEnd(); vi.advanceTimersByTime(300); });
-    expect(onBoundsChange).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Search this area" }));
     expect(onBoundsChange).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ west: 18.2 }));
     expect(onAreaSearch).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: "Search this area" })).not.toBeInTheDocument();
   });
 
   it("should treat the zoom buttons as a person moving the map", async () => {
-    const { onBoundsChange } = await renderFeedMap();
+    const { onBoundsChange, onAreaSearch } = await renderFeedMap();
     fireEvent.click(screen.getByRole("button", { name: /zoom in/i }));
     act(() => { moveStart(false); moveEnd(); vi.advanceTimersByTime(300); });
-    expect(onBoundsChange).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Search this area" })).toBeInTheDocument();
+    expect(onBoundsChange).toHaveBeenCalledOnce();
+    expect(onAreaSearch).toHaveBeenCalledOnce();
   });
 
-  it("should reload on every move as before when the feed map is off", async () => {
-    const { onBoundsChange } = await renderFeedMap({ feedMap: false });
+  it("should reload on every move as before when the feed map is off, without restarting a feed", async () => {
+    const { onBoundsChange, onAreaSearch } = await renderFeedMap({ feedMap: false });
     act(() => { moveStart(true); moveEnd(); vi.advanceTimersByTime(300); });
     expect(onBoundsChange).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: "Search this area" })).not.toBeInTheDocument();
+    expect(onAreaSearch).not.toHaveBeenCalled();
+  });
+});
+
+describe("MapView: an empty area searched wider", () => {
+  it("should say it is looking further out while the wider search runs", async () => {
+    const { rerender } = await renderFeedMap({ feedMap: false });
+    rerender({ feedMap: false, searchingWider: true });
+    expect(screen.getByRole("status")).toHaveTextContent("No homes here. Looking further out…");
+  });
+
+  it("should zoom out once to the nearest homes, say how far they are, and not reload for that move", async () => {
+    const { rerender, onBoundsChange } = await renderFeedMap({ feedMap: false });
+    // The nearest homes are off screen.
+    Object.assign(captured.screenPoint, { x: 900, y: 400 });
+    const widenedSearch = { bounds: { west: 18.1, south: -34.2, east: 18.8, north: -33.6 }, distanceKm: 7, nonce: 1 };
+    rerender({ feedMap: false, widenedSearch });
+    expect(captured.mapApi.fitBounds).toHaveBeenCalledOnce();
+    expect(captured.mapApi.fitBounds.mock.calls[0]?.[1]).toEqual(expect.objectContaining({ maxZoom: 13 }));
+    expect(screen.getByRole("status")).toHaveTextContent("No homes in that area. Nearest is 7 km away");
+    act(() => { moveStart(false); moveEnd(); vi.advanceTimersByTime(300); });
+    expect(onBoundsChange).not.toHaveBeenCalled();
+    // A refresh with the same widened search leaves the camera where it is.
+    rerender({ feedMap: false, widenedSearch, listings: [...listings] });
+    expect(captured.mapApi.fitBounds).toHaveBeenCalledOnce();
+  });
+
+  it("should leave the camera alone when the nearest homes are already on screen", async () => {
+    const { rerender } = await renderFeedMap({ feedMap: false });
+    rerender({ feedMap: false, widenedSearch: { bounds: { west: 18.1, south: -34.2, east: 18.8, north: -33.6 }, distanceKm: 2, nonce: 1 } });
+    expect(captured.mapApi.fitBounds).not.toHaveBeenCalled();
   });
 });
 

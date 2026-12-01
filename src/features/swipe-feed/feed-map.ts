@@ -66,15 +66,18 @@ export function isInsideView(point: ScreenPoint, size: { width: number; height: 
 
 /**
  * Why the camera moved, decided when the move starts:
- * - `gesture`: a person dragged, scrolled, zoomed or located. Beside the feed it waits for "Search this area".
+ * - `gesture`: a person dragged, scrolled, zoomed or located. Results reload for the new
+ *   area on their own and, beside the feed, the feed starts again at its first card.
  * - `quiet`: the map followed the feed. It never reloads results.
+ * - `widen`: the map zoomed out to show the nearest results of a widened search. It never
+ *   reloads results, or the empty area would be searched again.
  * - `report`: anything else, such as a chosen location. Results reload as before.
  */
-export type MoveIntent = "gesture" | "quiet" | "report";
+export type MoveIntent = "gesture" | "quiet" | "widen" | "report";
 
 /**
- * After "Search this area", the feed starts again at its first card. It restarts
- * once straight away and again when the new results have loaded.
+ * After the map moves to a new area, the feed starts again at its first card. It
+ * restarts once straight away and again when the new results have loaded.
  */
 export function useAreaSearchRestart(loading: boolean) {
   const [restartToken, setRestartToken] = useState(0);

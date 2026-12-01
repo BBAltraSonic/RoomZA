@@ -32,7 +32,8 @@ import {
 
 import { isNewListing } from "@/features/listings/listing-freshness";
 import { FEED_FOLLOW_INSET, FEED_MAP_UPCOMING, feedPinState, isInsideView, type MoveIntent } from "@/features/swipe-feed/feed-map";
-import { AreaSearchPill, FeedMapKey } from "@/features/swipe-feed/feed-map-ui";
+import { FeedMapKey } from "@/features/swipe-feed/feed-map-ui";
+import { AreaSearchStatus } from "./area-search-status";
 import type { PresenceBadge } from "@/features/presence/presence-status";
 import {
   selectLandlordTrustSignals,
@@ -63,6 +64,7 @@ import { animatedPinIds, belowNearbyPercents, formatPinDistance, viewingNowLabel
 import { buildQuickFilterCameraPlan, discoveryCameraPadding } from "./lib/quick-filter-camera";
 import { shouldRequestInitialUserLocation } from "./lib/search-recenter";
 import type { GeoPoint, MapSearchTarget, ViewportBounds } from "./lib/types";
+import type { WidenedSearch } from "./lib/widen-search";
 import {
   markerDisplayMode,
   resolveLocationViewportContext,
@@ -149,15 +151,19 @@ export type MapViewProps = {
   /**
    * The map beside the feed (SWIPE_FEED_MAP): `selectedListingId` is the card on
    * screen. Following the feed pans only when its pin is off screen and never
-   * reloads results; moving the map offers "Search this area" instead of reloading.
+   * reloads results; moving the map reloads them and starts the feed again.
    */
   feedMap?: boolean;
   /** The feed's next cards, numbered on their pins. */
   upcomingListingIds?: readonly string[];
   /** Favourites and saves on this device, shown with a heart. */
   savedListingIds?: ReadonlySet<string>;
-  /** "Search this area" was pressed; the new bounds were already reported. */
+  /** Beside the feed, the map moved to a new area; the new bounds were already reported. */
   onAreaSearch?: () => void;
+  /** The area on screen was empty and a wider one is being searched. */
+  searchingWider?: boolean;
+  /** The area on screen was empty; results come from this wider area, and the map zooms out to them once. */
+  widenedSearch?: WidenedSearch | null;
 };
 
 export type MapCamera = { lng: number; lat: number; zoom: number };
@@ -488,6 +494,8 @@ export function MapView({
   upcomingListingIds,
   savedListingIds,
   onAreaSearch,
+  searchingWider = false,
+  widenedSearch,
   children,
 }: MapViewProps) {
   const mapRef = useRef<MapRef | null>(null);
@@ -510,10 +518,10 @@ export function MapView({
   const moveIntentRef = useRef<MoveIntent>("report");
   // The pin a visitor just clicked: its selection flies in, as before, instead of only revealing it.
   const clickedPinRef = useRef<string | null>(null);
-  // Beside the feed, an area the visitor moved to but has not searched yet.
-  const [pendingArea, setPendingArea] = useState<ViewportBounds | null>(null);
   const feedMapRef = useRef(feedMap);
   useLayoutEffect(() => { feedMapRef.current = feedMap; }, [feedMap]);
+  const onAreaSearchRef = useRef(onAreaSearch);
+  useLayoutEffect(() => { onAreaSearchRef.current = onAreaSearch; }, [onAreaSearch]);
 
   const listingById = useMemo(
     () => new globalThis.Map(listings.map((listing) => [listing.id, listing])),
@@ -564,14 +572,16 @@ export function MapView({
     setViewportBounds(nextBounds);
     setZoom(zoomBucket(nextZoom));
     onCameraChange?.({ lng: nextCenter.lng, lat: nextCenter.lat, zoom: nextZoom });
-    // Beside the feed, only a chosen place reloads results: a gesture waits for
-    // "Search this area", and following the feed never reloads.
-    const holding = feedMapRef.current && intent !== "report";
-    if (feedMapRef.current) setPendingArea(intent === "gesture" ? nextBounds : intent === "report" ? null : (current) => current);
+    // Every drag, scroll or zoom reloads results for the area on screen. Following
+    // the feed, or zooming out to a widened search's results, never does.
+    const holding = intent === "widen" || (feedMapRef.current && intent === "quiet");
+    // Beside the feed, a new area starts the feed again at its first card.
+    const restartsFeed = feedMapRef.current && intent === "gesture";
 
     if (cameraDebounceRef.current) window.clearTimeout(cameraDebounceRef.current);
     cameraDebounceRef.current = window.setTimeout(() => {
       if (!holding) onBoundsChange?.(nextBounds);
+      if (restartsFeed) onAreaSearchRef.current?.();
       if (!onViewportContextChange || !mapApiKey) {
         onViewportContextChange?.(resolveLocationViewportContext(Math.round(nextZoom)));
         return;
@@ -705,20 +715,30 @@ export function MapView({
     onSelectListing?.(listingId);
   }, [onSelectListing]);
 
-  const searchArea = useCallback(() => {
-    if (!pendingArea) return;
-    setPendingArea(null);
-    if (cameraDebounceRef.current) window.clearTimeout(cameraDebounceRef.current);
-    onBoundsChange?.(pendingArea);
-    onAreaSearch?.();
-  }, [onAreaSearch, onBoundsChange, pendingArea]);
-
-  // Leaving the feed drops an unsearched area: the map reloads on every move again.
-  const [pendingFeedMap, setPendingFeedMap] = useState(feedMap);
-  if (pendingFeedMap !== feedMap) {
-    setPendingFeedMap(feedMap);
-    if (!feedMap) setPendingArea(null);
-  }
+  // An empty area was searched wider: zoom out once so the nearest results are on screen,
+  // as ride apps do. Results already on screen (a background refresh) leave the camera alone.
+  const handledWiden = useRef(initialCamera ? widenedSearch?.nonce ?? null : null);
+  useEffect(() => {
+    if (!mapLoaded || !widenedSearch || handledWiden.current === widenedSearch.nonce) return;
+    const map = mapRef.current;
+    if (!map || listings.length === 0) return;
+    handledWiden.current = widenedSearch.nonce;
+    const container = map.getMap().getContainer();
+    const size = { width: container.clientWidth, height: container.clientHeight };
+    const covered = layoutRef.current.isDesktop ? 0 : layoutRef.current.mobileBottomPadding;
+    const inset = { ...FEED_FOLLOW_INSET, bottom: FEED_FOLLOW_INSET.bottom + covered };
+    if (listings.some((listing) => isInsideView(map.project([listing.coordinates.lng, listing.coordinates.lat]), size, inset))) return;
+    const bounds = boundsFromPoints(listings.map((listing) => listing.coordinates));
+    if (!bounds) return;
+    // Keep the spot the visitor was looking at in view too, so the jump makes sense.
+    const center = map.getCenter();
+    const withCenter = {
+      west: Math.min(bounds.west, center.lng), east: Math.max(bounds.east, center.lng),
+      south: Math.min(bounds.south, center.lat), north: Math.max(bounds.north, center.lat),
+    };
+    moveIntentRef.current = "widen";
+    map.fitBounds(toMapBounds(withCenter), { padding: cameraPadding(), maxZoom: map.getZoom(), duration: reducedMotion ? 0 : 600 });
+  }, [cameraPadding, listings, mapLoaded, reducedMotion, widenedSearch]);
 
   useEffect(() => {
     if (!mapLoaded || !recenterTarget || handledRecenter.current === recenterTarget) return;
@@ -964,11 +984,7 @@ export function MapView({
         onDirections={handleDirections}
       />
 
-      {feedMap && pendingArea ? (
-        <div data-slot="feed-area-search-bar" className="pointer-events-none absolute inset-x-0 top-4 z-[var(--z-controls)] flex justify-center px-20">
-          <AreaSearchPill className="pointer-events-auto" onSearch={searchArea} />
-        </div>
-      ) : null}
+      <AreaSearchStatus searching={searchingWider} widened={widenedSearch} />
       {feedMap && isDesktop ? <FeedMapKey className="absolute bottom-8 left-4" /> : null}
 
       {children}

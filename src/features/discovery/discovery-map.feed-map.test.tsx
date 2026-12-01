@@ -175,54 +175,73 @@ describe("Specials map following the feed", () => {
   });
 });
 
-describe("Search this area on the Specials map", () => {
-  it("should hold results after a drag and search the new area only when asked", () => {
+describe("Moving the Specials map", () => {
+  it("should reload a dragged area on its own beside the feed and start the feed again, with no button to press", () => {
     const report = vi.fn(), onAreaSearch = vi.fn();
     view({ feedMap: true, selectedId: "a", onBoundsChange: report, onAreaSearch });
     report.mockClear();
     drag();
-    expect(report).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Search this area" }));
     expect(report).toHaveBeenCalledExactlyOnceWith({ west: 18, south: -34, east: 19, north: -33 });
     expect(onAreaSearch).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: "Search this area" })).not.toBeInTheDocument();
   });
 
   it("should treat the zoom buttons as the visitor moving the map", () => {
-    const report = vi.fn();
-    view({ feedMap: true, onBoundsChange: report });
+    const report = vi.fn(), onAreaSearch = vi.fn();
+    view({ feedMap: true, onBoundsChange: report, onAreaSearch });
     report.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     act(() => (captured.mapProps!.onMoveEnd as () => void)());
-    expect(report).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Search this area" })).toBeInTheDocument();
+    expect(report).toHaveBeenCalledOnce();
+    expect(onAreaSearch).toHaveBeenCalledOnce();
   });
 
-  it("should not offer a search after showing all results", () => {
+  it("should not reload after showing all results beside the feed", () => {
     const report = vi.fn();
     view({ feedMap: true, onBoundsChange: report });
     report.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Show all results on map" }));
     act(() => (captured.mapProps!.onMoveEnd as () => void)());
     expect(report).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Search this area" })).not.toBeInTheDocument();
   });
 
-  it("should reload straight away after a drag when the map is not beside the feed", () => {
-    const report = vi.fn();
-    view({ onBoundsChange: report });
+  it("should reload straight away after a drag when the map is not beside the feed, without restarting a feed", () => {
+    const report = vi.fn(), onAreaSearch = vi.fn();
+    view({ onBoundsChange: report, onAreaSearch });
     report.mockClear();
     drag();
     expect(report).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: "Search this area" })).not.toBeInTheDocument();
+    expect(onAreaSearch).not.toHaveBeenCalled();
+  });
+});
+
+describe("An empty Specials area searched wider", () => {
+  const widenedSearch = { bounds: { west: 17.5, south: -34.5, east: 19.5, north: -32.5 }, distanceKm: 12, nonce: "wide" };
+
+  it("should say it is looking further out while the wider search runs", () => {
+    view({ searchingWider: true });
+    expect(screen.getByRole("status")).toHaveTextContent("No specials here. Looking further out…");
   });
 
-  it("should drop a held area when the feed closes", () => {
-    const { rerender } = view({ feedMap: true });
-    drag();
-    expect(screen.getByRole("button", { name: "Search this area" })).toBeInTheDocument();
-    rerender({ feedMap: false });
-    expect(screen.queryByRole("button", { name: "Search this area" })).not.toBeInTheDocument();
+  it("should zoom out once to the nearest specials, say how far they are, and not reload for that move", () => {
+    const report = vi.fn();
+    const { rerender } = view({ onBoundsChange: report });
+    report.mockClear();
+    captured.screenPoint.x = 900;
+    rerender({ onBoundsChange: report, widenedSearch });
+    expect(captured.mapApi.fitBounds).toHaveBeenCalledOnce();
+    expect(captured.mapApi.fitBounds.mock.calls[0]?.[1]).toEqual(expect.objectContaining({ maxZoom: 14 }));
+    expect(screen.getByRole("status")).toHaveTextContent("No specials in that area. Nearest is 12 km away");
+    settle();
+    expect(report).not.toHaveBeenCalled();
+    rerender({ onBoundsChange: report, widenedSearch, points: [...points] });
+    expect(captured.mapApi.fitBounds).toHaveBeenCalledOnce();
+  });
+
+  it("should leave the camera alone when the nearest specials are already on screen", () => {
+    const { rerender } = view();
+    rerender({ widenedSearch });
+    expect(captured.mapApi.fitBounds).not.toHaveBeenCalled();
   });
 });
 

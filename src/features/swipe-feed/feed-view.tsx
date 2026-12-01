@@ -46,7 +46,7 @@ export type FeedViewProps = {
   onCursorChange: (id: string | null) => void;
   /** The card on screen and the next few, for the map beside the feed. */
   onQueueChange?: (queue: FeedQueue) => void;
-  /** Each new value starts the feed again at its first card ("Search this area"). */
+  /** Each new value starts the feed again at its first card (the map moved to a new area). */
   restartToken?: number;
   /** A way out of the feed. Without it the feed is the page: no back button, no M / Escape. */
   onClose?: () => void;

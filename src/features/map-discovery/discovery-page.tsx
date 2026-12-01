@@ -7,6 +7,7 @@ import { pikoTip } from "@/features/piko/tips";
 import { PikoTipProvider } from "@/features/piko/tips-context";
 import { belowNearbyAmounts } from "./lib/pin-content";
 import { readFeedCache, reuseStable, writeFeedCache } from "@/features/discovery/feed-cache";
+import { nearestResultKm, searchWidening, type WidenedSearch } from "./lib/widen-search";
 import type { PublicContact } from "@/features/guest-contact/schema";
 
 
@@ -399,6 +400,12 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   // Distances are measured from the view the results belong to, so moving the
   // map changes every card once, when the new results arrive, instead of twice.
   const [resultsBounds, setResultsBounds] = useState<ViewportBounds | null>(null);
+  // An empty map area is searched again ever wider (see widen-search): whether that is
+  // happening now, and what it found, so the map can say so and zoom out to the results.
+  const [isWideningSearch, setIsWideningSearch] = useState(false);
+  const [widenedSearch, setWidenedSearch] = useState<WidenedSearch | null>(null);
+  const widenNonceRef = useRef(0);
+  const widenedFromRef = useRef<string | null>(null);
   // The first viewport request cannot begin until the map reports its bounds.
   // Start in a loading state so the results rail has useful structure while
   // the MapLibre bundle and MapTiler style initialize.
@@ -446,7 +453,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   const feedRoute = feedEntry({ enabled: feedEnabled, searchParams, pathname, routeListingId: routeListingId ?? initialListing?.id });
   const [feedTarget, setFeedTarget] = useState<string | null>(feedRoute.target);
   const feedOpen = feedRoute.open;
-  // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and "Search this area".
+  // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and the area search status.
   const feedMapOn = feedOpen && isFeedMapEnabled(feedMapMode, searchParams);
   const [feedQueue, setFeedQueue] = useState<FeedQueue>(EMPTY_FEED_QUEUE);
   // Phones: the map with a row of the feed's cards (`view=map`); Back returns to the feed.
@@ -1181,6 +1188,9 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
       setIsLoadingListings(true);
+      setIsWideningSearch(false);
+      // A new area drops the last widened search; a refresh of the same one keeps it on screen.
+      if (widenedFromRef.current !== bbox) setWidenedSearch(null);
       setListingError(null);
     });
 
@@ -1189,11 +1199,13 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     else if (selectedAreaId) queryParams.set("areaId", selectedAreaId);
     const cacheKey = "listings:" + queryParams;
     const cachedListings = readFeedCache<Listing[]>(cacheKey);
-    if (cachedListings) {
+    // Only areas that had homes are cached: an empty one is widened again below.
+    if (cachedListings?.length) {
       queueMicrotask(() => {
         if (controller.signal.aborted) return;
         setVisibleListings((current) => reuseStable(current, cachedListings, (listing) => listing.id));
         setResultsBounds(viewportBounds);
+        setWidenedSearch(null);
       });
     }
 
@@ -1210,21 +1222,35 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
       controller.abort();
     }, queryTimeoutMs);
 
-    fetch(`/api/listings?${queryParams.toString()}`, { signal: controller.signal })
-      .then(async (response) => {
-        const payload = (await response.json()) as ViewportListingResponse | ApiFailureResponse;
-        if (!response.ok || !payload.ok) {
-          throw new Error("error" in payload ? payload.error?.code ?? "server_error" : "server_error");
-        }
-        return payload;
-      })
-      .then((payload) => {
+    const loadArea = async (area: ViewportBounds) => {
+      const params = new URLSearchParams(queryParams);
+      params.set("bbox", formatBboxParam(area));
+      const response = await fetch(`/api/listings?${params.toString()}`, { signal: controller.signal });
+      const payload = (await response.json()) as ViewportListingResponse | ApiFailureResponse;
+      if (!response.ok || !payload.ok) {
+        throw new Error("error" in payload ? payload.error?.code ?? "server_error" : "server_error");
+      }
+      return payload.data.listings.map(toListing);
+    };
+
+    searchWidening(viewportBounds, loadArea, {
+      signal: controller.signal,
+      onWidening: () => { if (listingRequestRef.current === controller) setIsWideningSearch(true); },
+    })
+      .then(({ items, widened }) => {
         if (listingRequestRef.current !== controller || controller.signal.aborted) return;
-        const nextListings = payload.data.listings.map(toListing);
+        const nextListings = items as Listing[];
         hasLoadedViewportListingsRef.current = true;
-        writeFeedCache(cacheKey, nextListings);
+        if (!widened) writeFeedCache(cacheKey, nextListings);
         setVisibleListings((current) => reuseStable(current, nextListings, (listing) => listing.id));
-        setResultsBounds(viewportBounds);
+        setResultsBounds(widened ?? viewportBounds);
+        widenedFromRef.current = widened ? bbox : null;
+        if (widened) widenNonceRef.current += 1;
+        setWidenedSearch(widened ? {
+          bounds: widened,
+          distanceKm: nearestResultKm(viewportBounds, nextListings.map((listing) => listing.coordinates)),
+          nonce: widenNonceRef.current,
+        } : null);
         setSelectedListingId((currentId) =>
           nextListings.some((listing) => listing.id === currentId) ? currentId : undefined,
         );
@@ -1251,6 +1277,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
         if (listingRequestRef.current === controller) {
           listingRequestRef.current = null;
           setIsLoadingListings(false);
+          setIsWideningSearch(false);
         }
       });
     return () => controller.abort();
@@ -1774,7 +1801,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     const index = selectedListingId ? ids.indexOf(selectedListingId) : -1;
     return { current: selectedListingId ?? null, upcoming: index >= 0 ? ids.slice(index + 1, index + 1 + FEED_MAP_UPCOMING) : [] };
   }, [feedQueue, mapRowCards, mapView, selectedListingId]);
-  // "Search this area" in the map view starts the row at its first card too, once the new homes are in.
+  // Moving the map in the map view starts the row at its first card too, once the new homes are in.
   const rowRestartRef = useRef(feedRestartToken);
   useEffect(() => {
     if (rowRestartRef.current === feedRestartToken) return;
@@ -1806,6 +1833,8 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     userLocation: geoOrigin,
     onUserLocation: setGeoOrigin,
     passedListingIds: feedEnabled ? feedPassedIds : undefined,
+    searchingWider: isWideningSearch,
+    widenedSearch,
     ...(feedMapOn ? {
       feedMap: true,
       upcomingListingIds: mapPinQueue.upcoming,

@@ -89,7 +89,7 @@ describe("FeedMapRow", () => {
   it("should say what to do when the area has nothing", () => {
     renderRow({ items: [], currentId: null });
     expect(screen.getByText("No homes in this area")).toBeInTheDocument();
-    expect(screen.getByText(/Move the map and press/)).toHaveTextContent("Move the map and press Search this area, or loosen your filters.");
+    expect(screen.getByText("Move the map to look somewhere else, or loosen your filters.")).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 });
