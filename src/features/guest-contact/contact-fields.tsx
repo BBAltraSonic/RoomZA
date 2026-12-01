@@ -1,12 +1,12 @@
 "use client";
 import type { PublicContact } from "./schema";
 
-export function ContactFields({ value, consent, onChange, onConsentChange, disabled = false, idPrefix = "public-contact" }: {
+export function ContactFields({ value, consent, onChange, onConsentChange, disabled = false, idPrefix = "public-contact", hideLegend = false }: {
   value: PublicContact; consent: boolean; onChange: (value: PublicContact) => void; onConsentChange: (value: boolean) => void;
-  disabled?: boolean; idPrefix?: string;
+  disabled?: boolean; idPrefix?: string; hideLegend?: boolean;
 }) {
   return <fieldset disabled={disabled} className="space-y-4">
-    <legend className="mb-2 text-base font-semibold">Guest enquiries</legend>
+    <legend className={hideLegend ? "sr-only" : "mb-2 text-base font-semibold"}>Guest enquiries</legend>
     <p className="text-sm text-muted-foreground">Add a WhatsApp number so guests can message you without an account. Existing listings stay available; add contact details to help new visitors.</p>
     <div className="grid gap-4 sm:max-w-sm">{(["whatsapp"] as const).map(key => <label key={key} htmlFor={idPrefix + "-" + key} className="grid gap-2 text-sm font-medium">
       Public WhatsApp number

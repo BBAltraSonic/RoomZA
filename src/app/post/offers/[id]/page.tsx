@@ -8,5 +8,5 @@ export default async function OfferDraftPage({ params }: { params: Promise<{ id:
   if (!z.string().uuid().safeParse(id).success) notFound();
   const detail = await readOwnedOffer(id);
   if (!detail) notFound();
-  return <><h1 className="text-2xl font-semibold tracking-tight">Edit Shopping Offer</h1><OfferDraftEditor key={id} detail={detail} /></>;
+  return <><h1 className="text-2xl font-semibold tracking-tight">{detail.offer.draft.title?.trim() || "New Shopping Offer"}</h1><OfferDraftEditor key={id} detail={detail} mapApiKey={process.env.NEXT_PUBLIC_MAPTILER_API_KEY} /></>;
 }

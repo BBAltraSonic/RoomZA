@@ -4,13 +4,26 @@ import { Check } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { getStep, listingPhases, listingSteps, type ListingPhaseId, type ListingStepId } from "./steps";
+import { listingPhases, listingSteps } from "./steps";
+
+/** Phases shown in the stepper and the screens inside each. Property listings use their own. */
+export type WizardJourney = {
+  label: string;
+  phases: readonly { id: string; label: string }[];
+  steps: readonly { id: string; phase: string; label: string }[];
+};
+
+export const listingJourney: WizardJourney = { label: "Listing progress", phases: listingPhases, steps: listingSteps };
+
+function journeyStep(journey: WizardJourney, id: string) {
+  return journey.steps.find((step) => step.id === id) ?? journey.steps[0]!;
+}
 
 /** Where the current screen sits within its phase, for "Basics · Step 2 of 4". */
-export function phasePosition(current: ListingStepId) {
-  const step = getStep(current);
-  const phaseSteps = listingSteps.filter((candidate) => candidate.phase === step.phase);
-  const phase = listingPhases.find((candidate) => candidate.id === step.phase) ?? listingPhases[0];
+export function phasePosition(current: string, journey: WizardJourney = listingJourney) {
+  const step = journeyStep(journey, current);
+  const phaseSteps = journey.steps.filter((candidate) => candidate.phase === step.phase);
+  const phase = journey.phases.find((candidate) => candidate.id === step.phase) ?? journey.phases[0]!;
   return { phase, number: phaseSteps.findIndex((candidate) => candidate.id === current) + 1, total: phaseSteps.length };
 }
 
@@ -18,46 +31,48 @@ export function phasePosition(current: ListingStepId) {
  * The four phases of the listing journey as a stepper. Finished phases are ticked, the line
  * into the next phase fills as screens in the current phase are completed.
  */
-export function WizardProgress({
+export function WizardProgress<Id extends string>({
   current,
   reachable,
   onSelectStep,
+  journey = listingJourney,
 }: {
-  current: ListingStepId;
+  current: Id;
   /** Screens people may jump to. Phases without one are not buttons. */
-  reachable: readonly ListingStepId[];
-  onSelectStep?: (id: ListingStepId) => void;
+  reachable: readonly Id[];
+  onSelectStep?: (id: Id) => void;
+  journey?: WizardJourney;
 }) {
-  const currentPhase = getStep(current).phase;
-  const phaseOrder = listingPhases.map((phase) => phase.id);
+  const currentPhase = journeyStep(journey, current).phase;
+  const phaseOrder = journey.phases.map((phase) => phase.id);
 
-  function phaseState(id: ListingPhaseId) {
+  function phaseState(id: string) {
     const delta = phaseOrder.indexOf(id) - phaseOrder.indexOf(currentPhase);
     return delta < 0 ? "complete" : delta === 0 ? "current" : "upcoming";
   }
 
-  function phaseFill(id: ListingPhaseId) {
+  function phaseFill(id: string) {
     const state = phaseState(id);
     if (state !== "current") return state === "complete" ? 1 : 0;
-    const steps = listingSteps.filter((step) => step.phase === id);
+    const steps = journey.steps.filter((step) => step.phase === id);
     return steps.findIndex((step) => step.id === current) / steps.length;
   }
 
   /** The screen a phase opens on: the current one, else the furthest reachable one inside it. */
-  function phaseTarget(id: ListingPhaseId): ListingStepId | null {
+  function phaseTarget(id: string): Id | null {
     if (phaseState(id) === "current") return null;
-    const inPhase = listingSteps.filter((step) => step.phase === id && reachable.includes(step.id));
+    const inPhase = journey.steps.filter((step) => step.phase === id && (reachable as readonly string[]).includes(step.id));
     const target = phaseState(id) === "complete" ? inPhase[0] : inPhase[inPhase.length - 1];
-    return target?.id ?? null;
+    return (target?.id as Id | undefined) ?? null;
   }
 
   return (
-    <nav aria-label="Listing progress">
+    <nav aria-label={journey.label}>
       <ol className="flex items-start">
-        {listingPhases.map((phase, index) => {
+        {journey.phases.map((phase, index) => {
           const state = phaseState(phase.id);
           const target = onSelectStep ? phaseTarget(phase.id) : null;
-          const isLast = index === listingPhases.length - 1;
+          const isLast = index === journey.phases.length - 1;
           const marker = (
             <>
               <span
@@ -126,8 +141,9 @@ export function StepScreen({
   width = "narrow",
   headingRef,
   eyebrow,
+  journey = listingJourney,
 }: {
-  id: ListingStepId;
+  id: string;
   active: boolean;
   title: string;
   description?: React.ReactNode;
@@ -136,8 +152,9 @@ export function StepScreen({
   headingRef?: React.Ref<HTMLHeadingElement>;
   /** Replaces "Basics · Step 2 of 4" where a position would mislead. */
   eyebrow?: string;
+  journey?: WizardJourney;
 }) {
-  const position = phasePosition(id);
+  const position = phasePosition(id, journey);
   const headingId = `step-${id}-title`;
   return (
     <section
