@@ -416,6 +416,17 @@ body[data-navigation-focus="true"] {
   body[data-feed-map-view="true"] [data-slot="feed-area-search-bar"] { top: 4.5rem; }
 }
 
+/* The feed's quick filter chips over a photo: frosted, so they read on bright and dark
+   pictures alike. The chip that is on keeps its selection colour. Over the plain page
+   (the empty state) they keep their usual panel look. */
+[data-slot="feed-chips"][data-backdrop="media"] button:not([aria-pressed="true"]) {
+  border-color: oklch(1 0 0 / 30%);
+  background: color-mix(in oklch, var(--media-surface) 42%, transparent);
+  color: var(--media-foreground);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
 /* An open control panel (such as Filters) takes the mobile sheet's room until it closes. */
 [data-motion-sheet]:has([data-slot="discovery-sheet-panel"]:not(:empty)) [data-sheet-body] {
   display: none;

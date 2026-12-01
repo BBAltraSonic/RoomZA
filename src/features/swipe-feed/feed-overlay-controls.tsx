@@ -25,7 +25,7 @@ const plainControl = (backdrop: FeedBackdrop) => cn(
  * (requirements 1.6, 2.4 and 2.5): the browse controls (`leading`), where you are in
  * the feed, and which filters are on. They stay put while a card is swiped away.
  */
-export function FeedOverlayControls({ surface, position, filters, solid = false, backdrop = "media", leading, onClose, className }: {
+export function FeedOverlayControls({ surface, position, filters, solid = false, backdrop = "media", leading, chips, onClose, className }: {
   surface: "desktop" | "mobile";
   /** "plain" when no photo is under the row (the empty state): no shade, ink-coloured controls. */
   backdrop?: FeedBackdrop;
@@ -40,6 +40,11 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
    * row's centre, so they take a line of their own under it.
    */
   leading?: ReactNode;
+  /**
+   * The quick filters (All homes, NSFAS, Furnished… or Ending soon, Free…), one tap each.
+   * They take a line of their own under the row and scroll sideways when they run long.
+   */
+  chips?: ReactNode;
   /** A way out of the feed. Without it there is no back button and no M / Escape. */
   onClose?: () => void;
   className?: string;
@@ -119,6 +124,14 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
           ) : null}
         </div>
       </div>
+      {chips ? (
+        // Bleeds to the shade's edges so the chips scroll off the side of the screen, not short of it.
+        // Over a photo they turn frosted (globals.css); over the plain page they keep their panel look.
+        <div data-slot="feed-chips" data-backdrop={backdrop}
+          className="pointer-events-auto -mx-3 mt-1 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:whitespace-nowrap [&_li]:shrink-0 [&_ul]:flex-nowrap">
+          {chips}
+        </div>
+      ) : null}
     </div>
   );
 }

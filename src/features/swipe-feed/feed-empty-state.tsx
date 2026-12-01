@@ -121,8 +121,8 @@ export function FeedEmptyState({ noun, seenAll, passedCount, onRestorePassed, on
       className={cn("flex h-full flex-col items-center justify-center-safe overflow-y-auto p-6 text-center [&>*]:shrink-0",
         surface === "mobile"
           // The dock floats over the bottom: content fades out just above it instead of showing through.
-          ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-24 [mask-image:linear-gradient(to_bottom,black_calc(100%-var(--feed-bottom-inset,0px)-0.75rem),transparent_calc(100%-var(--feed-bottom-inset,0px)+0.5rem))]"
-          : "pt-20")}>
+          ? "pb-[calc(1.5rem+var(--feed-bottom-inset,0px))] pt-32 [mask-image:linear-gradient(to_bottom,black_calc(100%-var(--feed-bottom-inset,0px)-0.75rem),transparent_calc(100%-var(--feed-bottom-inset,0px)+0.5rem))]"
+          : "pt-32")}>
       <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full border border-border bg-muted text-ink">
         <Icon className="size-6" strokeWidth={1.9} />
       </span>
