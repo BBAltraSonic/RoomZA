@@ -167,6 +167,33 @@ it("puts a rail detail flush under the app bar on phones", () => {
   expect(sheet.parentElement!.querySelector('[data-slot="discovery-feed-panel"]')).not.toBeNull();
 });
 
+it("takes the feed's edge-to-edge look on phones from the first paint, before the feed itself has loaded", () => {
+  const view = (props: { mobileView?: "detail" | "map"; detail?: boolean }) => <DiscoveryShell sheetKey="rail-phone" resultsLabel="Nearby results" detailLabel="Listing feed" detailPlacement="rail"
+    header={<header>Navigation</header>} map={<button>Map marker</button>} results={<p>Listing cards</p>}
+    detail={props.detail === false ? undefined : <p>Loading listing feed</p>} mobileView={props.mobileView} />;
+  const { rerender } = render(view({}));
+  // Only the shell holds it here: the detail is a stand-in for the feed's loading skeleton.
+  expect(document.body.dataset.feedImmersive).toBe("true");
+  rerender(view({ mobileView: "map" }));
+  expect(document.body.dataset.feedImmersive).toBeUndefined();
+  expect(document.body.dataset.feedMapView).toBe("true");
+  rerender(view({}));
+  expect(document.body.dataset.feedImmersive).toBe("true");
+  rerender(view({ detail: false }));
+  expect(document.body.dataset.feedImmersive).toBeUndefined();
+  cleanup();
+  expect(document.body.dataset.feedImmersive).toBeUndefined();
+});
+
+it("leaves the page as it is for a floating detail on phones and for the desktop rail", () => {
+  render(<DiscoveryShell sheetKey="floating-phone" resultsLabel="Nearby results" header={<header>Navigation</header>} map={<button>Map marker</button>} results={<p>Listing cards</p>} detail={<p>Details</p>} />);
+  expect(document.body.dataset.feedImmersive).toBeUndefined();
+  cleanup();
+  vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query.includes("min-width"), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+  render(<DiscoveryShell sheetKey="rail-desktop" resultsLabel="Nearby results" detailPlacement="rail" header={<header>Navigation</header>} map={<button>Map marker</button>} results={<p>Listing cards</p>} detail={<p>Feed</p>} />);
+  expect(document.body.dataset.feedImmersive).toBeUndefined();
+});
+
 it("steps the phone feed aside for the map view, keeping it mounted, and draws the overlay over the map", () => {
   const view = (mobileView: "detail" | "map") => <DiscoveryShell sheetKey="rail-phone" resultsLabel="Nearby results" detailLabel="Listing feed" detailPlacement="rail"
     header={<header>Navigation</header>} map={<button>Map marker</button>} results={<p>Listing cards</p>} detail={<p>Feed</p>}

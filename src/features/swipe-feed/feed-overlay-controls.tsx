@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 import type { FeedFilterSummary } from "./feed-filter-label";
+import { holdFeedImmersive } from "./feed-immersive";
 
 /** Plain icons and text on the photo, as short-video apps draw them: no pills, a soft shadow. */
 const plain = "pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-full text-media-foreground [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.6))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -47,8 +48,7 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
   // dock floats over its bottom (globals.css and pinpoint-header.module.css).
   useEffect(() => {
     if (surface !== "mobile") return;
-    document.body.dataset.feedImmersive = "true";
-    return () => { delete document.body.dataset.feedImmersive; };
+    return holdFeedImmersive();
   }, [surface]);
 
   // On a phone the map is behind the feed; on desktop the map is beside it and the list is what comes back.

@@ -4,6 +4,7 @@ import { Activity, useCallback, useEffect, useLayoutEffect, useRef, useState, us
 import { DiscoveryFeedPanelHost, DiscoverySearchProvider, DiscoveryToolbarDock } from "@/components/navigation/discovery-search-dock";
 import { MobileBottomSheet } from "@/features/map-discovery/mobile/bottom-sheet";
 import { parseStoredSnap, type SheetSnap } from "@/features/map-discovery/lib/sheet";
+import { holdFeedImmersive } from "@/features/swipe-feed/feed-immersive";
 import { cn } from "@/lib/utils";
 
 import { FloatingDiscoveryDetail } from "./floating-discovery-detail";
@@ -95,6 +96,10 @@ export function DiscoveryShell({
     document.body.dataset.feedMapView = "true";
     return () => { delete document.body.dataset.feedMapView; };
   }, [mapShown]);
+  // On phones the feed is the page: take its edge-to-edge look before the first paint,
+  // not when the feed's own chunk arrives, so the old header and dock never flash first.
+  const feedIsPage = !desktop && Boolean(detailContent) && detailPlacement === "rail" && !mapShown;
+  useLayoutEffect(() => feedIsPage ? holdFeedImmersive() : undefined, [feedIsPage]);
   const hadDetail = useRef(Boolean(detailContent));
 
   useEffect(() => {
