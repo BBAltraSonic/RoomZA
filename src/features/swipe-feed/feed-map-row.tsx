@@ -123,7 +123,7 @@ export function FeedMapRow({ items, currentId, noun, onCurrentChange, onOpenInFe
       </p>
       {items.length === 0 ? (
         <p className="pointer-events-auto mx-3 rounded-[1.25rem] bg-panel p-4 text-sm text-muted-foreground shadow-[var(--elevation-3)]">
-          Move the map and press <span className="font-semibold text-ink">Search this area</span>, or loosen your filters.
+          Move the map to look somewhere else, or loosen your filters.
         </p>
       ) : (
         <ul ref={scroller} aria-label={`${noun[0]!.toUpperCase()}${noun.slice(1)} on the map`}

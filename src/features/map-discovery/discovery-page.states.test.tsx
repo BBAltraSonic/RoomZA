@@ -36,6 +36,14 @@ const routerMock = {
   prefetch: vi.fn(),
 };
 let searchParamsMock = new URLSearchParams();
+// Most tests here are about the request for the area on screen; `widening.on` lets the
+// last ones search an empty area wider (the steps themselves are in widen-search.test.ts).
+const widening = vi.hoisted(() => ({ on: false }));
+vi.mock("@/features/map-discovery/lib/widen-search", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/map-discovery/lib/widen-search")>();
+  return { ...actual, searchWidening: ((bounds, load, options) => widening.on ? actual.searchWidening(bounds, load, options) : load(bounds).then(items => ({ items, widened: null }))) as typeof actual.searchWidening };
+});
+
 vi.mock("next/navigation", () => ({
   useSearchParams: () => searchParamsMock,
   usePathname: () => "/",
@@ -49,10 +57,16 @@ vi.mock("next/navigation", () => ({
 vi.mock("./map-view-loader", () => ({
   MapViewLoader: ({
     onBoundsChange,
+    searchingWider,
+    widenedSearch,
   }: {
     onBoundsChange?: (b: { west: number; south: number; east: number; north: number }) => void;
+    searchingWider?: boolean;
+    widenedSearch?: { distanceKm: number } | null;
   }) => (
     <div data-testid="map-stub">
+      {searchingWider ? <p>map: searching wider</p> : null}
+      {widenedSearch ? <p>map: nearest {widenedSearch.distanceKm} km away</p> : null}
       <button
         type="button"
         onClick={() => onBoundsChange?.({ west: 18.4, south: -33.95, east: 18.5, north: -33.9 })}
@@ -191,6 +205,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  widening.on = false;
 });
 
 // --- helpers -------------------------------------------------------------
@@ -319,5 +334,39 @@ describe("DiscoveryPage listing states", () => {
     });
     // The error indication is cleared while the retry is in flight.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("DiscoveryPage: an empty map area", () => {
+  it("should search further out on its own and hand the nearest homes and their distance to the map", async () => {
+    widening.on = true;
+    renderPage();
+    await issueQuery("set-bounds-a");
+    await resolveFetch(0, []);
+
+    // Nothing on screen: the same centre, three times as wide, is asked for next.
+    await waitFor(() => expect(fetchDeferreds).toHaveLength(2));
+    expect(screen.getByText("map: searching wider")).toBeInTheDocument();
+    const wider = new URLSearchParams(String(vi.mocked(fetch).mock.calls[1]?.[0]).split("?")[1]);
+    expect(wider.get("bbox")).toBe("18.300000,-34.000000,18.600000,-33.850000");
+
+    await resolveFetch(1, [listing("l1", "Sea Point Studio")]);
+    await waitFor(() => expect(screen.getAllByText("Sea Point Studio").length).toBeGreaterThan(0));
+    expect(screen.getByText("map: nearest 3 km away")).toBeInTheDocument();
+    expect(screen.queryByText("map: searching wider")).not.toBeInTheDocument();
+    expect(screen.queryByText("No homes in this map area yet")).not.toBeInTheDocument();
+  });
+
+  it("should show the empty state only after the widest search also finds nothing", async () => {
+    widening.on = true;
+    renderPage();
+    await issueQuery("set-bounds-a");
+    for (let index = 0; index < 4; index += 1) {
+      await waitFor(() => expect(fetchDeferreds).toHaveLength(index + 1));
+      expect(screen.queryByText("No homes in this map area yet")).not.toBeInTheDocument();
+      await resolveFetch(index, []);
+    }
+    await waitFor(() => expect(screen.getAllByText("No homes in this map area yet").length).toBeGreaterThan(0));
+    expect(fetchDeferreds).toHaveLength(4);
   });
 });

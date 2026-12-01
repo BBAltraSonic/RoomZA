@@ -32,6 +32,7 @@ import { useDiscoverySearchParams } from "./use-discovery-search-params";
 import { useDiscoveryControls } from "./url-controls";
 import { boundsSchema, formatViewportBbox, parseViewportBbox, viewportResponseSchema, type ViewportCategory, type ViewportQuery } from "./viewport-contract";
 import { useViewportFeed } from "./use-viewport-feed";
+import { nearestResultKm, type WidenedSearch } from "@/features/map-discovery/lib/widen-search";
 import { DiscoveryMapSlot } from "./discovery-stage";
 import type { DiscoveryMapProps } from "./discovery-map";
 import { useWorkspaceNavigation } from "./workspace-navigation";
@@ -149,7 +150,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   const query: ViewportQuery | null = bounds && cameraReady && !invalid ? {
     category, bounds, q: controls.query, sort: controls.sort as ViewportQuery["sort"],
   } : null;
-  const { feed, loading, error, refresh } = useViewportFeed(query);
+  const { feed, loading, error, refresh, widening, widened } = useViewportFeed(query);
   const activeFeed = feed?.category === category ? feed : null;
   const allFeedItems = activeFeed?.items;
   const quick = useSectionQuick({ category, quickParam: params.get("quick"), items: allFeedItems, serverNow: activeFeed?.serverNow ?? initialClock });
@@ -159,7 +160,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   // The swipe feed (phase 1d) is the only explore view while it is enabled; it follows the URL's detailId.
   const feedEnabled = isSwipeFeedEnabled(specialsFeedMode, params);
   const feedOpen = feedEnabled;
-  // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and "Search this area".
+  // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and the area search status.
   const feedMapOn = feedOpen && isFeedMapEnabled(feedMapMode, params);
   // Phones: the map with a row of the feed's cards (`view=map`); Back returns to the feed.
   const desktopLayout = useDesktopDiscovery();
@@ -246,7 +247,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     const index = selected ? ids.indexOf(selected) : -1;
     return { current: selected ?? null, upcoming: index >= 0 ? ids.slice(index + 1, index + 1 + FEED_MAP_UPCOMING) : [] };
   }, [feedQueue, mapRowItems, mapView, selected]);
-  // "Search this area" in the map view starts the row at its first card too, once the new results are in.
+  // Moving the map in the map view starts the row at its first card too, once the new results are in.
   const rowRestartRef = useRef(feedRestartToken);
   useEffect(() => {
     if (rowRestartRef.current === feedRestartToken) return;
@@ -266,7 +267,14 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     return (6371 * 2 * Math.asin(Math.sqrt(Math.min(1, a)))).toFixed(1) + (userLocation ? " km away" : " km from map centre");
   };
   const selectedCard = selectedItem && "offerId" in selectedItem ? <OfferFeedCard item={selectedItem} selected expanded onOpenDetails={details ? () => details.open(selectedItem.offerId) : undefined} onClose={closeSelection} distance={distance(selectedItem.content.latitude, selectedItem.content.longitude)} /> : selectedItem ? <EntryFeedCard item={selectedItem} selected expanded onOpenDetails={details ? () => details.open(selectedItem.entryId) : undefined} onClose={closeSelection} distance={distance(selectedItem.content.latitude, selectedItem.content.longitude)} /> : undefined;
-  const mapProps: DiscoveryMapProps = { mapApiKey, place: currentPlace, searchQuery: controls.query, targetBounds: urlBounds ?? placeBounds, onBoundsChange, onCameraChange: liveArea.onCameraChange, onUserLocation: setUserLocation, userLocation, serverNow: activeFeed?.serverNow ?? initialClock, points, selectedId: points.some(point => point.id === selected) ? selected : undefined, previewedId: previewed, passedIds: feedEnabled ? passedSpecialIds : undefined, ...(feedMapOn ? { feedMap: true, upcomingIds: mapPinQueue.upcoming, savedIds: savedSpecialIds, onAreaSearch: handleFeedAreaSearch, coveredBottom: mapView ? mapRowHeight : 0 } : {}), onPreviewChange: setPreviewed, onSelect: select, categoryLabel: "Specials", selectedCard: details?.id || feedOpen ? undefined : selectedCard, onCloseSelection: closeSelection };
+  // The map area was empty: say how far the nearest result is, and zoom the map out to it.
+  const widenedSearch = useMemo<WidenedSearch | null>(() => widened && bounds ? {
+    bounds: widened.bounds,
+    nonce: widened.nonce,
+    distanceKm: nearestResultKm(bounds, points.map(point => ({ lat: point.latitude, lng: point.longitude }))),
+  } : null, [bounds, points, widened]);
+  const areaPhrase = widenedSearch ? "nearby" : "in this map area";
+  const mapProps: DiscoveryMapProps = { searchingWider: widening, widenedSearch, mapApiKey, place: currentPlace, searchQuery: controls.query, targetBounds: urlBounds ?? placeBounds, onBoundsChange, onCameraChange: liveArea.onCameraChange, onUserLocation: setUserLocation, userLocation, serverNow: activeFeed?.serverNow ?? initialClock, points, selectedId: points.some(point => point.id === selected) ? selected : undefined, previewedId: previewed, passedIds: feedEnabled ? passedSpecialIds : undefined, ...(feedMapOn ? { feedMap: true, upcomingIds: mapPinQueue.upcoming, savedIds: savedSpecialIds, onAreaSearch: handleFeedAreaSearch, coveredBottom: mapView ? mapRowHeight : 0 } : {}), onPreviewChange: setPreviewed, onSelect: select, categoryLabel: "Specials", selectedCard: details?.id || feedOpen ? undefined : selectedCard, onCloseSelection: closeSelection };
   // The open special, so "Ask Piko" answers about it from its own fields.
   const openDetailId = details?.id;
   const openFeedItem = openDetailId ? feedItems?.find(item => feedItemId(item) === openDetailId) : undefined;
@@ -352,11 +360,11 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     filters={<SectionFiltersButton open={filtersOpen} activeCount={quick.active.length} onToggle={toggleFilters} />}
     viewSwitch={feedMapOn ? <FeedViewSwitch value={mapView ? "map" : "feed"} onChange={changeFeedView} /> : undefined}
   />{feedOpen ? filtersPanel : null}</div>} map={cameraReady ? <DiscoveryMapSlot layer={{ kind: "points", environment: category, areaId, props: mapProps }} fallback={<DiscoveryMapLoader {...mapProps} />} /> : <p role="status" className="p-6">Loading map location…</p>}
-    results={<div className="space-y-3 px-4 py-4"><header className="sr-only lg:not-sr-only"><h1 className="font-heading text-lg font-semibold leading-tight tracking-tight text-ink">{!loading && !error && activeFeed ? <><AnimatedNumber value={activeFeed.totalCount} /> {activeFeed.totalCount === 1 ? singular : plural} in this map area</> : label + " in this map area"}</h1><p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{liveArea.label ? "Viewing " + liveArea.label + " on the map. " : ""}Results update as you move the map.</p></header>
+    results={<div className="space-y-3 px-4 py-4"><header className="sr-only lg:not-sr-only"><h1 className="font-heading text-lg font-semibold leading-tight tracking-tight text-ink">{!loading && !error && activeFeed ? <><AnimatedNumber value={activeFeed.totalCount} /> {activeFeed.totalCount === 1 ? singular : plural} {areaPhrase}</> : label + " in this map area"}</h1><p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{liveArea.label ? "Viewing " + liveArea.label + " on the map. " : ""}Results update as you move the map.</p></header>
       {feedOpen ? null : filtersPanel}
       {invalid ? <p role="alert" className="text-status-warning-text">This map link is invalid. Choose a location to reposition the map.</p> : null}
       {placeError && !urlBounds ? <p role="alert" className="text-status-warning-text">The linked location could not be loaded. Showing the default map.</p> : null}
-      <div className="flex items-center justify-between gap-2"><p role="status" className="text-xs text-muted-foreground">{loading || !bounds ? "Loading visible listings…" : quick.active.length ? `${feedItems?.length ?? 0} match your quick filters · ${activeFeed?.items.length ?? 0} in this map area` : `${activeFeed?.totalCount ?? 0} listings · ${activeFeed?.items.length ?? 0} shown in this map area`}</p>
+      <div className="flex items-center justify-between gap-2"><p role="status" className="text-xs text-muted-foreground">{loading || !bounds ? "Loading visible listings…" : quick.active.length ? `${feedItems?.length ?? 0} match your quick filters · ${activeFeed?.items.length ?? 0} ${areaPhrase}` : `${activeFeed?.totalCount ?? 0} listings · ${activeFeed?.items.length ?? 0} shown ${areaPhrase}`}</p>
       <button type="button" aria-label="Refresh specials" onClick={() => { refresh(); setPlaceRetry(value => value + 1); }} className="flex size-11 shrink-0 items-center justify-center rounded-full text-forest hover:bg-panel focus-visible:ring-2 focus-visible:ring-ring"><RotateCw size={16} aria-hidden="true" /></button></div>
       {error ? <p role="alert" className="text-status-error-text">Visible listings could not be refreshed. Previously loaded results remain available. Try again.</p> : null}
       {activeFeed && activeFeed.totalCount > activeFeed.items.length ? <p>Showing up to 250 listings. Zoom in or filter to see more specific results.</p> : null}
