@@ -80,9 +80,19 @@ function createSupabaseMock() {
     })),
   }));
   let applicationSelectCount = 0;
+  const conversationLinkFilters: Array<[string, string]> = [];
+  const conversationLink = {
+    eq: vi.fn(function (this: typeof conversationLink, column: string, value: string) {
+      conversationLinkFilters.push([column, value]);
+      return column === "renter_id" ? Promise.resolve({ error: null }) : this;
+    }),
+  };
+  const conversationUpdate = vi.fn((values: Record<string, unknown>) => (void values, conversationLink));
 
   return {
     rpc,
+    conversationUpdate,
+    conversationLinkFilters,
     storage: {
       from: vi.fn(() => ({ upload, remove })),
     },
@@ -102,6 +112,9 @@ function createSupabaseMock() {
         return {
           insert: notificationInsert,
         };
+      }
+      if (table === "conversations") {
+        return { update: conversationUpdate };
       }
       throw new Error(`Unexpected table ${table}`);
     }),
@@ -148,6 +161,15 @@ describe("submitApplication", () => {
     }));
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/applications");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/listing/550e8400-e29b-41d4-a716-446655440000");
+    // The renter's chat about this home moves past "Apply for this home".
+    expect(supabase.conversationUpdate).toHaveBeenCalledWith({
+      type: "application",
+      application_id: rpcPayload?.target_application_id,
+    });
+    expect(supabase.conversationLinkFilters).toEqual([
+      ["listing_id", "550e8400-e29b-41d4-a716-446655440000"],
+      ["renter_id", "renter-1"],
+    ]);
   });
 });
 
