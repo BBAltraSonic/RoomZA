@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EmptyActions } from "@/components/ui/empty-actions";
 import Link from "next/link";
 import { Building2, CalendarDays, Users } from "lucide-react";
 
@@ -33,7 +34,8 @@ export default async function ViewingsPage() {
           description="Proposed slots and booked appointments across your listings."
           action={<CalendarDays className="size-8 text-forest" />}
         />
-        <EmptyState icon={CalendarDays} title="Unable to load viewings" description="The dashboard could not load your viewings. Refresh the page or try again later." />
+        <EmptyState icon={CalendarDays} title="Unable to load viewings" description="Your booked viewings are unchanged; this page just could not reach them. Try again, or open your applicants in the meantime."
+          action={<EmptyActions actions={[{ label: "Try again", href: "/dashboard/viewings" }, { label: "Open applicants", href: "/dashboard/applicants" }]} />} />
       </AppShell>
     );
   }

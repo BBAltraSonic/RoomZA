@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AlertCircle, Bath, Bed, Building2 } from "lucide-react";
+import { AlertCircle, Bath, Bed, Building2, Plus } from "lucide-react";
 import { Suspense } from "react";
 
 import { StatusBadge } from "@/components/premium/primitives";
+import { InlineEmpty } from "@/components/ui/empty-actions";
 import { LoadingSkeleton } from "@/components/ui/route-state";
 import type { getHostUpcomingLiveTours } from "@/features/live-tours/actions";
 import { getDashboardListingSupport, type getMyListings } from "@/features/listings/actions";
@@ -13,6 +14,7 @@ import { ListingInsightsPanel } from "@/features/listings/components/listing-ins
 import { PublishChecklist } from "@/features/listings/components/publish-checklist";
 import { organizeListings, type ListingOrganizationParams } from "@/features/listings/listing-organization";
 import { countDraftListings, countPublishedListings, getListingStatusTone, isDraftListing } from "@/features/listings/listing-status";
+import { PROPERTY_LISTINGS_HREF } from "@/features/marketplace/my-listings";
 import { formatPrice } from "@/lib/utils";
 
 type PropertyRows = Extract<Awaited<ReturnType<typeof getMyListings>>, { success: true }>["data"];
@@ -51,9 +53,13 @@ export function PropertyListingCards({ rows, params, upcomingTours, scheduledTou
     </Suspense>
 
     {listings.length === 0 ? (
-      <p className="rounded-xl border border-border bg-panel p-4 text-sm text-muted-foreground">
-        {rows.length ? "No homes match these filters." : "No homes listed yet."}
-      </p>
+      rows.length
+        ? <InlineEmpty title="No homes match these filters"
+            description={`You have ${rows.length} ${rows.length === 1 ? "home" : "homes"}, but none fit this search or status.`}
+            actions={[{ label: "Show all homes", href: PROPERTY_LISTINGS_HREF }]} />
+        : <InlineEmpty title="No homes listed yet"
+            description="Start a private draft, add details and photos, then publish it to the map when it is ready. Renters and buyers can apply and book viewings from there."
+            actions={[{ label: "List a home", href: "/dashboard/listings/new", icon: <Plus className="size-4" aria-hidden="true" /> }]} />
     ) : (
       <div className="grid gap-4 lg:grid-cols-2">
         {listings.map((listing) => {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EmptyActions } from "@/components/ui/empty-actions";
 import { AlertCircle } from "lucide-react";
 
 import { AppShell, BackLink, EmptyState, PageHeader } from "@/components/premium/primitives";
@@ -21,7 +22,8 @@ export default async function NewImportPage() {
         description="Pinpoint preserves your listing copy. Mapping and validation make the source compatible without rewriting it."
       />
       {!access.allowed ? (
-        <EmptyState icon={AlertCircle} title="Unable to start an import" description={access.reason ?? "Import access is unavailable."} />
+        <EmptyState icon={AlertCircle} title="Unable to start an import" description={access.reason ?? "Import access is unavailable."}
+          action={<EmptyActions actions={[{ label: "Add a home by hand", href: "/dashboard/listings/new" }, { label: "Back to imports", href: "/dashboard/imports" }]} />} />
       ) : (
         <NewImportForm />
       )}

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PROPERTY_LISTINGS_HREF } from "@/features/marketplace/my-listings";
+import { EmptyActions } from "@/components/ui/empty-actions";
 import { AlertCircle, Users } from "lucide-react";
 
 import { AppShell, EmptyState, MetricStrip, PageHeader } from "@/components/premium/primitives";
@@ -29,7 +31,8 @@ export default async function BuyerPipelinePage() {
         <EmptyState
           icon={AlertCircle}
           title="Unable to load buyers"
-          description="The dashboard could not load purchase interest. Refresh the page or try again later."
+          description="Buyer interest is unchanged; this page just could not reach it. Try again, or check your sale listings in the meantime."
+          action={<EmptyActions actions={[{ label: "Try again", href: "/dashboard/buyers" }, { label: "My listings", href: PROPERTY_LISTINGS_HREF }]} />}
         />
       </AppShell>
     );
@@ -56,7 +59,8 @@ export default async function BuyerPipelinePage() {
         <EmptyState mood="empty"
           icon={Users}
           title="No buyer interest yet"
-          description="Saved sale listings, seller contacts, and viewing requests will appear here once buyers engage."
+          description="When buyers save one of your sale listings, contact you or ask for a viewing, they appear here in one pipeline. Complete, well-photographed listings get noticed first."
+          action={<EmptyActions actions={[{ label: "Review your listings", href: PROPERTY_LISTINGS_HREF }, { label: "List a home for sale", href: "/dashboard/listings/new" }]} />}
         />
       ) : (
         <SellerPipeline interests={interests} />

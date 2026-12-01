@@ -23,7 +23,10 @@ import type { Role } from "@/lib/roles";
 import { cn, formatPrice } from "@/lib/utils";
 import { rememberNamedLocation, searchNamedLocations } from "@/features/places/catalogue-client";
 import type { DiscoveryPlace } from "@/features/places/place";
-import { DiscoverySortSelect, PinpointHeader } from "@/components/navigation/pinpoint-header";
+import { discoveryCategoryHref, DiscoverySortSelect, PinpointHeader } from "@/components/navigation/pinpoint-header";
+import type { FeedEmptyContext } from "@/features/swipe-feed/feed-empty-state";
+import { authPathForRedirect } from "@/lib/redirects";
+import { propertyFilterLabels } from "./lib/filter-labels";
 import {
   LISTING_SEARCH_QUERY_MAX_LENGTH,
   limitListingSearchDraft,
@@ -1561,7 +1564,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   );
 
   const listingEmptyState = activeQuickFilter === "all" ? (
-    <><PropertyEmptyState hasFilters={activeFilterCount > 0 || Boolean(urlQuery)} onClear={() => handleQuickFilterChange("all", true)} location={resultLocationLabel} selectedPlace={Boolean(selectedArea)} />{viewportBounds ? <details className="mx-5 border-t border-border"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-forest">Get alerts for this area</summary><EmptyStateCapture bbox={viewportBounds} filters={filters} compact /></details> : null}</>
+    <><PropertyEmptyState hasFilters={activeFilterCount > 0 || Boolean(urlQuery)} onClear={() => handleQuickFilterChange("all", true)} location={resultLocationLabel} selectedPlace={Boolean(selectedArea)} query={urlQuery} filterLabels={propertyFilterLabels(filters)} specialsHref={discoveryCategoryHref("specials", selectedAreaId, selectedArea)} />{viewportBounds ? <details className="mx-5 border-t border-border"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-forest">Get alerts for this area</summary><EmptyStateCapture bbox={viewportBounds} filters={filters} compact /></details> : null}</>
   ) : (
     <QuickFilterEmptyState
       filter={activeQuickFilter}
@@ -1760,6 +1763,21 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     </>
   );
 
+  // The feed's empty state says where it is looking and what narrows it, and offers ways on.
+  const feedEmptyContext: FeedEmptyContext = {
+    area: selectedArea?.split(",")[0] || viewportContext?.label,
+    onChooseArea: () => document.getElementById("desktop-location-trigger")?.click(),
+    query: urlQuery,
+    onClearQuery: handleClearSearch,
+    filterLabels: propertyFilterLabels(filters, activeQuickFilter !== "all" ? propertyQuickFilterLabel(activeQuickFilter) : null),
+    alternative: { label: "Browse specials here instead", href: discoveryCategoryHref("specials", selectedAreaId, selectedArea) },
+    create: { prompt: "Own or manage a home here?", label: "List it on Pinpoint", href: favoritesAuthenticated ? "/post" : authPathForRedirect("/post") },
+    extra: viewportBounds ? <details className="rounded-xl border border-border bg-panel px-4">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">Get alerts when homes are listed here</summary>
+      <EmptyStateCapture bbox={viewportBounds} filters={filters} compact />
+    </details> : undefined,
+  };
+
   // Shared navigation with discovery-specific browse controls.
   const discoveryHeader = (
       <div ref={discoveryHeaderRef} className="relative z-[var(--z-chrome)] shrink-0">
@@ -1956,6 +1974,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
             onQueueChange={feedMapOn ? setFeedQueue : undefined}
             restartToken={feedMapOn ? feedRestartToken : 0}
             onClearFilters={activeQuickFilter !== "all" || activeFilterCount > 0 ? () => { handleFilterChange({}); handleQuickFilterChange("all"); } : undefined}
+            emptyContext={feedEmptyContext}
           />
         ) : detailListing ? (surface) => surface === "desktop" ? (
           <div key={detailListing.id} className="h-full min-h-0">

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { InlineEmpty } from "@/components/ui/empty-actions";
 import { ArrowRight, Building2, Plus } from "lucide-react";
 
 import { AppShell, EmptyState, PageHeader } from "@/components/premium/primitives";
@@ -60,10 +61,18 @@ export function MyListingsView({ view, sections, importAllowed, assistant }: {
 export type ManagedItem = { id: string; title: string; status: string; href: string };
 
 /** Compact rows for Shopping Specials, Places and Events. */
-export function ManagedItemList({ items, hasMore, moreHref, emptyText = "Nothing here yet." }: {
+export function ManagedItemList({ items, hasMore, moreHref, emptyText = "Nothing here yet.", emptyDescription, create }: {
   items: ManagedItem[]; hasMore: boolean; moreHref: string; emptyText?: string;
+  /** What showing up here would do for them, so the empty list explains itself. */
+  emptyDescription?: string;
+  /** The way to add the first one. */
+  create?: { label: string; href: string };
 }) {
-  if (!items.length) return <p className="text-sm text-muted-foreground">{emptyText}</p>;
+  if (!items.length) {
+    return create
+      ? <InlineEmpty title={emptyText} description={emptyDescription} actions={[{ ...create, icon: <Plus className="size-4" aria-hidden="true" /> }]} />
+      : <p className="text-sm text-muted-foreground">{emptyText}</p>;
+  }
   return <div>
     <ul className="divide-y divide-border overflow-hidden rounded-[var(--radius-panel)] border border-border bg-panel shadow-[var(--elevation-1)]">
       {items.map(item => <li key={item.id}>

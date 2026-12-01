@@ -7,13 +7,17 @@ import { SavedSpecialsProvider, specialKey, useSavedSpecials } from "./saved-spe
 import { formatDealPrice } from "./deal-format";
 import { memo, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { RotateCw, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { AnimatedNumber } from "@/lib/motion/primitives";
 import { cn } from "@/lib/utils";
-import { PinpointHeader, DiscoverySortPills } from "@/components/navigation/pinpoint-header";
+import { discoveryCategoryHref, PinpointHeader, DiscoverySortPills } from "@/components/navigation/pinpoint-header";
+import { useDiscoveryAccount } from "@/components/navigation/navigation-account-context";
+import { feedEmptyCopy, type FeedEmptyContext } from "@/features/swipe-feed/feed-empty-state";
+import { authPathForRedirect } from "@/lib/redirects";
 import { focusDockAssistant, useRegisterDockAssistant } from "@/features/piko/dock-assistant";
 import { LocationSelector } from "@/features/map-discovery/location-selector";
 import { useLiveAreaLabel } from "@/features/map-discovery/lib/use-live-area-label";
@@ -97,6 +101,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   const label = category === "shopping" ? "Specials" : category === "tourism" ? "Places Specials" : "Events Specials";
   const [singular, plural] = category === "shopping" ? ["special", "specials"] : category === "tourism" ? ["place", "places"] : ["event", "events"];
   const controls = useDiscoveryControls(specialSorts);
+  const { isAuthenticated } = useDiscoveryAccount();
   const [place, setPlace] = useState<DiscoveryPlace | null>(null);
   const [failedArea, setFailedArea] = useState<string | null>(null);
   const [bounds, setBounds] = useState<ViewportBounds | null>(null);
@@ -104,7 +109,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   const [previewed, setPreviewed] = useState<string>();
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const toggleAssistant = useCallback(() => setAssistantOpen(open => !open), []);
+  const toggleAssistant = useCallback(() => setAssistantOpen(open => !open), [setAssistantOpen]);
   useRegisterDockAssistant(assistantOpen, toggleAssistant);
   const [userLocation, setUserLocation] = useState<GeoPoint | null>(null);
   const [initialClock] = useState(() => new Date().toISOString());
@@ -252,6 +257,21 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
         {feedOpen ? <DiscoverySheetOnly><div data-slot="filters-browse-controls" className="space-y-2"><p className="text-xs font-semibold text-muted-foreground">Sort</p>{sortControls}</div></DiscoverySheetOnly> : null}
       </SectionFiltersPanel> : null;
   const toggleFilters = () => setFiltersOpen(open => !open);
+  // The feed's empty state says where it is looking and what narrows it, and offers ways on.
+  const postHref = category === "shopping" ? "/post/offers" : `/post/entries/${category === "tourism" ? "tourism" : "event"}`;
+  const emptyContext: FeedEmptyContext = {
+    area: currentPlace?.label ?? liveArea.label,
+    onChooseArea: () => document.getElementById("viewport-location-trigger")?.click(),
+    query: controls.query,
+    onClearQuery: () => controls.setQuery(""),
+    filterLabels: quick.active.map(sectionQuickLabel),
+    alternative: { label: "Browse property here instead", href: discoveryCategoryHref("property", areaId, currentPlace?.fullAddress) },
+    create: {
+      prompt: category === "shopping" ? "Run a business here?" : category === "tourism" ? "Run a place worth visiting here?" : "Hosting something here?",
+      label: category === "shopping" ? "Post a special" : category === "tourism" ? "List your place" : "Post an event",
+      href: isAuthenticated ? postHref : authPathForRedirect(postHref),
+    },
+  };
   return <PikoTipProvider tip={openTip}><DiscoveryClock serverNow={activeFeed?.serverNow ?? initialClock}>{assistantOpen ? <SectionAssistantPanel category={category} onClose={() => { setAssistantOpen(false); focusDockAssistant(); }} resultCount={!loading && !error && feedItems ? feedItems.length : undefined} openItem={openFeedItem ? pikoItemFromFeed(openFeedItem) : null} topPicks={assistantPicks} onOpenItem={openFromAssistant} countMatches={countAssistantMatches} openItemTip={openTip} /> : null}<DiscoveryShell
     sheetKey={category}
     resultsSummary={<DiscoveryResultsSummary label="Specials" count={activeFeed?.items.length} totalCount={activeFeed?.totalCount}
@@ -262,7 +282,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       openId={details?.id} surface={surface} resultsLoading={loading || !bounds} toolbar={surface === "desktop" ? sortControls : undefined} onCursorChange={followFeed}
       onQueueChange={feedMapOn ? setFeedQueue : undefined} restartToken={feedMapOn ? feedRestartToken : 0}
       filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
-      onClearFilters={quick.active.length ? clearQuick : undefined} />
+      onClearFilters={quick.active.length ? clearQuick : undefined} emptyContext={emptyContext} />
       : details?.id ? <SpecialDetailSurface /> : undefined}
     detailLabel={feedOpen ? label + " feed" : "Special details"} detailPlacement={feedOpen ? "rail" : "floating"} compactResults resultsLabel={label + " near the map"} header={<div className="relative z-[var(--z-chrome)] shrink-0"><PinpointHeader
     category="specials" areaId={areaId} area={currentPlace?.fullAddress} count={!loading && !error ? activeFeed?.totalCount : undefined}
@@ -283,7 +303,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       {error ? <p role="alert" className="text-status-error-text">Visible listings could not be refreshed. Previously loaded results remain available. Try again.</p> : null}
       {activeFeed && activeFeed.totalCount > activeFeed.items.length ? <p>Showing up to 250 listings. Zoom in or filter to see more specific results.</p> : null}
       {controls.sort === "Nearest" ? <p className="text-xs text-muted-foreground">Nearest to the visible map’s centre.</p> : null}
-      {!loading && !error && activeFeed && feedItems?.length === 0 ? <p>{quick.active.length && activeFeed.items.length ? "Nothing in this map area matches your quick filters. Turn one off or move the map." : "No matching listings in this map area. Move the map or clear your filters."}</p> : null}
+      {!loading && !error && activeFeed && feedItems?.length === 0 ? <ListEmpty context={emptyContext} noun={plural} onClearFilters={quick.active.length ? clearQuick : undefined} /> : null}
       <ul className="flex flex-col gap-2.5">{feedItems?.slice(0, listCount).map((item, index) => {
         const id = feedItemId(item);
         const active = selected;
@@ -291,4 +311,21 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       })}</ul>
       {listHasMore ? <div ref={listSentinel} aria-hidden="true" className="h-px w-full" /> : null}
     </div>} /></DiscoveryClock></PikoTipProvider>;
+}
+
+
+/** The results list's empty state: the feed's words and ways forward, sized for the sheet. */
+function ListEmpty({ context, noun, onClearFilters }: { context: FeedEmptyContext; noun: string; onClearFilters?: () => void }) {
+  const copy = feedEmptyCopy({ noun: { singular: noun, plural: noun }, seenAll: false, passedCount: 0, context });
+  const query = context.query?.trim();
+  return <div role="status" className="rounded-xl border border-dashed border-border bg-panel p-4">
+    <p className="font-semibold text-ink">{copy.title}</p>
+    <p className="mt-1 text-sm leading-6 text-muted-foreground">{copy.description}</p>
+    <div className="mt-3 flex flex-wrap gap-2">
+      {query && context.onClearQuery ? <Button className="min-h-11" onClick={context.onClearQuery}>Clear search</Button> : null}
+      {onClearFilters ? <Button className="min-h-11" variant={query ? "outline" : "default"} onClick={onClearFilters}>Clear filters</Button> : null}
+      {context.onChooseArea ? <Button className="min-h-11" variant={query || onClearFilters ? "outline" : "default"} onClick={context.onChooseArea}>Try another area</Button> : null}
+    </div>
+    {context.alternative ? <Link prefetch={false} href={context.alternative.href} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">{context.alternative.label}</Link> : null}
+  </div>;
 }

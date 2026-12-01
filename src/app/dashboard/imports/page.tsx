@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PROPERTY_LISTINGS_HREF } from "@/features/marketplace/my-listings";
+import { EmptyActions } from "@/components/ui/empty-actions";
 import Link from "next/link";
 import { AlertCircle, FileUp, Plus } from "lucide-react";
 
@@ -25,7 +27,8 @@ export default async function ImportsPage() {
     return (
       <AppShell width="xl" className="pt-2 md:pt-20">
         <PageHeader eyebrow="Organization workspace" title="Listing imports" description="Durable, review-first listing migration." />
-        <EmptyState icon={AlertCircle} title="Imports are unavailable" description={result.reason ?? "Your organization cannot access imports."} />
+        <EmptyState icon={AlertCircle} title="Imports are unavailable" description={result.reason ?? "Your organization cannot access imports."}
+          action={<EmptyActions actions={[{ label: "Add a home by hand", href: "/dashboard/listings/new" }, { label: "My listings", href: PROPERTY_LISTINGS_HREF }]} />} />
       </AppShell>
     );
   }

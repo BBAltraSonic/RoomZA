@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EmptyActions } from "@/components/ui/empty-actions";
 import Link from "next/link";
 import { Building2, Users } from "lucide-react";
 
@@ -29,7 +30,8 @@ export default async function ApplicantsPage() {
           description="Applications across every listing, grouped by status."
         />
         <ApplicantAudienceTabs active="renters" />
-        <EmptyState icon={Users} title="Unable to load applicants" description="The dashboard could not load your applicants. Refresh the page or try again later." />
+        <EmptyState icon={Users} title="Unable to load applicants" description="Your applicants are safe; this page just could not reach them. Try again, or check your listings in the meantime."
+          action={<EmptyActions actions={[{ label: "Try again", href: "/dashboard/applicants" }, { label: "My listings", href: PROPERTY_LISTINGS_HREF }]} />} />
       </AppShell>
     );
   }

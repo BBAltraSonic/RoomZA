@@ -251,7 +251,7 @@ describe("FeedView", () => {
 
     it("should_end_without_a_back_button_and_point_to_another_area", () => {
       renderPage({ listings: [] });
-      expect(screen.getByText("Choose another area or loosen your filters to see more.")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "No listings in this area yet" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Back to/ })).not.toBeInTheDocument();
     });
 
@@ -306,7 +306,7 @@ describe("FeedView", () => {
   it("should_offer_passed_listings_again_at_the_end", async () => {
     renderFeed({ listings: [listings[0]!] });
     pressInCard("Pass");
-    await screen.findByRole("heading", { name: "You've seen every listing here" });
+    await screen.findByRole("heading", { name: "You've seen every listing in this area" });
     fireEvent.click(screen.getByRole("button", { name: "Show passed listings" }));
     await waitFor(() => expect(currentCard()).toHaveAccessibleName("Garden cottage"));
   });
@@ -380,6 +380,6 @@ describe("FeedView", () => {
 
   it("should_say_so_when_nothing_matches", () => {
     renderFeed({ listings: [] });
-    expect(screen.getByRole("heading", { name: "No listings match here" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No listings in this area yet" })).toBeInTheDocument();
   });
 });
