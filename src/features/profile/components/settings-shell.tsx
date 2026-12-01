@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -13,7 +13,11 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { pageFrame } from "@/components/premium/primitives";
 import { Input } from "@/components/ui/input";
+import { PinnedDuringRouteChange } from "@/lib/motion/provider";
+import { useSlidingIndicator } from "@/lib/motion/sliding-indicator";
+import { cn } from "@/lib/utils";
 
 const sections = [
   {
@@ -57,15 +61,20 @@ const sections = [
 export function SettingsShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [query, setQuery] = useState("");
+  const nav = useRef<HTMLElement>(null);
+  // Searching hides sections, so the highlight follows the query as well as the page.
+  const highlight = useSlidingIndicator<HTMLElement, HTMLSpanElement>(nav, `${pathname}|${query}`);
   const visible = sections.filter((section) =>
     `${section.label} ${section.description}`
       .toLowerCase()
       .includes(query.toLowerCase()),
   );
   return (
-    <main className="min-h-dvh bg-background px-4 pb-[calc(var(--app-mobile-nav-offset)+2rem)] pt-6 text-foreground sm:px-6 lg:pt-8">
-      <div className="mx-auto grid w-full grid-cols-1 max-w-7xl gap-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-6 lg:h-fit">
+    <main className={pageFrame}>
+      <div className="mx-auto grid w-full grid-cols-1 max-w-6xl gap-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        {/* The sections stay still while the section pages change beside them. */}
+        <PinnedDuringRouteChange name="settings-sections">
+        <aside className="lg:sticky lg:top-8 lg:h-fit">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-ink">
             Account controls
           </p>
@@ -83,9 +92,11 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
             />
           </label>
           <nav
+            ref={nav}
             aria-label="Settings sections"
-            className="mt-4 flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible"
+            className="relative mt-4 flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible"
           >
+            <span ref={highlight} aria-hidden="true" className="peer/sections pointer-events-none absolute left-0 top-0 rounded-xl bg-selection opacity-0" />
             {visible.map(({ id, label, description, icon: Icon }) => {
               const active = pathname.endsWith(`/settings/${id}`);
               return (
@@ -93,7 +104,8 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
                   key={id}
                   href={`/settings/${id}`}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-14 shrink-0 items-center gap-3 rounded-xl px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "bg-selection text-selection-foreground" : "text-muted-foreground hover:bg-muted hover:text-ink"}`}
+                  className={cn("relative flex min-h-14 shrink-0 items-center gap-3 rounded-xl px-4 outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring",
+                    active ? "bg-selection text-selection-foreground peer-data-[ready=true]/sections:bg-transparent" : "text-muted-foreground hover:bg-muted hover:text-ink")}
                 >
                   <Icon className="size-4 shrink-0" />
                   <span>
@@ -108,6 +120,7 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
             {visible.length === 0 ? <p role="status" className="py-4 text-sm text-muted-foreground">No sections match. Try privacy, notifications, or security.</p> : null}
           </nav>
         </aside>
+        </PinnedDuringRouteChange>
         <div className="min-w-0">{children}</div>
       </div>
     </main>

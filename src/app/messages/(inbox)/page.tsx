@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, MapPin, MessageSquare, User } from "lucide-react";
+import { ChevronRight, MapPin, MessageSquare, Search, User } from "lucide-react";
 
-import { EmptyState } from "@/components/premium/primitives";
+import { AppShell, EmptyState, PageHeader } from "@/components/premium/primitives";
+import { Button } from "@/components/ui/button";
 import { getConversations } from "@/features/chat/actions";
 import { requireUser } from "@/lib/auth";
 import { sanitizeUserText } from "@/lib/sanitize";
@@ -30,102 +31,73 @@ export default async function MessagesOverviewPage() {
   const conversations = await getConversations();
 
   return (
-    <div className="relative h-[calc(100dvh_-_var(--workspace-header-h,64px)_-_var(--app-mobile-nav-offset))] min-h-80 w-full overflow-hidden bg-background">
-      <section className="absolute inset-0 z-40 flex w-full flex-col overflow-hidden border-border bg-panel shadow-[var(--elevation-3)] sm:inset-0 sm:bottom-0 sm:shadow-none">
-        <div className="mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden sm:px-6">
-          <div
-            className="flex items-end justify-between gap-4 border-b border-border px-5 pb-4 pt-4 sm:px-0 sm:pb-6 sm:pt-10"
-            style={{ paddingTop: "max(env(safe-area-inset-top), 1.25rem)" }}
-          >
-            <div>
-              <p className="text-[0.65rem] font-semibold uppercase tracking-wider text-clay">Inbox</p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Messages</h1>
-              <p className="mt-1.5 text-sm text-muted-foreground sm:mt-2">
-                Keep your listing enquiries, appointments, and next steps together.
-              </p>
-            </div>
-            <Link
-              href="/"
-              className="hidden shrink-0 items-center gap-1.5 rounded-full border border-border bg-panel px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-forest hover:text-forest sm:inline-flex"
-            >
-              <MapPin className="size-4" />
-              Back to map
-            </Link>
-          </div>
+    <AppShell>
+      <PageHeader eyebrow="Inbox" title="Messages"
+        description="Keep your listing enquiries, appointments, and next steps together." />
+      <div className="max-w-3xl">
+        {conversations.length === 0 ? (
+          <EmptyState mood="hello"
+            icon={MessageSquare}
+            title="No messages yet"
+            description="Enquire about a home or reply to someone interested in your listing. Your conversations appear here."
+            action={<Button render={<Link href="/" />}><Search className="size-4" aria-hidden="true" />Explore homes</Button>}
+          />
+        ) : (
+          <ul className="space-y-2">
+            {conversations.map((convo) => {
+              const isLandlord = convo.landlord_id === user.id;
+              const renter = Array.isArray(convo.renter) ? convo.renter[0] : convo.renter;
+              const landlord = Array.isArray(convo.landlord) ? convo.landlord[0] : convo.landlord;
+              const otherPerson = isLandlord ? renter : landlord;
+              const otherPersonName = otherPerson?.full_name?.trim() || getProfileDisplayName(otherPerson);
+              const listing = Array.isArray(convo.listing) ? convo.listing[0] : convo.listing;
+              const displayAddress = listing?.address || "Unknown property";
+              const listingImage = listing?.listing_images?.[0]?.public_url;
+              const latestTime = convo.latest_message ? convo.latest_message.created_at : convo.created_at;
+              const latestMessageText = convo.latest_message ? sanitizeUserText(convo.latest_message.content) : null;
 
-          <div className="flex-1 overflow-y-auto p-4 pb-5 sm:px-0 sm:pb-10 sm:pt-5">
-            {conversations.length === 0 ? (
-              <EmptyState mood="hello"
-                icon={MessageSquare}
-                title="No messages yet"
-                description="Enquire about a home or reply to someone interested in your listing. Your conversations appear here."
-                action={
+              return (
+                <li key={convo.id}>
                   <Link
-                    href="/"
-                    className="inline-flex min-h-11 items-center justify-center rounded-md bg-forest px-4 text-sm font-semibold text-primary-foreground hover:bg-forest/90"
+                    href={`/messages/${convo.id}`}
+                    className="group flex items-center gap-3 rounded-[var(--radius-card)] border border-border bg-panel p-3.5 shadow-[var(--shadow-card)] outline-none transition-[border-color,box-shadow] duration-200 hover:border-brand-ink/30 hover:shadow-[var(--elevation-2)] focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    Explore homes
+                    <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
+                      {listingImage ? (
+                        <Image src={listingImage} alt={displayAddress} fill sizes="56px" className="object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                          <User className="size-6" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="truncate text-sm font-bold text-ink">{otherPersonName}</h2>
+                        <span className="text-[0.7rem] font-medium text-muted-foreground">{formatRelativeTime(latestTime)}</span>
+                      </div>
+                      <p className="mt-1 flex items-center gap-1.5 truncate text-[0.7rem] font-bold text-forest">
+                        <MapPin className="size-3 shrink-0" />
+                        <span className="truncate">{displayAddress}</span>
+                      </p>
+                      <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">
+                        {convo.latest_message
+                          ? convo.latest_message.sender_id === user.id
+                            ? `You: ${latestMessageText}`
+                            : latestMessageText
+                          : "Start the conversation"}
+                      </p>
+                    </div>
+
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground/50 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-forest motion-reduce:transition-none" aria-hidden="true" />
                   </Link>
-                }
-              />
-            ) : (
-              <ul className="space-y-2">
-                {conversations.map((convo) => {
-                  const isLandlord = convo.landlord_id === user.id;
-                  const renter = Array.isArray(convo.renter) ? convo.renter[0] : convo.renter;
-                  const landlord = Array.isArray(convo.landlord) ? convo.landlord[0] : convo.landlord;
-                  const otherPerson = isLandlord ? renter : landlord;
-                  const otherPersonName = otherPerson?.full_name?.trim() || getProfileDisplayName(otherPerson);
-                  const listing = Array.isArray(convo.listing) ? convo.listing[0] : convo.listing;
-                  const displayAddress = listing?.address || "Unknown property";
-                  const listingImage = listing?.listing_images?.[0]?.public_url;
-                  const latestTime = convo.latest_message ? convo.latest_message.created_at : convo.created_at;
-                  const latestMessageText = convo.latest_message ? sanitizeUserText(convo.latest_message.content) : null;
-
-                  return (
-                    <li key={convo.id}>
-                      <Link
-                        href={`/messages/${convo.id}`}
-                        className="group flex items-center gap-3 rounded-2xl border border-border bg-panel p-3.5 shadow-[var(--elevation-1)] transition-colors hover:border-brand-ink/40 hover:bg-warm-surface focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
-                          {listingImage ? (
-                            <Image src={listingImage} alt={displayAddress} fill sizes="56px" className="object-cover" />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                              <User className="size-6" />
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <h2 className="truncate text-sm font-bold text-ink">{otherPersonName}</h2>
-                            <span className="text-[0.7rem] font-medium text-muted-foreground">{formatRelativeTime(latestTime)}</span>
-                          </div>
-                          <p className="mt-1 flex items-center gap-1.5 truncate text-[0.7rem] font-bold text-forest">
-                            <MapPin className="size-3 shrink-0" />
-                            <span className="truncate">{displayAddress}</span>
-                          </p>
-                          <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">
-                            {convo.latest_message
-                              ? convo.latest_message.sender_id === user.id
-                                ? `You: ${latestMessageText}`
-                                : latestMessageText
-                              : "Start the conversation"}
-                          </p>
-                        </div>
-
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground/50 group-hover:text-forest" />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        </div>
-      </section>
-    </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </AppShell>
   );
 }

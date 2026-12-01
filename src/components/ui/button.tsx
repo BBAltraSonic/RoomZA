@@ -5,7 +5,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "motion-interactive group/button inline-flex shrink-0 items-center justify-center rounded-md border bg-clip-padding text-sm font-medium whitespace-nowrap outline-none select-none transition-[background-color,border-color,color,box-shadow,transform] duration-[var(--motion-standard)] ease-[var(--ease-out-expo)] focus-visible:ring-3 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-3 aria-invalid:ring-destructive/20 active:translate-y-px motion-reduce:transform-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "motion-interactive group/button inline-flex shrink-0 items-center justify-center rounded-full border bg-clip-padding text-sm font-medium whitespace-nowrap outline-none select-none transition-[background-color,border-color,color,box-shadow,transform] duration-[var(--motion-standard)] ease-[var(--ease-out-expo)] focus-visible:ring-3 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-3 aria-invalid:ring-destructive/20 active:translate-y-px motion-reduce:transform-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -16,10 +16,10 @@ const buttonVariants = cva(
         secondary:
           "border-border bg-muted text-foreground shadow-[var(--shadow-control)] hover:border-forest/30 hover:bg-muted active:shadow-[var(--shadow-hairline)] aria-expanded:border-forest/30",
         ghost:
-          "border-transparent bg-transparent text-foreground shadow-none hover:bg-muted hover:text-forest active:bg-accent aria-expanded:bg-muted",
+          "border-transparent bg-transparent text-foreground shadow-none hover:transform-none hover:bg-muted hover:text-forest active:bg-accent aria-expanded:bg-muted",
         destructive:
           "border-destructive bg-destructive text-destructive-foreground shadow-[var(--shadow-control)] hover:opacity-90 active:shadow-[var(--shadow-hairline)] focus-visible:ring-destructive/20",
-        link: "text-primary underline-offset-4 shadow-none hover:underline",
+        link: "text-primary underline-offset-4 shadow-none hover:transform-none hover:underline",
       },
       size: {
         default:

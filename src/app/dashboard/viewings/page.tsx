@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { EmptyActions } from "@/components/ui/empty-actions";
 import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
 import { Building2, CalendarDays, Users } from "lucide-react";
 
 import { AppShell, EmptyState, MetricStrip, PageHeader } from "@/components/premium/primitives";
@@ -81,12 +83,9 @@ export default async function ViewingsPage() {
               ? "Open an applicant record and propose one or more times for the renter to choose from."
               : "Complete and publish a listing first. When renters apply, viewing actions will appear in their applicant records."}
           action={
-            <Link
-              href={!hasListings ? "/dashboard/listings/new" : applicantCount > 0 ? "/dashboard/applicants" : PROPERTY_LISTINGS_HREF}
-              className="inline-flex min-h-11 items-center justify-center rounded-md bg-forest px-4 text-sm font-semibold text-primary-foreground hover:bg-forest/90"
-            >
+            <Button render={<Link href={!hasListings ? "/dashboard/listings/new" : applicantCount > 0 ? "/dashboard/applicants" : PROPERTY_LISTINGS_HREF} />}>
               {!hasListings ? "Create listing" : applicantCount > 0 ? "Open applicants" : "Review listing readiness"}
-            </Link>
+            </Button>
           }
         />
       )}

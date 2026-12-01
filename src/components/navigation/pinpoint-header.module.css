@@ -141,4 +141,14 @@
   }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button svg { width: 22px; height: 22px; }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button > [class*="bg-selection"] { position: absolute; top: 2px; right: 0; }
+  /* No photo under the row (the feed's empty state): on the light page white text washes
+     out, so the tabs and Filters take the page's charcoal and drop the photo shadow.
+     The dark theme's feed surface is already dark, so it keeps the white treatment. */
+  :global(html:not(.dark) body[data-feed-immersive="true"][data-feed-backdrop="plain"]) .category {
+    color: color-mix(in oklch, var(--brand-charcoal) 55%, transparent); text-shadow: none;
+  }
+  :global(html:not(.dark) body[data-feed-immersive="true"][data-feed-backdrop="plain"]) .category[aria-current="page"] { color: var(--brand-charcoal); }
+  :global(html:not(.dark) body[data-feed-immersive="true"][data-feed-backdrop="plain"]) .category[aria-current="page"]::after { box-shadow: none; }
+  :global(html:not(.dark) body[data-feed-immersive="true"][data-feed-backdrop="plain"]) .filters > button { color: var(--brand-charcoal); filter: none; }
+  :global(body[data-feed-immersive="true"]) .category { transition: color 200ms var(--ease-out-quart), text-shadow 200ms var(--ease-out-quart); }
 }

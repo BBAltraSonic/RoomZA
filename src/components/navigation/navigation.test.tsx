@@ -38,15 +38,25 @@ afterEach(() => {
 });
 
 describe("app navigation shell", () => {
-  it("renders the renter global header with primary mobile tabs", () => {
+  it("leaves the destinations to the dock instead of repeating them in the header", () => {
     pathname = "/post/listings";
     render(<Navigation isAuthenticated currentRole="renter"><main>Listings content</main></Navigation>);
 
-    expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="workspace-header"]')).not.toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Renter primary navigation" })).not.toBeInTheDocument();
-    for (const link of screen.getAllByRole("link", { name: "My listings" })) {
-      expect(link).toHaveAttribute("aria-current", "page");
-    }
+    expect(screen.getByRole("navigation", { name: "Primary mobile navigation" })).toBeInTheDocument();
+    // My listings and Profile live in the account menu, which stays in the header.
+    expect(headerAccountTriggers()).toHaveLength(1);
+  });
+
+  it("keeps the header's destinations on workspace screens without the dock", () => {
+    pathname = "/applications";
+    render(<Navigation isAuthenticated currentRole="renter"><main>Applications</main></Navigation>);
+
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(nav).getAllByRole("link").map(link => link.textContent)).toEqual(["Explore", "Saved", "My listings", "Messages", "Profile"]);
+    expect(document.querySelector("[data-mobile-navigation]")).toBeNull();
   });
 
   it("combines landlord applicants and buyers in desktop navigation", () => {
@@ -54,10 +64,9 @@ describe("app navigation shell", () => {
     render(<Navigation isAuthenticated currentRole="landlord"><main>Buyer pipeline</main></Navigation>);
 
     expect(screen.queryByRole("link", { name: "Buyers" })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Explore" })).toHaveLength(2);
-    for (const link of screen.getAllByRole("link", { name: "My listings" })) {
-      expect(link).toHaveAttribute("aria-current", "page");
-    }
+    // One Explore, in the dock: the header no longer repeats the destinations.
+    expect(screen.getAllByRole("link", { name: "Explore" })).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: "My listings" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Viewings" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Create listing" })).toBeInTheDocument();
     expect(screen.queryByRole("search")).not.toBeInTheDocument();
@@ -163,14 +172,14 @@ describe("route ownership and workspace chrome", () => {
   );
 
   it.each(["/trust", "/trust/verified", "/lister/person", "/neighborhoods/cape-town", "/privacy", "/terms"])(
-    "gives guests the members' header navigation, routing account pages through sign-in, at %s", (route) => {
+    "gives guests the members' dock, routing account pages through sign-in, at %s", (route) => {
       pathname = route;
       render(<Navigation><main>Public content</main></Navigation>);
       expect(document.querySelectorAll('[data-slot="workspace-header"]')).toHaveLength(1);
-      const nav = screen.getByRole("navigation", { name: "Main navigation" });
-      expect(within(nav).getAllByRole("link").map(link => link.textContent)).toEqual(["Explore", "Saved", "My listings", "Messages", "Profile"]);
+      expect(screen.queryByRole("navigation", { name: "Main navigation" })).not.toBeInTheDocument();
+      const nav = screen.getByRole("navigation", { name: "Primary mobile navigation" });
       expect(within(nav).getByRole("link", { name: "Explore" })).toHaveAttribute("href", "/");
-      for (const [label, href] of [["Saved", "/saved"], ["My listings", "/post/listings"], ["Messages", "/messages"], ["Profile", "/profile"]] as const) {
+      for (const [label, href] of [["Saved", "/saved"], ["Messages", "/messages"]] as const) {
         expect(within(nav).getByRole("link", { name: label })).toHaveAttribute("href", "/auth?redirect=" + encodeURIComponent(href));
       }
       expect(headerAccountTriggers()).toHaveLength(1);
@@ -180,12 +189,10 @@ describe("route ownership and workspace chrome", () => {
     },
   );
 
-  it("renders identical header and dock destinations for guests and members", () => {
+  it("renders identical dock destinations for guests and members", () => {
     pathname = "/listings";
-    const destinations = () => [
-      ...within(screen.getByRole("navigation", { name: "Main navigation" })).getAllByRole("link"),
-      ...within(screen.getByRole("navigation", { name: "Primary mobile navigation" })).getAllByRole("link"),
-    ].map(link => link.textContent);
+    const destinations = () =>
+      within(screen.getByRole("navigation", { name: "Primary mobile navigation" })).getAllByRole("link").map(link => link.textContent);
     const { rerender } = render(<Navigation><main>Listings</main></Navigation>);
     const guest = destinations();
     rerender(<Navigation isAuthenticated currentRole="renter"><main>Listings</main></Navigation>);
@@ -205,9 +212,6 @@ describe("route ownership and workspace chrome", () => {
     pathname = "/profile/notifications";
     rerender(<Navigation isAuthenticated currentRole="renter"><main>Notifications</main></Navigation>);
     expect(document.body.dataset.mobileNav).toBe("visible");
-    for (const link of screen.getAllByRole("link", { name: "Profile" })) {
-      expect(link).toHaveAttribute("aria-current", "page");
-    }
     const dock = screen.getByRole("navigation", { name: "Primary mobile navigation" });
     expect(within(dock).getByRole("link", { name: "Notifications" })).toHaveAttribute("aria-current", "page");
     unmount();
@@ -222,15 +226,18 @@ describe("primary mobile destinations", () => {
 
   const pillLinks = () => within(dockNav().querySelector<HTMLElement>("[data-mobile-pill]")!).getAllByRole("link");
 
-  it("floats over the map on desktop discovery and stays phone-only on workspaces", () => {
+  it("floats over the map on desktop discovery and stays at the foot of desktop workspaces", () => {
     pathname = "/";
     const { rerender } = render(<Navigation isAuthenticated><main>Map</main></Navigation>);
     expect(dockNav()).toHaveAttribute("data-over-map", "true");
     expect(dockNav().className).not.toContain("lg:hidden");
+    expect(document.body.dataset.dockOverMap).toBe("true");
     pathname = "/saved";
     rerender(<Navigation isAuthenticated><main>Saved</main></Navigation>);
     expect(dockNav()).not.toHaveAttribute("data-over-map");
-    expect(dockNav().className).toContain("lg:hidden");
+    // The header no longer carries the destinations, so desktop keeps the dock.
+    expect(dockNav().className).not.toContain("lg:hidden");
+    expect(document.body.dataset.dockOverMap).toBe("false");
   });
   it("sends Search to Explore on pages without a search field, asking it to open there", () => {
     pathname = "/saved";

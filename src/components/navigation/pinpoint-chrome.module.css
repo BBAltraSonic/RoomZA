@@ -42,8 +42,13 @@
 .add:disabled { opacity: .55; cursor: not-allowed; }
 .header a:focus-visible, .header button:focus-visible, .brandLink:focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
 .workspaceRow { display: flex; align-items: center; gap: 16px; min-height: 44px; }
-.workspaceNavigation { display: flex; flex: 1; min-width: 0; align-items: center; gap: 4px; }
-.workspaceLink { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 10px; border-radius: 999px; color: var(--muted-foreground); font-weight: 700; white-space: nowrap; }
+.workspaceNavigation { position: relative; display: flex; flex: 1; min-width: 0; align-items: center; gap: 4px; }
+/* The selected destination's pill: one element that slides between links (useSlidingIndicator).
+   Until it is placed, the selected link draws its own pill, so the first paint still shows it. */
+.workspaceIndicator { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--brand-amber); opacity: 0; pointer-events: none; }
+.workspaceIndicator[data-ready="true"] ~ .workspaceLink[aria-current="page"],
+.workspaceIndicator[data-ready="true"] ~ .workspaceLink[aria-current="page"]:hover { background: transparent; }
+.workspaceLink { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 10px; border-radius: 999px; color: var(--muted-foreground); font-weight: 700; white-space: nowrap; }
 .workspaceLink[aria-current="page"] { background: var(--brand-amber); color: var(--brand-charcoal); }
 .workspaceLink:hover { background: var(--muted); color: var(--ink); }
 .workspaceLink[aria-current="page"]:hover { background: var(--forest); color: var(--primary-foreground); }
@@ -87,6 +92,8 @@
   /* The dock already carries these icons on phones; keep one copy on screen. */
   .header[data-mobile-dock="visible"] .icon { display: none; }
   .workspaceNavigation[data-audience="guest"] { display: flex; order: 3; flex-basis: 100%; flex-wrap: wrap; gap: 2px; }
+  /* With the dock on screen the guest row would repeat it, wrapped over two lines. */
+  .header[data-mobile-dock="visible"] .workspaceNavigation[data-audience="guest"] { display: none; }
   .workspaceLink { padding-inline: 10px; }
 }
 @media (pointer: coarse) {

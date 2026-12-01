@@ -146,7 +146,7 @@ export function SpecialFeedView({
 
   return (
     <section aria-label={`${noun.plural} feed`} data-slot="swipe-feed" className="relative flex h-full min-h-0 flex-col bg-surface-results text-ink">
-      <FeedOverlayControls solid={topSolid} surface={surface} position={cards.length > 0 ? position : undefined} filters={filters} leading={toolbar} onClose={onClose} />
+      <FeedOverlayControls solid={topSolid} backdrop={cards.length > 0 || (resultsLoading && order.length === 0) ? "media" : "plain"} surface={surface} position={cards.length > 0 ? position : undefined} filters={filters} leading={toolbar} onClose={onClose} />
 
       {openedGone ? (
         <div role="status" className={cn("absolute inset-x-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink shadow-[var(--elevation-2)]", surface === "mobile" ? "top-32" : "top-20")}>

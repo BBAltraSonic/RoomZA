@@ -55,18 +55,14 @@ test("rendered internal navigation links resolve to existing routes", async ({ p
   }
 });
 
-test("guests get the shared navigation and a guest account menu", async ({ page }, testInfo) => {
+test("guests get the shared navigation and a guest account menu", async ({ page }) => {
   await page.goto("/listings");
 
-  const mainNavigation = page.getByRole("navigation", { name: "Main navigation" });
-  if (testInfo.project.name === "mobile-chrome") {
-    await expect(mainNavigation).toBeHidden();
-    await expect(page.getByRole("navigation", { name: "Primary mobile navigation" }).getByRole("link"))
-      .toHaveText(["Create", "Explore", "Saved", "Notifications", "Messages"]);
-  } else {
-    await expect(mainNavigation).toBeVisible();
-    await expect(mainNavigation.getByRole("link")).toHaveText(["Explore", "Saved", "My listings", "Messages", "Profile"]);
-  }
+  // One row of destinations on every screen size: the dock. The header does not repeat it.
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Primary mobile navigation" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Primary mobile navigation" }).getByRole("link"))
+    .toContainText(["Explore", "Saved", "Notifications", "Messages"]);
 
   await expect(page.locator("body")).toHaveAttribute("data-mobile-nav", "visible");
   await page.getByRole("button", { name: "Open menu" }).click();
