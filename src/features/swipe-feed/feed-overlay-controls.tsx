@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { FeedChipsRow } from "./feed-chips-row";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { holdFeedImmersive } from "./feed-immersive";
 
@@ -126,11 +127,7 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
       </div>
       {chips ? (
         // Bleeds to the shade's edges so the chips scroll off the side of the screen, not short of it.
-        // Over a photo they turn frosted (globals.css); over the plain page they keep their panel look.
-        <div data-slot="feed-chips" data-backdrop={backdrop}
-          className="pointer-events-auto -mx-3 mt-1 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:whitespace-nowrap [&_li]:shrink-0 [&_ul]:flex-nowrap">
-          {chips}
-        </div>
+        <FeedChipsRow backdrop={backdrop} className="-mx-3 mt-1 px-3">{chips}</FeedChipsRow>
       ) : null}
     </div>
   );

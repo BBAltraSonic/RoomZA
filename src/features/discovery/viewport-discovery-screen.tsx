@@ -308,6 +308,8 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     });
   }, [allFeedItems, bounds, category, controls.query, controls.sort, feedServerNow]);
   const openFromAssistant = (id: string) => { if (window.matchMedia?.("(max-width: 1023px)").matches) setAssistantOpen(false); details?.open(id); };
+  // The quick filters, under the categories over the feed and over its map view on phones.
+  const quickChips = <SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />;
   const sortControls = <DiscoverySortPills options={specialSorts} value={controls.sort} onChange={controls.setSort} />;
   // The Filters panel opens in the results. While the feed covers them it drops under the header on
   // desktop (as Property's "More filters" does) and rises over the feed on a phone.
@@ -341,12 +343,13 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       onRetry={() => { refresh(); setPlaceRetry(value => value + 1); }} />}
     detail={feedOpen ? (surface: "desktop" | "mobile") => <SpecialFeedView items={feedItems ?? []} serverNow={activeFeed?.serverNow ?? initialClock} noun={{ singular, plural }}
       openId={details?.id} surface={surface} resultsLoading={loading || !bounds} toolbar={surface === "desktop" ? sortControls : undefined} onCursorChange={followFeed}
-      chips={<SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />}
+      chips={quickChips}
       onQueueChange={feedMapOn ? setFeedQueue : undefined} restartToken={feedMapOn ? feedRestartToken : 0}
       filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
       onClearFilters={quick.active.length ? clearQuick : undefined} emptyContext={emptyContext} />
       : details?.id ? <SpecialDetailSurface /> : undefined}
     mobileView={mapView ? "map" : "detail"}
+    mobileMapChips={mapView ? quickChips : undefined}
     mobileMapOverlay={mapView ? <SpecialsMapRow items={mapRowItems} serverNow={activeFeed?.serverNow ?? initialClock} noun={plural} currentId={selected ?? null}
       onCurrentChange={followFeed} onOpenInFeed={openInFeed} onHeightChange={setMapRowHeight} /> : undefined}
     detailLabel={feedOpen ? label + " feed" : "Special details"} detailPlacement={feedOpen ? "rail" : "floating"} compactResults resultsLabel={label + " near the map"} header={<div className="relative z-[var(--z-chrome)] shrink-0"><PinpointHeader

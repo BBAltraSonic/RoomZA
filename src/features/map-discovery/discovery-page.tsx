@@ -1845,6 +1845,8 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
 
   // Rent/Buy and Sort. They dock in the results panel or sheet. While the feed is open they sit on its
   // top row on desktop and in the Filters panel on phones.
+  // The quick filters, under the categories over the feed and over its map view on phones.
+  const quickChips = <PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} />;
   const browseControls = (
     <>
       <div role="group" aria-label="Listing market" className="inline-flex shrink-0 items-center rounded-full border border-border bg-panel">
@@ -2069,7 +2071,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
               onClear: () => { handleFilterChange({}); handleQuickFilterChange("all"); },
             } : undefined}
             toolbar={surface === "desktop" ? browseControls : undefined}
-            chips={<PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} />}
+            chips={quickChips}
             onCursorChange={handleFeedCursorChange}
             onQueueChange={feedMapOn ? setFeedQueue : undefined}
             restartToken={feedMapOn ? feedRestartToken : 0}
@@ -2084,6 +2086,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
           <ListingDetailPanel listing={detailListing} initialIntent={initialIntent} onBack={closeDetailPanel} />
         ) : undefined}
         mobileView={mapView ? "map" : "detail"}
+        mobileMapChips={mapView ? quickChips : undefined}
         mobileMapOverlay={mapView ? (
           <HomesMapRow cards={mapRowCards} currentId={selectedListingId ?? null} onCurrentChange={handleMapRowChange}
             onOpenInFeed={handleOpenInFeed} onHeightChange={setMapRowHeight} />
