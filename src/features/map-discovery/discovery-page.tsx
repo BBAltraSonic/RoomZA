@@ -2069,6 +2069,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
               onClear: () => { handleFilterChange({}); handleQuickFilterChange("all"); },
             } : undefined}
             toolbar={surface === "desktop" ? browseControls : undefined}
+            chips={<PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} />}
             onCursorChange={handleFeedCursorChange}
             onQueueChange={feedMapOn ? setFeedQueue : undefined}
             restartToken={feedMapOn ? feedRestartToken : 0}

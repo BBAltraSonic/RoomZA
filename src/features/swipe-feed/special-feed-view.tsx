@@ -35,6 +35,8 @@ export type SpecialFeedViewProps = {
   resultsLoading?: boolean;
   /** The browse controls (sort), drawn in the feed's top row. */
   toolbar?: ReactNode;
+  /** The quick filter chips, on their own line under the feed's top row. */
+  chips?: ReactNode;
   onCursorChange: (id: string | null) => void;
   /** The card on screen and the next few, for the map beside the feed. */
   onQueueChange?: (queue: FeedQueue) => void;
@@ -54,7 +56,7 @@ export type SpecialFeedViewProps = {
  * ♡ saves, both move on, and scrolling up shows the details (phase 1d).
  */
 export function SpecialFeedView({
-  items, serverNow, noun, openId, surface, filters, resultsLoading, toolbar, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext,
+  items, serverNow, noun, openId, surface, filters, resultsLoading, toolbar, chips, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext,
 }: SpecialFeedViewProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const byId = useMemo(() => new Map(items.map((item) => [specialFeedId(item), item])), [items]);
@@ -146,7 +148,7 @@ export function SpecialFeedView({
 
   return (
     <section aria-label={`${noun.plural} feed`} data-slot="swipe-feed" className="relative flex h-full min-h-0 flex-col bg-surface-results text-ink">
-      <FeedOverlayControls solid={topSolid} backdrop={cards.length > 0 || (resultsLoading && order.length === 0) ? "media" : "plain"} surface={surface} position={cards.length > 0 ? position : undefined} filters={filters} leading={toolbar} onClose={onClose} />
+      <FeedOverlayControls solid={topSolid} backdrop={cards.length > 0 || (resultsLoading && order.length === 0) ? "media" : "plain"} surface={surface} position={cards.length > 0 ? position : undefined} filters={filters} leading={toolbar} chips={chips} onClose={onClose} />
 
       {openedGone ? (
         <div role="status" className={cn("absolute inset-x-3 z-30 flex items-center gap-2 rounded-xl border border-border bg-panel py-1 pl-3 pr-1 text-sm text-ink shadow-[var(--elevation-2)]", surface === "mobile" ? "top-32" : "top-20")}>

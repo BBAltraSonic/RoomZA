@@ -341,6 +341,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       onRetry={() => { refresh(); setPlaceRetry(value => value + 1); }} />}
     detail={feedOpen ? (surface: "desktop" | "mobile") => <SpecialFeedView items={feedItems ?? []} serverNow={activeFeed?.serverNow ?? initialClock} noun={{ singular, plural }}
       openId={details?.id} surface={surface} resultsLoading={loading || !bounds} toolbar={surface === "desktop" ? sortControls : undefined} onCursorChange={followFeed}
+      chips={<SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />}
       onQueueChange={feedMapOn ? setFeedQueue : undefined} restartToken={feedMapOn ? feedRestartToken : 0}
       filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
       onClearFilters={quick.active.length ? clearQuick : undefined} emptyContext={emptyContext} />
