@@ -23,7 +23,7 @@ import { LandlordTrustSignals } from "@/features/trust/components/landlord-trust
 import { cn } from "@/lib/utils";
 
 import { DecisionBar, FeedSideRail } from "./decision-bar";
-import { FEED_DOCK_CLEARANCE, FeedActionDock, feedDockBarClass } from "./feed-action-dock";
+import { FEED_DOCK_CLEARANCE, FeedActionDock, feedDockBarClass, feedDockBarPadding } from "./feed-action-dock";
 import { MAP_PREVIEW_TILE_SIZE, mapPreviewTiles, stepPhoto } from "./feed-media";
 import { summaryFacts, summaryPrice, type FeedSummary } from "./feed-summary";
 import { PhotoStage } from "./photo-stage";
@@ -154,7 +154,7 @@ export function FeedCard({
 
       <FeedActionDock onPhoto={!scrolled}>
         {detail.status === "ready" ? (
-          <ListingActionBar listing={detail.detail} authenticated={authenticated} initialIntent={active ? initialIntent : undefined} compact askPiko={false} className={feedDockBarClass(!scrolled)} middle={scrolled ? decisions : undefined} />
+          <ListingActionBar listing={detail.detail} authenticated={authenticated} initialIntent={active ? initialIntent : undefined} compact askPiko={false} className={feedDockBarClass(!scrolled)} paddingBottom={feedDockBarPadding(!scrolled)} middle={scrolled ? decisions : undefined} />
         ) : (
           // While details load the two actions hold their places; ✕ ↶ ♡ already work.
           <div className={cn("flex items-center gap-2 border-t border-border bg-panel p-3", feedDockBarClass(!scrolled))}>
