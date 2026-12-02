@@ -137,6 +137,28 @@ test.describe("explore homes", () => {
   });
 });
 
+test.describe("explore specials", () => {
+  test.skip(!feedOn, "Start the server with SWIPE_FEED=on to run the feed flows.");
+
+  test("S01 a failed Specials search says so and Try again searches again", async ({ page }) => {
+    let searches = 0;
+    await fakeBackend(page);
+    await page.route("**/api/saved-specials**", (route) => route.fulfill({ json: { ok: true, data: { authenticated: false, ids: [] } } }));
+    await page.route("**/api/discovery/viewport**", (route) => {
+      searches += 1;
+      return route.fulfill({ status: 503, json: { ok: false, error: { code: "unavailable", message: "Unavailable" } } });
+    });
+    await page.goto("/offers");
+    const failure = page.getByRole("alert").filter({ hasText: /couldn't load/ }).filter({ visible: true });
+    await expect(failure).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/in this area yet/).filter({ visible: true })).toHaveCount(0);
+
+    const before = searches;
+    await failure.getByRole("button", { name: "Try again" }).click();
+    await expect.poll(() => searches).toBeGreaterThan(before);
+  });
+});
+
 test.describe("links and pages anyone can open", () => {
   test("D12 old links land on their current pages", async ({ request }) => {
     const cases: Array<[string, RegExp]> = [

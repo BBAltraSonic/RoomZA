@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { FeedCardHandle } from "./feed-card";
 import { FeedCardSkeleton } from "./feed-card-skeleton";
 import { FeedEmptyState, type FeedEmptyContext } from "./feed-empty-state";
+import { FeedResultsError, type FeedResultsErrorState } from "./feed-results-error";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { FeedOverlayControls } from "./feed-overlay-controls";
 import { useFeedRestart, useQueueReport, type FeedQueue } from "./feed-map";
@@ -49,6 +50,8 @@ export type SpecialFeedViewProps = {
   onClearFilters?: () => void;
   /** Where the feed is looking and what narrows it, for the empty state. */
   emptyContext?: FeedEmptyContext;
+  /** The search failed. Shown in place of the empty state, never over cards already here. */
+  resultsError?: FeedResultsErrorState | null;
 };
 
 /**
@@ -56,7 +59,7 @@ export type SpecialFeedViewProps = {
  * ♡ saves, both move on, and scrolling up shows the details (phase 1d).
  */
 export function SpecialFeedView({
-  items, serverNow, noun, openId, surface, filters, resultsLoading, toolbar, chips, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext,
+  items, serverNow, noun, openId, surface, filters, resultsLoading, toolbar, chips, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext, resultsError,
 }: SpecialFeedViewProps) {
   const reducedMotion = Boolean(useReducedMotion());
   const byId = useMemo(() => new Map(items.map((item) => [specialFeedId(item), item])), [items]);
@@ -184,6 +187,8 @@ export function SpecialFeedView({
           ))
         ) : resultsLoading && order.length === 0 ? (
           <FeedCardSkeleton label={`Loading ${noun.plural}`} className="absolute inset-0" />
+        ) : resultsError && order.length === 0 ? (
+          <FeedResultsError plural={noun.plural} {...resultsError} />
         ) : (
           <FeedEmptyState
             noun={noun}

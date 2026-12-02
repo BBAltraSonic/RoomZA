@@ -136,4 +136,14 @@ describe("SpecialFeedView", () => {
     fireEvent.keyDown(window, { key: "m" });
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("should_say_the_search_failed_instead_of_calling_the_area_empty", () => {
+    const onRetry = vi.fn();
+    renderFeed({ items: [], resultsError: { message: "Events could not be loaded.", onRetry } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Events couldn't load");
+    expect(screen.getByRole("alert")).toHaveTextContent("Events could not be loaded.");
+    expect(screen.queryByText(/in this area yet/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });
