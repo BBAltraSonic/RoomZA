@@ -1,5 +1,5 @@
 "use client";
-import { ContactActions } from "@/features/guest-contact/contact-actions";
+import { ContactActions, directContactLinks } from "@/features/guest-contact/contact-actions";
 import type { PublicContact } from "@/features/guest-contact/schema";
 
 
@@ -219,7 +219,11 @@ export function PropertyCard({
           </span>
         ) : null}
       </>}
-      actions={<ContactActions contact={property.publicContact} title={property.title} compact={presentation === "compact"} />}
+      // A result without a message channel shows nothing here, rather than repeating
+      // "not provided" down the list; the details panel still says so.
+      actions={directContactLinks(property.publicContact, property.title).length
+        ? <ContactActions contact={property.publicContact} title={property.title} compact={presentation === "compact"} />
+        : undefined}
       signals={signals}
     />
   );

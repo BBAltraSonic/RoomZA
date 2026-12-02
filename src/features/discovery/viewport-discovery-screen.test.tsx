@@ -80,8 +80,8 @@ it("renders cards and pins from the same results, retaining them with a retry me
   render(<ViewportDiscoveryScreen category="event"/>);
   expect(screen.getByTestId("pins")).toHaveTextContent("Fixture concert");
   expect(screen.getByRole("heading",{name:"Fixture concert"})).toBeVisible();
-  expect(screen.getByRole("alert")).toHaveTextContent("Previously loaded results remain available");
-  expect(screen.getByText(/Showing up to 250 listings/)).toBeVisible();
+  expect(screen.getByRole("alert")).toHaveTextContent("still seeing the last results");
+  expect(screen.getByText(/Zoom in or add a filter to see the rest/)).toBeVisible();
   fireEvent.click(screen.getByRole("button",{name:"Refresh specials"}));expect(fixture.refresh).toHaveBeenCalled();
 });
 const feedEvent=(id:string,title:string)=>({entryId:id,category:"event" as const,approvedAt:"2026-10-08T00:00:00Z",state:"live" as const,content:{title,description:"Fixture only",venueName:"Fixture hall",areaId,address:"Rondebosch",latitude:-33.96,longitude:18.48,startsAt:"2026-10-08T00:00:00Z",endsAt:"2026-10-09T20:00:00Z"}});

@@ -14,9 +14,8 @@ export default async function ProfileDocumentsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Private vault"
         title="Documents"
-        description="Versioned documents for applications and verified sharing. Files are never public profile data."
+        description="Files you attach to applications. They’re never shown on your public profile."
       />
       <DocumentVault documents={documents} />
     </div>

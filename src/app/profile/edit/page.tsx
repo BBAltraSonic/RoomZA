@@ -14,9 +14,8 @@ export default async function ProfileEditPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Identity"
         title="Edit profile"
-        description="Public identity and private persona details are stored separately."
+        description="Choose what other people see. Your private details stay private."
       />
       <ProfileEditClient initialProfile={profile} />
     </div>

@@ -26,7 +26,7 @@ export default async function ImportsPage() {
   if (!result.allowed) {
     return (
       <AppShell width="xl" className="pt-2 md:pt-20">
-        <PageHeader eyebrow={result.activeOrganization?.organizationName} title="Listing imports" description="Durable, review-first listing migration." />
+        <PageHeader eyebrow={result.activeOrganization?.organizationName} title="Listing imports" description="Bring listings across from a file or another site. Nothing goes live until you confirm it." />
         <EmptyState icon={AlertCircle} title="Imports are unavailable" description={result.reason ?? "Import access is unavailable."}
           action={<EmptyActions actions={[{ label: "Add a home by hand", href: "/dashboard/listings/new" }, { label: "My listings", href: PROPERTY_LISTINGS_HREF }]} />} />
       </AppShell>
@@ -38,7 +38,7 @@ export default async function ImportsPage() {
       <PageHeader
         eyebrow={result.activeOrganization?.organizationName}
         title="Listing imports"
-        description="Stage structured records and media, isolate failures, then explicitly confirm every public change."
+        description="Bring listings across from a file or another site. Nothing goes live until you confirm it."
         action={
           <Button render={<Link href="/dashboard/imports/new" />}>
             <Plus className="size-4" />

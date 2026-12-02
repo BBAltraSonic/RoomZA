@@ -27,7 +27,6 @@ export default async function ApplicantsPage() {
     return (
       <AppShell width="xl" className="pt-2 md:pt-10">
         <PageHeader
-          eyebrow="Landlord workspace"
           title="Applicants"
           description="Applications across every listing, grouped by status."
         />
@@ -45,7 +44,6 @@ export default async function ApplicantsPage() {
   return (
     <AppShell width="xl" className="pt-2 md:pt-10">
       <PageHeader
-        eyebrow="Landlord workspace"
         title="Applicants"
         description="Applications across every listing, grouped by status."
         meta={

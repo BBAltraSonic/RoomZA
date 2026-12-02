@@ -164,7 +164,7 @@ export function StepScreen({
       className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-[var(--motion-standard)]"
     >
       <header className="mx-auto max-w-xl text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-ink">
+        <p className="text-sm font-medium text-muted-foreground">
           {eyebrow ?? `${position.phase.label} · Step ${position.number} of ${position.total}`}
         </p>
         <h2 id={headingId} ref={active ? headingRef : undefined} tabIndex={-1} className="mt-2 text-2xl font-bold tracking-tight text-ink outline-none sm:text-[1.75rem]">

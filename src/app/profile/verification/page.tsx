@@ -30,9 +30,8 @@ export default async function ProfileVerificationPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Explainable trust"
         title="Verification"
-        description="Track each check independently. Pinpoint does not turn these signals into a hidden trust score."
+        description="Each check is shown on its own. We never combine them into a hidden score."
       />
       <div className="grid border-l border-t border-border sm:grid-cols-2">
         {kinds.map((kind) => {

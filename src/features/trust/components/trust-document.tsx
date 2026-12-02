@@ -15,7 +15,7 @@ export function TrustDocumentView({ document, version }: { document: TrustDocume
   if (!version) {
     return (
       <article className="max-w-[72ch]">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-clay">Counsel review</p>
+        <p className="text-sm font-medium text-muted-foreground">Under legal review</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{document.title}</h1>
         <p className="mt-4 text-base leading-7 text-muted-foreground">{document.summary}</p>
         <div className="mt-8 rounded-2xl border border-border bg-panel p-5 shadow-[var(--elevation-1)]">
@@ -29,7 +29,7 @@ export function TrustDocumentView({ document, version }: { document: TrustDocume
 
   return (
     <article className="min-w-0 max-w-[72ch]">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-clay">{document.category}</p>
+      <p className="text-sm font-medium text-muted-foreground capitalize">{document.category}</p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{document.title}</h1>
       <p className="mt-4 text-base leading-7 text-muted-foreground">{document.summary}</p>
       <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-y border-border py-4 text-xs text-muted-foreground">

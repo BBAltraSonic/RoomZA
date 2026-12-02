@@ -31,9 +31,8 @@ export default async function ProfilePage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Private profile"
         title={`Welcome back, ${profile.displayName.split(" ")[0]}`}
-        description="Your identity, trust evidence, and what is waiting on you."
+        description="Your details, your verification and anything waiting on you."
       />
 
       <section className="border-y border-border py-6 sm:rounded-2xl sm:border sm:bg-panel sm:p-6 sm:shadow-[var(--elevation-1)]">

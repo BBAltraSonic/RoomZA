@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sofa,
-  Sparkles,
+  Clock3,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,7 +29,7 @@ const DESKTOP_QUICK_FILTERS: Array<{
   { id: "nsfas-approved", label: "NSFAS", icon: ShieldCheck, rentOnly: true },
   { id: "furnished", label: "Furnished", icon: Sofa },
   { id: "favourites", label: "Saved", icon: Heart },
-  { id: "recently-listed", label: "New", icon: Sparkles },
+  { id: "recently-listed", label: "New", icon: Clock3 },
   { id: "recently-viewed", label: "Viewed", icon: Eye },
 ];
 

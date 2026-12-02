@@ -14,8 +14,7 @@ export default async function AccountSuspendedPage() {
     <main className="grid min-h-dvh place-items-center bg-background px-4 py-12">
       <section className="w-full max-w-lg rounded-2xl border border-border bg-panel p-7 shadow-[var(--elevation-2)] sm:p-9">
         <div className="mb-5 flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive"><Ban className="size-6" /></div>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Account status</p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">Your account is suspended</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Your account is suspended</h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">{suspension.reason}</p>
         <p className="mt-4 text-sm text-muted-foreground">{suspension.suspended_until ? `Access may resume after ${new Date(suspension.suspended_until).toLocaleString("en-ZA")}.` : "This suspension has no scheduled end date."}</p>
         <div className="mt-6 rounded-xl border border-border bg-warm-surface p-4">

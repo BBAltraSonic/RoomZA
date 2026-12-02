@@ -95,7 +95,7 @@ describe("AuthForm signup and password controls", () => {
     render(<AuthForm />);
 
     await user.click(screen.getByRole("button", { name: "Create account" }));
-    await user.click(screen.getByRole("button", { name: "Use generated password" }));
+    await user.click(screen.getByRole("button", { name: "Suggest a strong password" }));
 
     const password = screen.getByLabelText("Password") as HTMLInputElement;
     const confirmation = screen.getByLabelText("Retype password") as HTMLInputElement;

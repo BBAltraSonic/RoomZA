@@ -24,7 +24,6 @@ const collections = [
 function SavedHeader({ active }: { active: "homes" | "specials" }) {
   return (
     <PageHeader
-      eyebrow="Your shortlist"
       title="Saved"
       description={active === "homes"
         ? "Homes you marked to compare before applying."

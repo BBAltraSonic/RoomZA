@@ -95,7 +95,7 @@ export function PinpointHeader({ category, areaId, area, count, location, search
   };
   return <PinpointChrome variant="discovery" className={styles.header} data-slot="pinpoint-header" data-ready={ready} data-managed={managed} data-search-active={searchActive} data-search-open={searchOpen || undefined}>
     <div className={`${chrome.topRow} ${styles.bar}`} data-slot="pinpoint-header-bar" data-view-switch={viewSwitch ? true : undefined}>
-      <PinpointBrandLink tagline nameClassName={viewSwitch ? styles.brandName : undefined} />
+      <PinpointBrandLink nameClassName={viewSwitch ? styles.brandName : undefined} />
       <DiscoveryCategories category={category} areaId={areaId} area={area} count={count} propertyHref={propertyHref} />
       <div ref={finder} className={styles.finder} data-slot="pinpoint-header-finder" data-search={Boolean(search)} onBlur={closeIfEmpty} onKeyDown={closeOnEscape}>
         <div className={styles.location}>{location}</div>

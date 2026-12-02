@@ -39,9 +39,8 @@ export default async function TrustCentrePage() {
     <TrustShell>
       <div>
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-clay">Trust is a product feature</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-ink sm:text-5xl">Make informed property decisions.</h1>
-          <p className="mt-5 max-w-[65ch] text-base leading-7 text-muted-foreground">Understand Pinpoint&apos;s safeguards, act on a concern, and manage personal information without searching through legal fine print.</p>
+          <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">How Pinpoint keeps you safe</h1>
+          <p className="mt-5 max-w-[65ch] text-base leading-7 text-muted-foreground">What we check, how to report a problem and how to control your data, in plain language.</p>
         </div>
 
         <nav aria-label="Trust centre actions" className="mt-10 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-panel shadow-[var(--elevation-1)] md:grid md:grid-cols-2 md:divide-x md:divide-y-0">

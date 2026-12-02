@@ -372,7 +372,7 @@ describe("MapView camera and provider configuration", () => {
 
   it("shows a list-only fallback when the public token is absent", () => {
     render(<MapView listings={[]} />);
-    expect(screen.getByText("The map is not configured.")).toBeInTheDocument();
+    expect(screen.getByText("The map isn’t available right now.")).toBeInTheDocument();
   });
 });
 

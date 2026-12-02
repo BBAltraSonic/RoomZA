@@ -575,11 +575,21 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     () => filteredListings.filter((listing) => isNewListing(listing.createdAt)).length,
     [filteredListings],
   );
+  // Only say something when it is news: the place being shown, a refresh in
+  // progress, or listings that are new this week. No filler about the map.
   const resultUpdateCopy = isLoadingResults && filteredListings.length > 0
-    ? "Updating this map view..."
+    ? "Updating…"
     : recentlyAddedCount > 0
-      ? `${recentlyAddedCount} added in the last 7 days`
-      : "Updated for this map view";
+      ? `${recentlyAddedCount} new this week`
+      : "";
+  const resultNoun = filteredListings.length === 1
+    ? (listingMode === "buy" ? "property" : "rental")
+    : listingModeLabel.toLowerCase();
+  const resultPlace = selectedArea ? `in ${resultLocationLabel}` : "in view";
+  const resultContextCopy = [
+    !selectedArea && resultLocationLabel !== "this area" ? resultLocationLabel : "",
+    resultUpdateCopy,
+  ].filter(Boolean).join(" · ");
 
   const activeFilterCount = useMemo(
     () =>
@@ -1616,9 +1626,9 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   const desktopListingPanelHeader = (
     <div data-slot="desktop-rail-head" className="relative z-30 shrink-0 border-b border-border/70 bg-surface-results px-4 pb-3 pt-4">
       <h2 className="font-heading text-xl font-semibold tracking-tight text-ink">
-        <AnimatedNumber value={filteredListings.length} /> {listingModeLabel.toLowerCase()} in {selectedArea ? resultLocationLabel : "this map area"}
+        <AnimatedNumber value={filteredListings.length} /> {resultNoun} {resultPlace}
       </h2>
-      <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{!selectedArea ? <><span>Viewing {resultLocationLabel} on the map.</span>{" "}<span>{resultUpdateCopy}</span></> : resultUpdateCopy}</p>
+      {resultContextCopy ? <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{resultContextCopy}</p> : null}
       <DiscoveryToolbarDock className="mt-3" />
       {isLoadingDetail || listingError ? (
         <div
@@ -1744,9 +1754,9 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
       {/* Rent/Buy, Filters and Sort sit in the controls row above, shared with every category. */}
       <div className="min-w-0 flex-1">
         <h2 className={cn("font-heading text-lg font-semibold leading-tight tracking-tight text-ink", mobileSheetScroll.chrome !== "expanded" && "text-base")}>
-          <AnimatedNumber value={filteredListings.length} /> {listingModeLabel.toLowerCase()} in {selectedArea ? resultLocationLabel : "this map area"}
+          <AnimatedNumber value={filteredListings.length} /> {resultNoun} {resultPlace}
         </h2>
-        <p className={cn("mt-0.5 text-[13px] leading-5 text-muted-foreground", mobileSheetScroll.chrome === "minimal" && "hidden")}>{!selectedArea ? <><span>Viewing {resultLocationLabel} on the map.</span>{" "}<span>{resultUpdateCopy}</span></> : resultUpdateCopy}</p>
+        {resultContextCopy ? <p className={cn("mt-0.5 text-[13px] leading-5 text-muted-foreground", mobileSheetScroll.chrome === "minimal" && "hidden")}>{resultContextCopy}</p> : null}
       </div>
     </div>
   );

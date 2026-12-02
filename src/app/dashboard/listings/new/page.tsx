@@ -17,7 +17,6 @@ export default async function NewListingPage() {
     <AppShell width="md" className="pt-2 md:pt-20">
       <BackLink href={PROPERTY_LISTINGS_HREF}>My listings</BackLink>
       <PageHeader
-        eyebrow="Listing management"
         title="List your property"
         description="Four quick questions create a private draft. Rooms, costs and photos come next, and nothing is public until you publish."
       />

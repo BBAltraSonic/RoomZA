@@ -20,8 +20,8 @@ export default async function ViewingsPage() {
   ].filter(row => row.viewings?.length || row.viewing_slot_offers?.length);
   const failed = !applications.success || !purchases.success;
   return <AppShell>
-    <PageHeader eyebrow="Appointments" title="Viewings"
-      description="Choose proposed times and review your rental and purchase appointments."
+    <PageHeader title="Viewings"
+      description="Pick a time that suits you and see every viewing you’ve booked."
       action={<Button variant="outline" render={<Link href="/dashboard/viewings" />}><CalendarCog className="size-4" aria-hidden="true" />Viewings for your listings</Button>} />
     <div className="max-w-4xl space-y-4">
       {failed ? <LoadError href="/viewings" message="Some viewing information could not be loaded." /> : null}

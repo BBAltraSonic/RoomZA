@@ -23,7 +23,6 @@ export default async function BuyerPipelinePage() {
     return (
       <AppShell width="xl" className="pt-2 md:pt-10">
         <PageHeader
-          eyebrow="Landlord workspace"
           title="Applicants"
           description="Rental applications and purchase interest across your listings."
         />
@@ -48,7 +47,6 @@ export default async function BuyerPipelinePage() {
   return (
     <AppShell width="xl" className="pt-2 md:pt-10">
       <PageHeader
-        eyebrow="Landlord workspace"
         title="Applicants"
         description="Rental applications and purchase interest across your listings."
         meta={<MetricStrip metrics={metrics} className="sm:grid-cols-4" />}

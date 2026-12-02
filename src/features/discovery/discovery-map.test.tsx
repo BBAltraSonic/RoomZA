@@ -164,14 +164,14 @@ describe("category map controls", () => {
   it("keeps Specials results available for the selected bounds when the map is unavailable", () => {
     const report = vi.fn(), targetBounds = { west: 18, south: -34, east: 19, north: -33 };
     render(<DiscoveryMap place={null} points={[]} onSelect={vi.fn()} onBoundsChange={report} targetBounds={targetBounds} categoryLabel="Specials" />);
-    expect(screen.getByRole("alert")).toHaveTextContent("The map is not configured.");
+    expect(screen.getByRole("alert")).toHaveTextContent("The map isn’t available right now.");
     expect(report).toHaveBeenCalledWith(targetBounds);
   });
   it("keeps the selected catalogue viewport available after a map startup failure", () => {
     const report = vi.fn(), targetBounds = { west: 20, south: -30, east: 21, north: -29 };
     render(<DiscoveryMap mapApiKey="fixture" place={null} points={[]} onSelect={vi.fn()} onBoundsChange={report} targetBounds={targetBounds} categoryLabel="Specials" />);
     fireEvent.click(screen.getByRole("button", { name: "Fail fixture map" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("The map could not be loaded.");
+    expect(screen.getByRole("alert")).toHaveTextContent("The map didn’t load.");
     expect(report).toHaveBeenCalledWith(targetBounds);
   });
   it("lets the selected popup choose a viewport-safe anchor and removes the default width constraint", () => { render(<DiscoveryMap mapApiKey="fixture" place={null} points={[point]} selectedId="result" selectedCard={<div>Selected card</div>} onSelect={vi.fn()} categoryLabel="Specials" />); expect(screen.getByTestId("fixture-popup")).not.toHaveAttribute("data-anchor"); expect(screen.getByTestId("fixture-popup")).toHaveAttribute("data-max-width","none"); });
