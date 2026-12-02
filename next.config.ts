@@ -107,6 +107,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // The map is the only way to browse; the old list page is gone. Its ?mode= carries over.
+      {
+        source: "/listings",
+        destination: "/",
+        permanent: false,
+      },
       {
         source: "/login",
         destination: "/auth",

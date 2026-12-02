@@ -244,7 +244,6 @@ export async function restrictListing(input: unknown) {
   if (listing?.landlord_id) await notifyUser(listing.landlord_id, `Your listing has been hidden from public discovery. Reason: ${parsed.data.reason}`, `listing-hidden:${parsed.data.listingId}`);
   revalidatePath(`/admin/listings/${parsed.data.listingId}`);
   revalidatePath("/admin/listings");
-  revalidatePath("/listings");
   return actionSuccess(undefined);
 }
 
@@ -259,7 +258,6 @@ export async function restoreListing(input: unknown) {
   if (listing?.landlord_id) await notifyUser(listing.landlord_id, `Your listing is visible in public discovery again. Reason: ${parsed.data.reason}`, `listing-restored:${parsed.data.listingId}:${Date.now()}`);
   revalidatePath(`/admin/listings/${parsed.data.listingId}`);
   revalidatePath("/admin/listings");
-  revalidatePath("/listings");
   return actionSuccess(undefined);
 }
 

@@ -164,7 +164,6 @@ export function isFocusedNavigationRoute(pathname: string): boolean {
 
 export function isPublicContentRoute(pathname: string): boolean {
   return (
-    pathname === "/listings" ||
     pathname.startsWith("/trust") ||
     pathname.startsWith("/lister/") ||
     pathname.startsWith("/neighborhoods/")

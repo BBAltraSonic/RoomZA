@@ -190,7 +190,7 @@ describe("route ownership and workspace chrome", () => {
   );
 
   it("renders identical dock destinations for guests and members", () => {
-    pathname = "/listings";
+    pathname = "/trust";
     const destinations = () =>
       within(screen.getByRole("navigation", { name: "Primary mobile navigation" })).getAllByRole("link").map(link => link.textContent);
     const { rerender } = render(<Navigation><main>Listings</main></Navigation>);

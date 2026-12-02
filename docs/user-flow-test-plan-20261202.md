@@ -148,8 +148,8 @@ The swipe feed on / with the map beside it. Start signed out.
 - **Steps:**
   1. Visit /listings, /?view=map, /journey, /login, /signup, /register, /dashboard, /live-tours/anything, /viewings/anything/live, /lister/{id}.
 - **Expect:** Each redirects to its current page (map, /applications?view=progress, /auth, /post/listings, /viewings, /u/username).
-- **Status:** blocked: question and backend
-- **Notes:** /journey, /login, /signup, /register, /dashboard, /live-tours/*, /viewings/*/live all redirect correctly. /listings is a maintained list page, not a redirect: is the plan or the page right? /lister/{id} needs the service-role key to look up the username.
+- **Status:** blocked: /lister needs a backend
+- **Notes:** All old links redirect correctly (e2e/guest-flows.spec.ts). /listings was still a list page; per your call it now redirects to the map, keeping ?mode=. /lister/{id} needs the service-role key to look up the username.
 
 ### D13 Neighbourhood page
 
@@ -203,8 +203,8 @@ The swipe feed on / with the map beside it. Start signed out.
   1. Open a shopping special at /offers/{id} and a place or event at /specials/{id}.
   2. Try a non-UUID id.
 - **Expect:** Valid links render details; a bad id shows 404.
-- **Status:** blocked: question and backend
-- **Notes:** /specials/{bad id} shows a 404. /offers/{bad id} shows a friendly “This offer link doesn't work” page with Explore specials instead of a 404: keep it? Valid links need data.
+- **Status:** blocked: valid links need data
+- **Notes:** /specials/{bad id} shows “Page not found”. /offers/{bad id} keeps its friendly “This offer link doesn't work” page (your call). Both answer HTTP 200 with noindex because the root loading.tsx streams every page; that is app-wide, not specific to offers.
 
 ### S05 Scheduled and expired items
 
@@ -1099,8 +1099,8 @@ Guest and signed in.
 - **Steps:**
   1. Phone: check the five-icon dock, Search on the left, Create on the right, Messages badge. Desktop: floating dock.
 - **Expect:** Every icon goes to a real page; badge matches unread messages.
-- **Status:** blocked: question and backend
-- **Notes:** Every dock item goes to a real page. The dock has six items (Search, Explore, Saved, Notifications, Messages, Create), the plan says five: which is right? The Messages badge needs a signed-in account.
+- **Status:** blocked: badge needs a signed-in account
+- **Notes:** Six dock items is correct (your call). Every item goes to a real page. The Messages badge needs a signed-in account.
 
 ### U04 Back and forward
 

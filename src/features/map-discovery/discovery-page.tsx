@@ -1314,7 +1314,6 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   }, []);
 
   useEffect(() => {
-    router.prefetch("/listings");
     router.prefetch("/saved");
   }, [router]);
 

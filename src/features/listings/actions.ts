@@ -396,7 +396,6 @@ export async function updateListing(
   revalidatePath("/post/listings");
   revalidatePath(`/dashboard/listings/${listingId}/edit`);
   revalidatePath("/");
-  revalidatePath("/listings");
   revalidatePath(`/listing/${listingId}`);
   return actionSuccess(saved.data);
 }
@@ -801,7 +800,6 @@ export async function publishListing(listingId: string, expectedUpdatedAt: strin
   revalidatePath("/post/listings");
   revalidatePath(`/dashboard/listings/${listingId}/edit`);
   revalidatePath("/");
-  revalidatePath("/listings");
   revalidatePath(`/listing/${listingId}`);
   return actionSuccess(undefined);
 }
@@ -847,7 +845,6 @@ export async function archiveListing(listingId: string, expectedUpdatedAt: strin
   revalidatePath(`/dashboard/listings/${listingId}/edit`);
   revalidatePath(`/listing/${listingId}`);
   revalidatePath("/");
-  revalidatePath("/listings");
   return result;
 }
 
@@ -859,7 +856,6 @@ export async function restoreListing(listingId: string, expectedUpdatedAt: strin
   revalidatePath(`/dashboard/listings/${listingId}/edit`);
   revalidatePath(`/listing/${listingId}`);
   revalidatePath("/");
-  revalidatePath("/listings");
   return result;
 }
 
@@ -871,7 +867,6 @@ export async function deleteListing(listingId: string, expectedUpdatedAt: string
   revalidatePath(`/dashboard/listings/${listingId}/edit`);
   revalidatePath(`/listing/${listingId}`);
   revalidatePath("/");
-  revalidatePath("/listings");
   return result;
 }
 
@@ -883,7 +878,6 @@ export async function duplicateListing(listingId: string, expectedUpdatedAt: str
   revalidatePath(`/dashboard/listings/${listingId}/edit`);
   revalidatePath(`/listing/${listingId}`);
   revalidatePath("/");
-  revalidatePath("/listings");
   return result;
 }
 
@@ -1227,7 +1221,6 @@ export async function changeListingPrice(
   revalidatePath(`/dashboard/listings/${listingId}/edit`);
   revalidatePath(`/listing/${listingId}`);
   revalidatePath("/");
-  revalidatePath("/listings");
   return actionSuccess(saved.data);
 }
 
@@ -1239,7 +1232,6 @@ export async function unpublishListing(listingId: string, expectedUpdatedAt: str
   revalidatePath(`/dashboard/listings/${listingId}/edit`);
   revalidatePath(`/listing/${listingId}`);
   revalidatePath("/");
-  revalidatePath("/listings");
   return result;
 }
 

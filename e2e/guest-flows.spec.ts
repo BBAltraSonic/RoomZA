@@ -140,6 +140,8 @@ test.describe("explore homes", () => {
 test.describe("links and pages anyone can open", () => {
   test("D12 old links land on their current pages", async ({ request }) => {
     const cases: Array<[string, RegExp]> = [
+      ["/listings", /^(https?:\/\/[^/]+)?\/$/],
+      ["/listings?mode=buy", /^(https?:\/\/[^/]+)?\/\?mode=buy$/],
       ["/journey", /\/applications\?view=progress$/],
       ["/login", /\/auth$/],
       ["/signup", /\/auth$/],
