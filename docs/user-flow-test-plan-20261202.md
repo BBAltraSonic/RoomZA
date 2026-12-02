@@ -6,8 +6,8 @@ Status column: `todo` · `pass` · `fail` · `blocked` · `fixed` (with commit).
 
 ## Known issues found while mapping
 
-- **Landlords cannot set viewing hours.** #70 removed the Instant Connect panel, the only place `ViewingHoursEditor` (`src/features/showings/viewing-hours-editor.tsx`) was rendered. Renters see “This landlord hasn’t set viewing hours yet” (C03, C04).
-- **`/issue4-test`** is a public browser-test page with a fake listing, still in the production build.
+- **Landlords cannot set viewing hours.** #70 removed the Instant Connect panel, the only place `ViewingHoursEditor` (`src/features/showings/viewing-hours-editor.tsx`) was rendered. Renters see “This landlord hasn’t set viewing hours yet” (C03, C04). **Fixed in f19ad3f.**
+- **`/issue4-test`** is a public browser-test page with a fake listing, still in the production build. **Removed in 6a9e45d.**
 
 ## Removed on purpose (not bugs)
 
@@ -26,7 +26,8 @@ The swipe feed on / with the map beside it. Start signed out.
   2. Swipe left or press ← to pass; swipe right or press → to save.
   3. Press Z or tap Undo.
 - **Expect:** Next card appears each time; Undo brings the last card back; passed homes dim on the map.
-- **Status:** todo
+- **Status:** pass
+- **Notes:** e2e/swipe-feed.spec.ts, phone and desktop: pass, save, Undo, passed pin dims.
 
 ### D02 Switch Rent and Buy
 
@@ -35,7 +36,8 @@ The swipe feed on / with the map beside it. Start signed out.
 - **Steps:**
   1. Pick an area, then switch to Buy and back to Rent.
 - **Expect:** Area and filters that apply to both stay; prices switch between /mo and sale price.
-- **Status:** todo
+- **Status:** pass
+- **Notes:** e2e/guest-flows.spec.ts: beds filter kept across Buy and back; /month only on rentals.
 
 ### D03 Search a location
 
@@ -66,7 +68,8 @@ The swipe feed on / with the map beside it. Start signed out.
 - **Steps:**
   1. At phone width, switch to Map, move it, switch back to Feed.
 - **Expect:** Switch sits over the map; your place in the feed is kept.
-- **Status:** todo
+- **Status:** pass
+- **Notes:** e2e/swipe-feed.spec.ts phone map flow: Feed/Map switch over the map, place kept, Back returns.
 
 ### D06 Filters and quick chips
 
@@ -77,7 +80,8 @@ The swipe feed on / with the map beside it. Start signed out.
   2. Use a quick chip under the tabs.
   3. Reload the page, then tap Clear filters.
 - **Expect:** Results match the filters; filters survive reload via the URL; Clear filters resets everything.
-- **Status:** todo
+- **Status:** fixed: 6bcf37b
+- **Notes:** Filters work, survive reload and clear (e2e/guest-flows.spec.ts). The screen-reader count read “2 homes shown for all.”; now “2 homes shown.”
 
 ### D07 Open a home's details
 
@@ -100,7 +104,8 @@ The swipe feed on / with the map beside it. Start signed out.
   2. Open it in a private window.
   3. Try a made-up listing ID.
 - **Expect:** Link opens the listing on the map; unknown ID shows “This listing is no longer available”, not a crash.
-- **Status:** todo
+- **Status:** pass
+- **Notes:** Unknown ID says “That listing is no longer available.” and carries on (e2e/swipe-feed.spec.ts). Share button is covered by listing-detail-panel.share.test.tsx; opening a real listing link waits for a backend.
 
 ### D09 Save as a guest, then sign in
 
@@ -121,7 +126,8 @@ The swipe feed on / with the map beside it. Start signed out.
   1. Filter to something impossible (R1 max rent).
   2. Go offline in DevTools and move the map; go online and retry.
 - **Expect:** Empty state explains and offers “Change area”; offline shows an error with a working retry.
-- **Status:** todo
+- **Status:** fixed: 2ed5101
+- **Notes:** A failed or offline search said “No listings in this area yet” with no retry. Now “Listings couldn't load” with Try again (e2e/guest-flows.spec.ts).
 
 ### D11 Keyboard controls
 
@@ -132,7 +138,8 @@ The swipe feed on / with the map beside it. Start signed out.
   2. Press M or Escape where the feed has a way out.
   3. Type in the search box and press ← →.
 - **Expect:** Keys act on the feed but not while typing or while a dialog is open.
-- **Status:** todo
+- **Status:** pass
+- **Notes:** ← → and Z act on the feed; typing in search does not move it (e2e/guest-flows.spec.ts, e2e/swipe-feed.spec.ts).
 
 ### D12 Old links still land
 
@@ -141,7 +148,8 @@ The swipe feed on / with the map beside it. Start signed out.
 - **Steps:**
   1. Visit /listings, /?view=map, /journey, /login, /signup, /register, /dashboard, /live-tours/anything, /viewings/anything/live, /lister/{id}.
 - **Expect:** Each redirects to its current page (map, /applications?view=progress, /auth, /post/listings, /viewings, /u/username).
-- **Status:** todo
+- **Status:** blocked: question and backend
+- **Notes:** /journey, /login, /signup, /register, /dashboard, /live-tours/*, /viewings/*/live all redirect correctly. /listings is a maintained list page, not a redirect: is the plan or the page right? /lister/{id} needs the service-role key to look up the username.
 
 ### D13 Neighbourhood page
 
@@ -150,7 +158,8 @@ The swipe feed on / with the map beside it. Start signed out.
 - **Steps:**
   1. Open a real neighbourhood slug, then a fake one.
 - **Expect:** Real slug shows its page; fake slug shows a proper 404.
-- **Status:** todo
+- **Status:** blocked: needs a test database
+- **Notes:** A fake slug shows a proper “Page not found”. A real slug needs neighbourhood data.
 
 ## Explore Specials, Places, Events
 
@@ -194,7 +203,8 @@ The swipe feed on / with the map beside it. Start signed out.
   1. Open a shopping special at /offers/{id} and a place or event at /specials/{id}.
   2. Try a non-UUID id.
 - **Expect:** Valid links render details; a bad id shows 404.
-- **Status:** todo
+- **Status:** blocked: question and backend
+- **Notes:** /specials/{bad id} shows a 404. /offers/{bad id} shows a friendly “This offer link doesn't work” page with Explore specials instead of a 404: keep it? Valid links need data.
 
 ### S05 Scheduled and expired items
 
@@ -356,7 +366,8 @@ Two browsers: A as renter, B as the listing's landlord.
   2. From a third account, try the same slot.
 - **Expect:** A's booking shows for both; the second booking is refused as taken.
 - **Known issue:** Likely blocked: there's no screen for B to set viewing hours (see C04).
-- **Status:** todo
+- **Status:** blocked: needs a test database
+- **Notes:** Booking needs real accounts. The database refuses a second live booking of the same slot (unique index showing_requests_one_live_per_landlord_slot_uidx), but that is not yet exercised.
 
 ### C04 Landlord sets viewing hours
 
@@ -366,7 +377,8 @@ Two browsers: A as renter, B as the listing's landlord.
   1. Look for a place to set weekly viewing hours.
 - **Expect:** B can set hours that renters then book.
 - **Known issue:** No screen offers this since #70. Mark Fail or Blocked.
-- **Status:** todo
+- **Status:** fixed: f19ad3f
+- **Notes:** Editor is back under “When renters can book” on /dashboard/viewings. Checked with a page test; saving against a real database waits for a test backend.
 
 ### C05 Showing request inbox
 
@@ -1067,7 +1079,8 @@ Guest and signed in.
 - **Steps:**
   1. Open /trust, a /trust/{slug}, /terms, /privacy.
 - **Expect:** All load with current versions.
-- **Status:** todo
+- **Status:** pass
+- **Notes:** /trust, /trust/safety, /terms → /trust/terms and /privacy → /trust/privacy all load (e2e/guest-flows.spec.ts).
 
 ### U02 Random URLs
 
@@ -1076,7 +1089,8 @@ Guest and signed in.
 - **Steps:**
   1. Visit a few nonsense paths and IDs.
 - **Expect:** Friendly 404 with a way home.
-- **Status:** todo
+- **Status:** fixed: bf68cff
+- **Notes:** 404 page works with Back to map, but said “This Pinpoints page”; titles also doubled the brand. Now Pinpoint throughout.
 
 ### U03 Dock and navigation
 
@@ -1085,7 +1099,8 @@ Guest and signed in.
 - **Steps:**
   1. Phone: check the five-icon dock, Search on the left, Create on the right, Messages badge. Desktop: floating dock.
 - **Expect:** Every icon goes to a real page; badge matches unread messages.
-- **Status:** todo
+- **Status:** blocked: question and backend
+- **Notes:** Every dock item goes to a real page. The dock has six items (Search, Explore, Saved, Notifications, Messages, Create), the plan says five: which is right? The Messages badge needs a signed-in account.
 
 ### U04 Back and forward
 
