@@ -344,7 +344,8 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       chips={<SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />}
       onQueueChange={feedMapOn ? setFeedQueue : undefined} restartToken={feedMapOn ? feedRestartToken : 0}
       filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
-      onClearFilters={quick.active.length ? clearQuick : undefined} emptyContext={emptyContext} />
+      onClearFilters={quick.active.length ? clearQuick : undefined} emptyContext={emptyContext}
+      resultsError={error ? { message: `Check your connection, then try again.`, onRetry: () => { refresh(); setPlaceRetry(value => value + 1); } } : null} />
       : details?.id ? <SpecialDetailSurface /> : undefined}
     mobileView={mapView ? "map" : "detail"}
     mobileMapOverlay={mapView ? <SpecialsMapRow items={mapRowItems} serverNow={activeFeed?.serverNow ?? initialClock} noun={plural} currentId={selected ?? null}

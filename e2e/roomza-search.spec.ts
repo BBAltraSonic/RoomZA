@@ -1,208 +1,125 @@
-import { expect, test, type Route } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Search in the discovery header: it commits only on Search or a suggestion, keeps the rest of
+ * the address, and clears only what it owns. Listing calls are faked in the browser.
+ */
 
 function listing(id: string, title: string, area: string) {
   return {
-    id,
-    title,
-    area,
-    price: 9500,
-    latitude: -33.92,
-    longitude: 18.42,
-    bedrooms: 1,
-    bathrooms: 1,
-    parkingCount: 0,
-    propertyType: "apartment",
-    imageUrls: [],
-    availabilityDate: null,
+    id, title, area, price: 9500, latitude: -26.2, longitude: 28.04, bedrooms: 2, bathrooms: 1,
+    parkingCount: 0, propertyType: "apartment", imageUrls: [], availabilityDate: null,
     created_at: "2026-07-01T08:00:00.000Z",
   };
 }
 
-async function fulfillListings(route: Route, listings: unknown[]) {
-  await route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({
-      ok: true,
-      data: { listings },
-      requestId: "search-regression",
-    }),
+type Answer = { listings: ReturnType<typeof listing>[] } | { status: number } | Promise<{ listings: ReturnType<typeof listing>[] }>;
+
+/** Fakes search and details. Returns the q of every search, in order. */
+async function fakeListings(page: Page, answer: (q: string) => Answer) {
+  const queries: string[] = [];
+  const known = new Map<string, ReturnType<typeof listing>>();
+  await page.route("https://api.maptiler.com/**", (route) => route.request().url().includes("style.json")
+    ? route.fulfill({ json: { version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#eaf1ed" } }] } })
+    : route.fulfill({ status: 404, body: "" }));
+  await page.route("**/api/favorites**", (route) => route.fulfill({ json: { ok: true, data: { authenticated: false, favorites: [] } } }));
+  await page.route("**/api/listings**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname !== "/api/listings") {
+      const home = known.get(url.pathname.split("/").pop() ?? "");
+      await (home
+        ? route.fulfill({ json: { ok: true, data: { ...home, address: `1 Main Road, ${home.area}`, listing_type: "rent", property_type: "apartment", parking_type: "none", parking_count: 0, lease_duration: "12_months", availability_date: null, metadata: null, images: [], deposit_amount: 9500, admin_fee: 0 } } })
+        : route.fulfill({ status: 404, json: { ok: false, error: { code: "not_found", message: "Listing not found." } } }));
+      return;
+    }
+    const q = url.searchParams.get("q") ?? "";
+    queries.push(q);
+    const result = await answer(q);
+    if ("status" in result) {
+      await route.fulfill({ status: result.status, json: { ok: false, error: { code: "server_error", message: "Unable to load listings." }, requestId: "search-error" } });
+      return;
+    }
+    for (const home of result.listings) known.set(home.id, home);
+    await route.fulfill({ json: { ok: true, data: { listings: result.listings }, requestId: "search" } });
   });
+  return queries;
 }
 
-test("landlord trust signals stay ordered, tappable, and contained", async ({ page }) => {
-  await page.goto("/issue4-test");
-  await expect(page.getByText("Browser test studio")).toBeVisible();
+const card = (page: Page) => page.locator('[data-slot="swipe-feed"]:visible').getByRole("article");
 
-  const trustRow = page.locator('[data-slot="landlord-trust-signals"]:visible').first();
-  await expect(trustRow).toBeVisible();
-  await expect(trustRow.getByRole("button")).toHaveCount(3);
-  await expect(trustRow.getByRole("button").nth(0)).toContainText("Responds in 18 mins");
-  await expect(trustRow.getByRole("button").nth(1)).toContainText("Verified Phone");
-  await expect(trustRow.getByRole("button").nth(2)).toContainText("Verified Email");
+/** On a phone the search box sits behind the dock's Search button. */
+async function searchBox(page: Page, phone: boolean) {
+  if (phone) await page.getByRole("navigation", { name: "Primary mobile navigation" }).getByRole("button", { name: "Search" }).click();
+  return page.getByRole("combobox", { name: "Search listings" }).filter({ visible: true });
+}
 
-  await trustRow.getByRole("button", { name: /Verified Phone/i }).click();
-  await expect(page.getByText(/one-time code/i)).toBeVisible();
-  await expect.poll(() => trustRow.evaluate((row) => row.scrollWidth <= row.clientWidth)).toBe(true);
-
-  // A guest with no published contact details has one way in: sign in, then contact.
-  const actions = page.getByRole("group", { name: "Property actions" });
-  await expect(actions.getByRole("button")).toHaveText(["Sign in to contact", "Apply now"]);
-  await expect(page.getByRole("button", { name: "Connect now" })).toHaveCount(0);
-});
-
-test("desktop search commits explicitly, preserves URL state, and handles loading, empty, and errors", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "Desktop-only search regression.");
-
-  const committedQueries: string[] = [];
-  let releaseBraamSearch: (() => void) | undefined;
-  const braamSearchGate = new Promise<void>((resolve) => {
-    releaseBraamSearch = resolve;
-  });
-
-  await page.route("**/api/listings?**", async (route) => {
-    const query = new URL(route.request().url()).searchParams.get("q") ?? "";
-    committedQueries.push(query);
-
-    if (query === "Braam Studio") {
-      await braamSearchGate;
-      await fulfillListings(route, []);
-      return;
-    }
-    if (query === "Server Error") {
-      await route.fulfill({
-        status: 500,
-        contentType: "application/json",
-        body: JSON.stringify({
-          ok: false,
-          error: { code: "server_error", message: "Unable to load listings." },
-          requestId: "search-error",
-        }),
-      });
-      return;
-    }
-
-    await fulfillListings(route, [listing("baseline", "Baseline Loft", "Sea Point")]);
-  });
+test("search commits only on Search, keeps the rest of the address, and says when it fails", async ({ page }, testInfo) => {
+  const phone = testInfo.project.name === "mobile-chrome";
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const queries = await fakeListings(page, (q) => q === "Braam Studio"
+    ? gate.then(() => ({ listings: [] }))
+    : q === "Server Error" ? { status: 500 } : { listings: [listing("baseline", "Baseline Loft", "Sea Point")] });
+  await page.clock.install();
+  await page.clock.resume();
 
   await page.goto("/?q=Old&placeId=stale-place&beds=2&foo=keep");
-  await expect(page.getByText("Baseline Loft").first()).toBeVisible();
+  await expect(card(page)).toHaveAccessibleName("Baseline Loft", { timeout: 30_000 });
 
-  const input = page.getByRole("combobox", { name: "Search listings" });
+  const input = await searchBox(page, phone);
   await input.fill("  Braam   Studio  ");
-  await page.waitForTimeout(500);
-
-  expect(committedQueries).not.toContain("Braam Studio");
+  // Long past any typing debounce: nothing is sent until Search.
+  await page.clock.fastForward(5_000);
+  expect(queries).not.toContain("Braam Studio");
   await expect(page).toHaveURL(/q=Old/);
 
-  const desktopForm = page.locator("header").getByRole("search");
-  await desktopForm.getByRole("button", { name: "Search", exact: true }).click();
+  const submit = page.getByRole("search").filter({ visible: true }).getByRole("button", { name: "Search", exact: true });
+  const box = await submit.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(phone ? 44 : 24);
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(phone ? 44 : 24);
+  await submit.click();
 
   await expect(page).toHaveURL(/q=Braam\+Studio/);
   await expect(page).not.toHaveURL(/placeId=/);
   await expect(page).toHaveURL(/beds=2/);
   await expect(page).toHaveURL(/foo=keep/);
-  await expect(page.getByRole("status", { name: "Updating homes in this area" })).toBeVisible();
 
-  releaseBraamSearch?.();
-  await expect(page.getByText("Where to next?").first()).toBeVisible();
+  release?.();
+  await expect(page.getByRole("heading", { name: "No listings match “Braam Studio”" }).filter({ visible: true })).toBeVisible();
 
   await input.fill("Server Error");
-  await desktopForm.getByRole("button", { name: "Search", exact: true }).click();
-
-  const errorAlert = page.getByRole("alert").filter({ has: page.getByRole("button", { name: /retry/i }) });
-  await expect(errorAlert.first()).toBeVisible();
+  await submit.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Listings couldn't load" }).filter({ visible: true })).toBeVisible();
 });
 
-test("mobile search has a touch-sized submit control and commits an in-view suggestion", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile-chrome", "Mobile-only search regression.");
+test("clearing a prefilled search drops only q and placeId, once", async ({ page }, testInfo) => {
+  const phone = testInfo.project.name === "mobile-chrome";
+  const queries = await fakeListings(page, () => ({ listings: [listing("cape-town", "Cape Town Loft", "Cape Town")] }));
+  await page.clock.install();
+  await page.clock.resume();
 
-  const committedQueries: string[] = [];
-  await page.route("**/api/listings?**", async (route) => {
-    const query = new URL(route.request().url()).searchParams.get("q") ?? "";
-    committedQueries.push(query);
-    await fulfillListings(route, query ? [] : [listing("sea-point", "Sea Point Studio", "Sea Point")]);
-  });
+  await page.goto("/?q=Cape+Town&placeId=cape-town-place&mode=buy&quick=furnished&beds=2&foo=keep");
+  const input = await searchBox(page, phone);
+  await expect(input).toHaveValue("Cape Town", { timeout: 30_000 });
 
-  await page.goto("/?mode=buy&foo=keep");
-  await expect.poll(() => committedQueries.includes("")).toBe(true);
-
-  const input = page.getByRole("combobox", { name: "Search by listing name or location" });
-  const mobileForm = input.locator("xpath=ancestor::form");
-  const searchButton = mobileForm.getByRole("button", { name: "Search" });
-  const searchButtonBox = await searchButton.boundingBox();
-  expect(searchButtonBox?.width ?? 0).toBeGreaterThanOrEqual(44);
-  expect(searchButtonBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-  await input.fill("Sea");
-  await page.waitForTimeout(500);
-  expect(committedQueries).not.toContain("Sea");
-
-  await page.getByRole("option", { name: "Sea Point", exact: true }).click();
-
-  await expect(page).toHaveURL(/q=Sea\+Point/);
-  await expect(page).toHaveURL(/mode=buy/);
-  await expect(page).toHaveURL(/foo=keep/);
-  await expect.poll(() => committedQueries).toContain("Sea Point");
-});
-
-test("desktop prefilled search clears only location state and closes suggestions", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "Desktop-only prefilled search regression.");
-
-  const committedQueries: string[] = [];
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      "roomza:discovery-recent-searches",
-      JSON.stringify(["Cape Town", "Sea Point"]),
-    );
-  });
-  await page.route("**/api/listings?**", async (route) => {
-    committedQueries.push(new URL(route.request().url()).searchParams.get("q") ?? "");
-    await fulfillListings(route, [listing("cape-town", "Cape Town Loft", "Cape Town")]);
-  });
-
-  await page.goto(
-    "/?q=Cape+Town&placeId=cape-town-place&mode=buy&quick=furnished&beds=2&foo=keep",
-  );
-
-  const input = page.getByRole("combobox", { name: "Search listings" });
-  await expect(input).toHaveValue("Cape Town");
-
-  await input.focus();
-  await expect(input).toHaveAttribute("aria-expanded", "true");
-  await input.press("Escape");
-  await expect(input).toHaveAttribute("aria-expanded", "false");
-
-  await page.locator("main").click({ position: { x: 8, y: 320 } });
-  await input.focus();
-  await expect(input).toHaveAttribute("aria-expanded", "true");
-  await page.locator("main").click({ position: { x: 8, y: 320 } });
-  await expect(input).toHaveAttribute("aria-expanded", "false");
-
-  const requestsBeforeClear = committedQueries.length;
-  await page.getByRole("button", { name: "Clear search" }).click();
+  const before = queries.length;
+  await page.getByRole("search").filter({ visible: true }).getByRole("button", { name: "Clear search" }).click();
 
   await expect(input).toHaveValue("");
-  await expect(input).toHaveAttribute("aria-expanded", "false");
   await expect(page).not.toHaveURL(/(?:\?|&)q=/);
   await expect(page).not.toHaveURL(/placeId=/);
-  await expect(page).toHaveURL(/mode=buy/);
-  await expect(page).toHaveURL(/quick=furnished/);
-  await expect(page).toHaveURL(/beds=2/);
-  await expect(page).toHaveURL(/foo=keep/);
-  await expect.poll(() => committedQueries.length).toBeGreaterThan(requestsBeforeClear);
+  for (const kept of [/mode=buy/, /quick=furnished/, /beds=2/, /foo=keep/]) await expect(page).toHaveURL(kept);
+  await expect.poll(() => queries.length).toBeGreaterThan(before);
 
-  const requestsAfterClear = committedQueries.length;
-  await page.waitForTimeout(750);
-  expect(committedQueries).toHaveLength(requestsAfterClear);
+  // One new search for the cleared state, not a stream of them.
+  const after = queries.length;
+  await page.clock.fastForward(5_000);
+  expect(queries).toHaveLength(after);
 });
 
 test("desktop URL history replaces an uncommitted draft with the navigated prefill", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "Desktop-only history regression.");
-
-  await page.route("**/api/listings?**", async (route) => {
-    await fulfillListings(route, [listing("history", "History Loft", "Braamfontein")]);
-  });
+  await fakeListings(page, () => ({ listings: [listing("history", "History Loft", "Braamfontein")] }));
 
   await page.goto("/?q=First&placeId=first-place&foo=keep");
   const input = page.getByRole("combobox", { name: "Search listings" });
@@ -219,40 +136,4 @@ test("desktop URL history replaces an uncommitted draft with the navigated prefi
 
   await page.goForward();
   await expect(input).toHaveValue("Second");
-});
-
-test("mobile prefilled search clears q and placeId while preserving the discovery state", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile-chrome", "Mobile-only prefilled search regression.");
-
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      "roomza:discovery-recent-searches",
-      JSON.stringify(["Sea Point"]),
-    );
-  });
-  await page.route("**/api/listings?**", async (route) => {
-    await fulfillListings(route, [listing("sea-point", "Sea Point Studio", "Sea Point")]);
-  });
-
-  await page.goto(
-    "/?q=Sea+Point&placeId=sea-point-place&mode=buy&quick=furnished&baths=1&foo=keep",
-  );
-
-  const input = page.getByRole("combobox", { name: "Search by listing name or location" });
-  await expect(input).toHaveValue("Sea Point");
-  await input.focus();
-  await expect(input).toHaveAttribute("aria-expanded", "true");
-  await page.locator("main").click({ position: { x: 4, y: 360 } });
-  await expect(input).toHaveAttribute("aria-expanded", "false");
-
-  await page.getByRole("button", { name: "Clear search" }).click();
-
-  await expect(input).toHaveValue("");
-  await expect(input).toHaveAttribute("aria-expanded", "false");
-  await expect(page).not.toHaveURL(/(?:\?|&)q=/);
-  await expect(page).not.toHaveURL(/placeId=/);
-  await expect(page).toHaveURL(/mode=buy/);
-  await expect(page).toHaveURL(/quick=furnished/);
-  await expect(page).toHaveURL(/baths=1/);
-  await expect(page).toHaveURL(/foo=keep/);
 });

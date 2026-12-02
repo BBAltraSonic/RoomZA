@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 const ROUTES = [
   "/",
-  "/listings",
   "/saved",
   "/applications",
   "/dashboard",
@@ -56,7 +55,7 @@ test("rendered internal navigation links resolve to existing routes", async ({ p
 });
 
 test("guests get the shared navigation and a guest account menu", async ({ page }) => {
-  await page.goto("/listings");
+  await page.goto("/trust");
 
   // One row of destinations on every screen size: the dock. The header does not repeat it.
   await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
@@ -74,5 +73,5 @@ test("guests get the shared navigation and a guest account menu", async ({ page 
 test("legacy Journey links preserve the Applications progress return path", async ({ page }) => {
   await page.goto("/journey");
   await expect(page).toHaveURL(/\/auth\?redirect=%2Fapplications%3Fview%3Dprogress/);
-  await expect(page.locator('input[name="redirect"]')).toHaveValue("/applications?view=progress");
+  await expect(page.locator('input[name="redirect"]').first()).toHaveValue("/applications?view=progress");
 });

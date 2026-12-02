@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
-import { DesktopFilterRow } from "./desktop-filter-row";
+import { DesktopFilterRow, homesShownAnnouncement } from "./desktop-filter-row";
 
 afterEach(cleanup);
 
@@ -101,5 +101,14 @@ describe("DesktopFilterRow", () => {
     );
 
     expect(screen.queryByRole("button", { name: "NSFAS" })).toBeNull();
+  });
+});
+
+describe("homesShownAnnouncement", () => {
+  it("reads as a sentence, naming a quick filter by its chip", () => {
+    expect(homesShownAnnouncement(2, "all")).toBe("2 homes shown.");
+    expect(homesShownAnnouncement(1, "all")).toBe("1 home shown.");
+    expect(homesShownAnnouncement(0, "nsfas-approved")).toBe("0 homes shown with NSFAS.");
+    expect(homesShownAnnouncement(3, "favourites")).toBe("3 homes shown with Saved.");
   });
 });

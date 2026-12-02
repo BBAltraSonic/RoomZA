@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description:
     "Explore rental listings across South Africa on an interactive map. Filter by area, price, and amenities to find your next home.",
   openGraph: {
-    title: "Browse Rentals on the Map — Pinpoints",
+    title: "Browse Rentals on the Map",
     description:
       "Explore rental listings across South Africa on an interactive map.",
   },

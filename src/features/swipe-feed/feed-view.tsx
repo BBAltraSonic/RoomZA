@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { FeedCard, type FeedCardHandle } from "./feed-card";
 import { FeedCardSkeleton } from "./feed-card-skeleton";
 import { FeedEmptyState, type FeedEmptyContext } from "./feed-empty-state";
+import { FeedResultsError, type FeedResultsErrorState } from "./feed-results-error";
 import type { FeedFilterSummary } from "./feed-filter-label";
 import { FeedOverlayControls } from "./feed-overlay-controls";
 import { useFeedRestart, useQueueReport, type FeedQueue } from "./feed-map";
@@ -57,6 +58,8 @@ export type FeedViewProps = {
   onClearFilters?: () => void;
   /** Where the feed is looking and what narrows it, for the empty state. */
   emptyContext?: FeedEmptyContext;
+  /** The search for listings failed. Shown in place of the empty state, never over cards already here. */
+  resultsError?: FeedResultsErrorState | null;
 };
 
 /**
@@ -65,7 +68,7 @@ export type FeedViewProps = {
  */
 export function FeedView({
   listings, openListingId, listingMode, initialListing, initialIntent, mapApiKey, surface, filters,
-  resultsLoading, toolbar, chips, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext,
+  resultsLoading, toolbar, chips, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext, resultsError,
 }: FeedViewProps) {
   const router = useRouter();
   const reducedMotion = Boolean(useReducedMotion());
@@ -205,6 +208,8 @@ export function FeedView({
           ))
         ) : resultsLoading && order.length === 0 ? (
           <FeedCardSkeleton label="Loading listings" className="absolute inset-0" />
+        ) : resultsError && order.length === 0 ? (
+          <FeedResultsError plural="listings" {...resultsError} />
         ) : (
           <FeedEmptyState
             noun={{ singular: "listing", plural: "listings" }}

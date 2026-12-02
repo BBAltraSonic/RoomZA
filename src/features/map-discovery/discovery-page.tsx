@@ -59,7 +59,7 @@ import { pushDiscoveryUrl, replaceDiscoveryUrl } from "./discovery-url";
 import type { ClusterPreviewPayload, MapViewProps } from "./map-view";
 import type { ViewportContext } from "./lib/viewport-context";
 import { useFavorites } from "./hooks/use-favorites";
-import { PropertyQuickFilters, propertyQuickFilterLabel } from "./desktop-filter-row";
+import { homesShownAnnouncement, PropertyQuickFilters, propertyQuickFilterLabel } from "./desktop-filter-row";
 import type { FilterState } from "./filter-bar";
 import { PropertyEmptyState } from "./property-empty-state";
 import { LocationSelector } from "./location-selector";
@@ -75,7 +75,7 @@ import { haversineKm, resolveDistanceOrigin } from "./lib/distance";
 import { shouldRequestInitialUserLocation } from "./lib/search-recenter";
 import { readVisitorLocation } from "./lib/visitor-location";
 import { formatBboxParam } from "./lib/format";
-import { discoveryRequestErrorMessage } from "./lib/request-status";
+import { discoveryRequestErrorMessage, emptyResultsErrorMessage } from "./lib/request-status";
 import { deriveMarkerListings } from "./lib/marker-sync";
 import { applyQuickFilters, loadRecentlyViewed, parseQuickFilters, recordRecentlyViewed, type RecentlyViewedEntry } from "./lib/quick-filters";
 import { FILTER_PARAM_KEYS, filtersFromSearchParams } from "./lib/filter-params";
@@ -1314,7 +1314,6 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   }, []);
 
   useEffect(() => {
-    router.prefetch("/listings");
     router.prefetch("/saved");
   }, [router]);
 
@@ -2053,7 +2052,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
         announcements={<>
           <h1 className="sr-only" tabIndex={-1}>Homes in view</h1>
           <p className="sr-only" aria-live="polite">
-            {filteredListings.length} homes shown for {activeQuickFilter.replaceAll("-", " ")}.
+            {homesShownAnnouncement(filteredListings.length, activeQuickFilter)}
           </p>
         </>}
         header={discoveryHeader}
@@ -2085,6 +2084,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
             restartToken={feedMapOn ? feedRestartToken : 0}
             onClearFilters={activeQuickFilter !== "all" || activeFilterCount > 0 ? () => { handleFilterChange({}); handleQuickFilterChange("all"); } : undefined}
             emptyContext={feedEmptyContext}
+            resultsError={listingError ? { message: emptyResultsErrorMessage(listingError), onRetry: handleRetry } : null}
           />
         ) : detailListing ? (surface) => surface === "desktop" ? (
           <div key={detailListing.id} className="h-full min-h-0">

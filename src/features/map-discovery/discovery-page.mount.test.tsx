@@ -8,7 +8,7 @@
  *    exactly once per load (guarded by the `hasAutoOpened` ref so re-renders
  *    and search-param churn never re-open it).
  *  - Req 5.5: on mount the discovery route prefetches its likely next routes,
- *    firing `router.prefetch("/listings")` and `router.prefetch("/saved")`
+ *    firing `router.prefetch("/saved")`
  *    exactly once each per mount.
  *
  * These are example-based component tests (not property tests). Mocks mirror the
@@ -209,17 +209,16 @@ describe("DiscoveryPage deep-link auto-open (Req 13.4)", () => {
 });
 
 describe("DiscoveryPage route prefetch on mount (Req 5.5)", () => {
-  it("prefetches /listings and /saved exactly once each per mount", async () => {
+  it("prefetches /saved exactly once per mount, and never the removed /listings page", async () => {
     render(<DiscoveryPage mapApiKey="test-key" />);
 
     await waitFor(() => {
-      expect(routerMock.prefetch).toHaveBeenCalledWith("/listings");
       expect(routerMock.prefetch).toHaveBeenCalledWith("/saved");
     });
 
     const listingsCalls = routerMock.prefetch.mock.calls.filter(([route]) => route === "/listings");
     const savedCalls = routerMock.prefetch.mock.calls.filter(([route]) => route === "/saved");
-    expect(listingsCalls).toHaveLength(1);
+    expect(listingsCalls).toHaveLength(0);
     expect(savedCalls).toHaveLength(1);
   });
 });

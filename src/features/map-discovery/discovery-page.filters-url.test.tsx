@@ -181,6 +181,7 @@ vi.mock("./hooks/use-favorites", () => ({
 let lastQuickFilter: QuickFilterKey | null = null;
 vi.mock("./desktop-filter-row", () => ({
   // The swipe feed opens on first render when it is on, and names the quick filter in its top row.
+  homesShownAnnouncement: (count: number) => `${count} homes shown.`,
   propertyQuickFilterLabel: (filter: QuickFilterKey) => filter,
   PropertyQuickFilters: ({ activeQuickFilter, onQuickFilterChange }: { activeQuickFilter: QuickFilterKey; onQuickFilterChange: (filter: QuickFilterKey) => void }) => { lastQuickFilter = activeQuickFilter; return <div><button onClick={() => onQuickFilterChange("furnished")}>quick-furnished</button><button onClick={() => onQuickFilterChange("all")}>quick-all</button></div>; },
 }));

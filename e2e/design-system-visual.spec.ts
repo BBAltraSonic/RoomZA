@@ -121,8 +121,8 @@ test.describe("inspiration-matched design system", () => {
               content: ".maplibregl-canvas, .maplibregl-control-container { visibility: hidden !important; }",
             });
           }
+          // toHaveScreenshot waits for two identical frames, so no fixed pause is needed.
           await page.evaluate(() => document.fonts.ready);
-          await page.waitForTimeout(750);
 
           // WebGL canvases are not stable screenshot content, so hide map
           // chrome above and mask only page imagery.
@@ -169,7 +169,6 @@ test.describe("inspiration-matched design system", () => {
         content: ".maplibregl-canvas, .maplibregl-control-container { visibility: hidden !important; }",
       });
       await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(750);
 
       const rail = page.getByLabel("Listings near the map");
       await expect(rail).toBeVisible();
