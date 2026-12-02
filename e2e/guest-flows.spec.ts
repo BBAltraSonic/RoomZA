@@ -140,10 +140,56 @@ test.describe("explore homes", () => {
 test.describe("explore specials", () => {
   test.skip(!feedOn, "Start the server with SWIPE_FEED=on to run the feed flows.");
 
+  test("S01 switching between homes and Specials, Places and Events keeps the area", async ({ page }) => {
+    const homeSearches = await fakeBackend(page);
+    const specialSearches: URL[] = [];
+    await page.route("**/api/saved-specials**", (route) => route.fulfill({ json: { authenticated: false, targets: [] } }));
+    await page.route("**/api/discovery/viewport**", (route) => {
+      const url = new URL(route.request().url());
+      specialSearches.push(url);
+      const [west, south, east, north] = url.searchParams.get("bbox")!.split(",").map(Number);
+      return route.fulfill({ json: { category: url.searchParams.get("category"), items: [], totalCount: 0, bounds: { west, south, east, north }, serverNow: new Date().toISOString() } });
+    });
+    const centre = (url: URL | undefined, key: string) => {
+      const [west, south, east, north] = url!.searchParams.get(key)!.split(",").map(Number);
+      return [(west + east) / 2, (south + north) / 2];
+    };
+
+    await page.goto("/");
+    await expect(currentCard(page)).toBeVisible({ timeout: 30_000 });
+    const [lng, lat] = centre(homeSearches.at(-1), "bbox");
+
+    await page.getByRole("navigation", { name: "Discovery categories" }).getByRole("link", { name: "Specials" }).click();
+    await expect(page).toHaveURL(/\/offers/);
+    await expect.poll(() => specialSearches.at(-1)?.searchParams.get("category")).toBe("shopping");
+    const [shopLng, shopLat] = centre(specialSearches.at(-1), "bbox");
+    expect(Math.abs(shopLng - lng)).toBeLessThan(0.01);
+    expect(Math.abs(shopLat - lat)).toBeLessThan(0.01);
+    await expect(page.getByRole("region", { name: "Map" }).first()).toBeVisible();
+
+    for (const [name, category] of [["Places", "tourism"], ["Events", "event"]] as const) {
+      // Places and Events sit in the Filters panel while the feed covers the results.
+      const types = page.getByRole("navigation", { name: "Special type" }).filter({ visible: true });
+      if (!(await types.isVisible())) await page.getByRole("button", { name: /^Filters/ }).click();
+      await types.getByRole("link", { name }).click();
+      await expect.poll(() => specialSearches.at(-1)?.searchParams.get("category")).toBe(category);
+      const [kindLng, kindLat] = centre(specialSearches.at(-1), "bbox");
+      expect(Math.abs(kindLng - lng)).toBeLessThan(0.01);
+      expect(Math.abs(kindLat - lat)).toBeLessThan(0.01);
+    }
+
+    const before = homeSearches.length;
+    await page.getByRole("navigation", { name: "Discovery categories" }).getByRole("link", { name: "Property" }).click();
+    await expect.poll(() => homeSearches.length).toBeGreaterThan(before);
+    const [backLng, backLat] = centre(homeSearches.at(-1), "bbox");
+    expect(Math.abs(backLng - lng)).toBeLessThan(0.01);
+    expect(Math.abs(backLat - lat)).toBeLessThan(0.01);
+  });
+
   test("S01 a failed Specials search says so and Try again searches again", async ({ page }) => {
     let searches = 0;
     await fakeBackend(page);
-    await page.route("**/api/saved-specials**", (route) => route.fulfill({ json: { ok: true, data: { authenticated: false, ids: [] } } }));
+    await page.route("**/api/saved-specials**", (route) => route.fulfill({ json: { authenticated: false, targets: [] } }));
     await page.route("**/api/discovery/viewport**", (route) => {
       searches += 1;
       return route.fulfill({ status: 503, json: { ok: false, error: { code: "unavailable", message: "Unavailable" } } });

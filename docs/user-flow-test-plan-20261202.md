@@ -149,7 +149,7 @@ The swipe feed on / with the map beside it. Start signed out.
   1. Visit /listings, /?view=map, /journey, /login, /signup, /register, /dashboard, /live-tours/anything, /viewings/anything/live, /lister/{id}.
 - **Expect:** Each redirects to its current page (map, /applications?view=progress, /auth, /post/listings, /viewings, /u/username).
 - **Status:** blocked: /lister needs a backend
-- **Notes:** All old links redirect correctly (e2e/guest-flows.spec.ts). /listings was still a list page; per your call it now redirects to the map, keeping ?mode=. /lister/{id} needs the service-role key to look up the username.
+- **Notes:** All old links redirect correctly (e2e/guest-flows.spec.ts). /listings was still a list page; per your call it now redirects to the map, keeping ?mode= (a678c40). /lister/{id} needs the service-role key to look up the username.
 
 ### D13 Neighbourhood page
 
@@ -172,7 +172,8 @@ The swipe feed on / with the map beside it. Start signed out.
 - **Steps:**
   1. From homes, switch to Specials, then Places, then Events, then back to homes.
 - **Expect:** The area you were looking at carries across; each tab shows its own feed; the map stays.
-- **Status:** todo
+- **Status:** fixed: 83ba38b
+- **Notes:** Area carries from homes to Specials, Places, Events and back, with the map kept (e2e/guest-flows.spec.ts). A failed Specials search said “No specials in this area yet”; now “Specials couldn't load” with Try again. Places and Events sit in the Filters panel while the feed is open.
 
 ### S02 Read a special
 
