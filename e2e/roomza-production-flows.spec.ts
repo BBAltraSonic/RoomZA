@@ -6,10 +6,11 @@ test("public discovery loads with security headers", async ({ page }) => {
   const contentSecurityPolicy = response?.headers()["content-security-policy"];
   expect(contentSecurityPolicy).toContain("default-src 'self'");
   expect(contentSecurityPolicy).toContain("https://api.maptiler.com");
-  expect(contentSecurityPolicy).toContain("https://*.gstatic.com");
-  expect(contentSecurityPolicy).toContain("worker-src blob:");
+  expect(contentSecurityPolicy).toContain("https://fonts.gstatic.com");
+  expect(contentSecurityPolicy).toContain("worker-src 'self' blob:");
+  expect(contentSecurityPolicy).not.toContain("jit.si");
   await expect(page.getByRole("main")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Map" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("region", { name: "Map", exact: true })).toBeVisible({ timeout: 20_000 });
 });
 
 test("public listings API uses production response envelope", async ({ request }) => {
@@ -34,7 +35,7 @@ test("signed document URL requires authentication", async ({ request }) => {
 test("admin workspace rejects non-admin sessions and preserves the return path", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/auth\?redirect=%2Fadmin/);
-  await expect(page.locator('input[name="redirect"]')).toHaveValue("/admin");
+  await expect(page.locator('input[name="redirect"]').first()).toHaveValue("/admin");
 });
 
 test("sensitive admin reveals require an authenticated AAL2 admin", async ({ request }) => {
@@ -47,40 +48,42 @@ test("CUJ-1 renter application journey preserves the protected return path", asy
   await page.goto("/applications");
 
   await expect(page).toHaveURL(/\/auth\?redirect=%2Fapplications/);
-  await expect(page.getByRole("heading", { name: "Continue to Pinpoints" })).toBeVisible();
-  await expect(page.locator('input[name="redirect"]')).toHaveValue("/applications");
+  await expect(page.getByRole("heading", { name: "Continue to Pinpoint" })).toBeVisible();
+  await expect(page.locator('input[name="redirect"]').first()).toHaveValue("/applications");
   await expect(page.locator("form").getByRole("button", { name: "Sign in" })).toBeVisible();
 });
 
 test("CUJ-2 landlord listing journey preserves the dashboard return path", async ({ page }) => {
   await page.goto("/dashboard/listings/new");
 
-  await expect(page).toHaveURL(/\/auth\?redirect=%2Fdashboard/);
-  await expect(page.getByRole("heading", { name: "Continue to Pinpoints" })).toBeVisible();
-  await expect(page.locator('input[name="redirect"]')).toHaveValue("/dashboard");
+  await expect(page).toHaveURL(/\/auth\?redirect=%2Fdashboard%2Flistings%2Fnew/);
+  await expect(page.getByRole("heading", { name: "Continue to Pinpoint" })).toBeVisible();
+  await expect(page.locator('input[name="redirect"]').first()).toHaveValue("/dashboard/listings/new");
 });
 
 test("CUJ-3 auth resilience rejects unsafe redirects and surfaces callback errors", async ({ page }) => {
   await page.goto("/auth?error=callback&redirect=https%3A%2F%2Fevil.example%2Fdashboard");
 
-  await expect(page.getByText("Authentication failed. Please sign in again.")).toBeVisible();
-  await expect(page.locator('input[name="redirect"]')).toHaveValue("/");
+  await expect(page.getByText("Sign-in didn’t finish. Please try again.")).toBeVisible();
+  await expect(page.locator('input[name="redirect"]').first()).toHaveValue("/");
   await expect(page.getByRole("link", { name: "Forgot your password?" })).toHaveAttribute("href", "/auth/forgot-password");
 });
 
-test("CUJ-4 mobile discovery renders the map-first shell without horizontal overflow", async ({ page }) => {
+test("CUJ-4 phone discovery opens on the feed without horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const response = await page.goto("/");
 
   expect(response?.ok()).toBe(true);
   await expect(page.getByRole("main")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Map" })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("combobox", { name: "Search by listing name or location" })).toBeVisible();
+  // On a phone the feed is the page; the map sits behind it until Map is chosen.
+  await expect(page.getByRole("region", { name: "Listing feed" })).toBeVisible({ timeout: 20_000 });
+  const dockSearch = page.getByRole("navigation", { name: "Primary mobile navigation" }).getByRole("button", { name: "Search" });
+  await expect(dockSearch).toBeVisible();
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 
-  const filterBox = await page.getByRole("button", { name: "Filter listings" }).boundingBox();
+  const filterBox = await page.getByRole("button", { name: /^Filters/ }).boundingBox();
   expect(filterBox?.width ?? 0).toBeGreaterThanOrEqual(44);
   expect(filterBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 });
