@@ -18,8 +18,8 @@ const chips = [
   "[&_[role=group]_a]:bg-media-surface/45 [&_[role=group]_button]:bg-media-surface/45",
   "[&_[role=group]_a]:text-media-foreground [&_[role=group]_button]:text-media-foreground",
   "[&_[role=group]_a]:backdrop-blur-md [&_[role=group]_button]:backdrop-blur-md",
-  // The main action is the one brand-amber chip.
-  "[&_[role=group]_[data-emphasis=primary]]:border-transparent [&_[role=group]_[data-emphasis=primary]]:bg-selection [&_[role=group]_[data-emphasis=primary]]:text-selection-foreground",
+  // The main action is the one solid white chip.
+  "[&_[role=group]_[data-emphasis=primary]]:border-transparent [&_[role=group]_[data-emphasis=primary]]:bg-[var(--brand-panel)] [&_[role=group]_[data-emphasis=primary]]:text-[var(--brand-charcoal)]",
 ].join(" ");
 
 /**
@@ -32,8 +32,8 @@ export function feedDockBarPadding(onPhoto: boolean) {
 }
 
 /**
- * Styles for the action row inside the dock: small chips on the photo (the main one brand
- * amber, which reads on a dark photo where navy would not), the usual flat bar once the
+ * Styles for the action row inside the dock: small chips on the photo (the main one solid
+ * white, which reads on a dark photo where navy would not), the usual flat bar once the
  * details scroll in.
  */
 export function feedDockBarClass(onPhoto: boolean) {

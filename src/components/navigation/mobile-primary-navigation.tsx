@@ -48,7 +48,7 @@ function CreateLink({ pathname, isAuthenticated }: { pathname: string; isAuthent
   return <Link prefetch={false} href={hrefFor(CREATE_HREF, isAuthenticated)} data-accent="brand"
     aria-current={active ? "page" : undefined}
     className={cn(iconButton, circleSize, elevation,
-      "pointer-events-auto bg-[var(--brand-amber)] text-[var(--brand-charcoal)] hover:brightness-105",
+      "pointer-events-auto bg-[var(--brand-panel)] text-[var(--brand-charcoal)] hover:brightness-95",
       active && "ring-2 ring-ink ring-offset-2 ring-offset-background")}>
     <Plus aria-hidden="true" className="size-6" strokeWidth={2.6} />
     <span className="sr-only">Create</span>
