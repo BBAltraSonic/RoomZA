@@ -20,7 +20,7 @@ export function MapLoadingSkeleton({ className }: { className?: string }) {
       style={{
         "--panel": "oklch(0.3 0.023 265)",
         "--accent": "oklch(0.27 0.022 265)",
-        "--forest": "var(--brand-amber)",
+        "--forest": "var(--brand-panel)",
         "--ink": "var(--brand-panel)",
         "--border": "oklch(0.42 0.023 265)",
       } as CSSProperties}

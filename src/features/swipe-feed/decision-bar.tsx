@@ -38,7 +38,7 @@ export function DecisionBar({ onPass, onSave, onUndo, saved, canUndo, disabled, 
   );
 }
 
-const railButton = "pointer-events-auto flex w-14 flex-col items-center gap-1 rounded-xl py-1 text-[11px] font-semibold text-media-foreground [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.55))] transition-transform duration-[var(--motion-fast)] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none";
+const railButton = "pointer-events-auto flex w-14 flex-col items-center gap-1 rounded-xl py-1 text-xs font-bold text-media-foreground [filter:drop-shadow(0_1px_3px_rgb(0_0_0/0.75))] transition-transform duration-[var(--motion-fast)] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none";
 
 /**
  * ♡ / ✕ / ↶ as a column of plain icons on the photo's right edge, in the manner of
@@ -58,15 +58,15 @@ export function FeedSideRail({ onPass, onSave, onUndo, saved, canUndo, disabled,
   return (
     <div role="group" aria-label="Decide on this listing" data-slot="feed-side-rail" className={cn("flex flex-col items-center gap-3", className)}>
       <button type="button" onClick={onSave} disabled={disabled} aria-label="Save" aria-pressed={saved} aria-keyshortcuts="ArrowRight" className={railButton}>
-        <Heart className={cn("size-8", saved && "fill-current text-selection")} strokeWidth={1.8} aria-hidden="true" />
+        <Heart className={cn("size-8", saved && "fill-current text-selection")} strokeWidth={2.5} aria-hidden="true" />
         <span aria-hidden="true">{saved ? "Saved" : "Save"}</span>
       </button>
       <button type="button" onClick={onPass} disabled={disabled} aria-label="Pass" aria-keyshortcuts="ArrowLeft" className={railButton}>
-        <X className="size-8" strokeWidth={1.8} aria-hidden="true" />
+        <X className="size-8" strokeWidth={2.5} aria-hidden="true" />
         <span aria-hidden="true">Pass</span>
       </button>
       <button type="button" onClick={onUndo} disabled={disabled || !canUndo} aria-label="Undo" aria-keyshortcuts="z" className={railButton}>
-        <Undo2 className="size-7" strokeWidth={1.8} aria-hidden="true" />
+        <Undo2 className="size-7" strokeWidth={2.5} aria-hidden="true" />
         <span aria-hidden="true">Undo</span>
       </button>
       {extra}

@@ -13,7 +13,7 @@ const chips = [
   "[&_[role=group]>*]:w-auto [&_[role=group]>*]:flex-none [&_[role=group]_[data-side]]:flex-none",
   "[&_[role=group]_a]:min-h-10 [&_[role=group]_button]:h-10 [&_[role=group]_button]:min-h-10 [&_[role=group]_button]:w-auto",
   "[&_[role=group]_a]:rounded-full [&_[role=group]_button]:rounded-full [&_[role=group]_a]:px-4 [&_[role=group]_button]:px-4",
-  "[&_[role=group]_a]:text-[13px] [&_[role=group]_button]:text-[13px]",
+  "[&_[role=group]_a]:text-sm [&_[role=group]_button]:text-sm [&_[role=group]_a]:font-bold [&_[role=group]_button]:font-bold",
   "[&_[role=group]_a]:border-media-foreground/25 [&_[role=group]_button]:border-media-foreground/25",
   "[&_[role=group]_a]:bg-media-surface/45 [&_[role=group]_button]:bg-media-surface/45",
   "[&_[role=group]_a]:text-media-foreground [&_[role=group]_button]:text-media-foreground",

@@ -135,6 +135,8 @@
 @theme inline {
   --color-selection: var(--selection);
   --color-selection-foreground: var(--selection-foreground);
+  --color-pin-selected: var(--pin-selected);
+  --color-pin-selected-foreground: var(--pin-selected-foreground);
   --color-brand-ink: var(--brand-ink);
   --color-forest: var(--forest);
   --color-mint: var(--mint);
@@ -250,7 +252,10 @@
   --brand-ink: oklch(0.46 0.095 75);
   --selection: var(--brand-amber);
   --selection-foreground: var(--brand-charcoal);
-  /* Pins sit on the map, not the page, so these stay the same in dark mode. */
+  /* Pins sit on the map, not the page, so these stay the same in dark mode.
+     The chosen pin keeps the brand amber: the other pins are already white. */
+  --pin-selected: var(--brand-amber);
+  --pin-selected-foreground: var(--brand-charcoal);
   --pin-live: oklch(0.47 0.14 38);
   --pin-live-foreground: oklch(0.96 0.02 40);
   --pin-instant: oklch(0.87 0.11 80);
@@ -416,6 +421,23 @@ body[data-navigation-focus="true"] {
   body[data-feed-map-view="true"] [data-slot="feed-area-search-bar"] { top: 4.5rem; }
 }
 
+/* Anything drawn on a feed photo sits on dark media in either theme, so its accent is white. */
+[data-slot="feed-media-stage"],
+[data-slot="feed-top-shade"] {
+  --selection: var(--brand-panel);
+  --selection-foreground: var(--brand-charcoal);
+}
+
+/* Controls on a feed photo: heavier strokes and text so they hold up on busy pictures. */
+[data-slot="feed-media-stage"] svg.lucide,
+[data-slot="feed-top-shade"] svg.lucide,
+[data-slot="feed-action-dock"][data-on-photo] svg.lucide {
+  stroke-width: 2.5;
+}
+[data-slot="feed-chips"][data-backdrop="media"] button {
+  font-weight: 700;
+}
+
 /* The feed's quick filter chips over a photo: frosted, so they read on bright and dark
    pictures alike. The chip that is on turns solid white. Over the plain page
    (the empty state) they keep their usual panel look. */
@@ -456,13 +478,16 @@ body[data-navigation-focus="true"] [data-mobile-navigation] {
 }
 
 .dark {
-  --brand-ink: var(--brand-amber);
+  /* Dark mode accents are white, not amber. */
+  --selection: var(--brand-panel);
+  --selection-foreground: var(--brand-charcoal);
+  --brand-ink: var(--brand-panel);
   --piko-face-bg: oklch(0.36 0.04 65);
-  --clay: var(--brand-amber);
+  --clay: var(--brand-panel);
   --forest: var(--primary);
   --forest-hover: oklch(0.91 0.006 84);
   --mint: var(--accent);
-  --moss: var(--brand-amber);
+  --moss: var(--brand-panel);
   --gold: var(--brand-amber);
   --ink: var(--brand-panel);
   --warm-surface: oklch(0.225 0.024 265);
@@ -485,13 +510,13 @@ body[data-navigation-focus="true"] [data-mobile-navigation] {
   --secondary-foreground: var(--foreground);
   --muted: oklch(0.33 0.025 265);
   --muted-foreground: oklch(0.78 0.017 265);
-  --accent: oklch(0.34 0.036 80);
-  --accent-foreground: var(--brand-amber);
+  --accent: oklch(0.34 0.022 265);
+  --accent-foreground: var(--brand-panel);
   --destructive: oklch(0.74 0.17 25);
   --destructive-foreground: oklch(0.22 0.02 165);
   --border: oklch(0.42 0.023 265);
   --input: oklch(0.56 0.02 265);
-  --ring: var(--brand-amber);
+  --ring: var(--brand-panel);
 
   --shadow-hairline: 0 0 0 1px oklch(0.86 0.008 265 / 8%);
   --shadow-control: var(--shadow-hairline), 0 1px 4px oklch(0.08 0.008 265 / 12%);
@@ -542,9 +567,11 @@ body[data-navigation-focus="true"] [data-mobile-navigation] {
   --ink: var(--brand-panel);
   --border: oklch(0.42 0.023 265);
   --warm-surface: oklch(0.3 0.023 265);
-  --forest: var(--brand-amber);
+  --forest: var(--brand-panel);
   --primary-foreground: var(--brand-charcoal);
-  --ring: var(--brand-amber);
+  --ring: var(--brand-panel);
+  --selection: var(--brand-panel);
+  --selection-foreground: var(--brand-charcoal);
 }
 @media (min-width: 1024px) {
   [data-discovery-map-body]:has([data-slot="desktop-floating-details"]) [data-slot="map-controls"] {
@@ -592,7 +619,7 @@ body[data-navigation-focus="true"] [data-mobile-navigation] {
   }
 
   ::selection {
-    background: color-mix(in oklch, var(--brand-amber) 35%, transparent);
+    background: color-mix(in oklch, var(--selection) 35%, transparent);
     color: var(--ink);
   }
 

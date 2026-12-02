@@ -38,7 +38,7 @@ export function MobileAreaSpotlight({
 
       <div className="relative z-10 flex h-full max-w-[63%] flex-col items-start">
         <p className="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wide text-[var(--spotlight-muted)]">
-          <span className="size-1.5 rounded-full bg-gold ring-[3px] ring-gold/15" aria-hidden="true" />
+          <span className="size-1.5 rounded-full bg-[var(--spotlight-ink)] ring-[3px] ring-[var(--spotlight-ink)]/15" aria-hidden="true" />
           Current area
         </p>
         <h2 className="mt-1.5 line-clamp-2 text-balance font-heading text-[17px] font-semibold leading-[1.05] tracking-[-0.02em]">
@@ -48,7 +48,7 @@ export function MobileAreaSpotlight({
         <button
           type="button"
           onClick={onOpenFirstListing}
-          className="mt-auto inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-gold/80 bg-gold px-3 text-xs font-semibold text-ink shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] duration-[220ms] ease-[var(--ease-out-expo)] hover:bg-gold/90 hover:shadow-[var(--shadow-card)] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--spotlight-ink)] motion-reduce:transform-none motion-reduce:transition-colors"
+          className="mt-auto inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent bg-[var(--brand-panel)] px-3 text-xs font-semibold text-[var(--brand-charcoal)] shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] duration-[220ms] ease-[var(--ease-out-expo)] hover:brightness-95 hover:shadow-[var(--shadow-card)] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--spotlight-ink)] motion-reduce:transform-none motion-reduce:transition-colors"
         >
           View first home
           <ArrowRight className="size-3.5" aria-hidden="true" />
