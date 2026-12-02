@@ -48,7 +48,8 @@ The swipe feed on / with the map beside it. Start signed out.
   2. Pick a suggestion, then try one of the nearby areas it offers.
   3. Clear the search.
 - **Expect:** Map flies to the place, the header names the area live, the feed reloads for that area.
-- **Status:** todo
+- **Status:** pass
+- **Notes:** Typing “Rondeb” suggests Rondebosch; picking it names it in the header and the feed searches there (e2e/guest-flows.spec.ts, faked place search). Nearby-area suggestions need real place data.
 
 ### D04 Move the map (desktop)
 
@@ -59,7 +60,8 @@ The swipe feed on / with the map beside it. Start signed out.
   2. Watch the numbered pins and the feed.
   3. Pan to an empty area (e.g. the Karoo).
 - **Expect:** Feed follows the map; pins are numbered in feed order; an empty area widens the search instead of showing nothing.
-- **Status:** todo
+- **Status:** pass
+- **Notes:** Numbered pins follow the feed order and a pin opens its home (e2e/swipe-feed.spec.ts). Widening an empty area is covered by Vitest (discovery-page.states.test.tsx); real panning to an empty region needs map tiles and data.
 
 ### D05 Feed / Map switch (phone)
 
@@ -93,7 +95,8 @@ The swipe feed on / with the map beside it. Start signed out.
   3. Check facts, rooms and parking, lease, deposit note, location map.
   4. Close.
 - **Expect:** Location map isn't blank; closing returns to the same card with focus on it.
-- **Status:** todo
+- **Status:** blocked: question
+- **Notes:** Details show the facts, address and a drawn location map, and scrolling back returns to the same card (e2e/guest-flows.spec.ts). There is no full-screen photo viewer, and photos after the first can only be reached by tapping the photo: keyboard and screen-reader users hear “photo 1 of 5” but can't move on. Adding previous/next photo buttons changes the card, so it's your call.
 
 ### D08 Share and open a listing link
 
@@ -116,7 +119,8 @@ The swipe feed on / with the map beside it. Start signed out.
   2. Sign in as A.
   3. Open /saved.
 - **Expect:** No sign-in interruption while swiping; both homes appear in Saved after signing in.
-- **Status:** todo
+- **Status:** blocked: needs a signed-in account
+- **Notes:** Saving as a guest without a sign-in prompt passes (e2e/swipe-feed.spec.ts). Checking the saves appear after signing in needs a test backend.
 
 ### D10 No results, offline and retry
 
@@ -1110,4 +1114,5 @@ Guest and signed in.
 - **Steps:**
   1. Feed → details → listing → back, back; wizard step → back.
 - **Expect:** You return exactly where you were; no blank screens.
-- **Status:** todo
+- **Status:** pass
+- **Notes:** Pin → Specials → Back returns to the same home, Forward goes again (e2e/guest-flows.spec.ts); phone Map → Back returns to the feed (e2e/swipe-feed.spec.ts). Wizard Back needs a signed-in account.

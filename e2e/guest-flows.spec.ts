@@ -104,6 +104,60 @@ test.describe("explore homes", () => {
     expect(searches.at(-1)?.searchParams.has("maxPrice")).toBe(false);
   });
 
+  test("D07 details show the facts, a drawn location map and a way back to the card", async ({ page }) => {
+    const tiles: string[] = [];
+    await fakeBackend(page);
+    // A drawn tile, so the map preview is not blank.
+    await page.route("https://api.maptiler.com/maps/**/256/**", (route) => {
+      tiles.push(route.request().url());
+      return route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+    });
+    await page.goto("/");
+    await expect(currentCard(page)).toBeVisible({ timeout: 30_000 });
+    const id = await currentCard(page).getAttribute("data-listing-id");
+
+    await currentCard(page).getByRole("button", { name: "Details" }).click();
+    const location = currentCard(page).getByRole("region", { name: "Location" });
+    await expect(location).toContainText("4 Oak Avenue, Parkhurst");
+    await expect(currentCard(page).getByRole("heading", { name: "Due before move-in" })).toBeVisible();
+    await expect.poll(() => tiles.length).toBeGreaterThan(0);
+    await expect(location.locator("img").first()).toHaveJSProperty("complete", true);
+    expect(await location.locator("img").first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+
+    // Back to the top of the same card.
+    await currentCard(page).evaluate((card) => card.scrollTo({ top: 0 }));
+    await expect(currentCard(page)).toHaveAttribute("data-listing-id", id!);
+    await expect(currentCard(page).getByRole("button", { name: "Details" })).toBeInViewport();
+  });
+
+  test("D03 searching a suburb moves the feed there and names it", async ({ page }) => {
+    const searches = await fakeBackend(page);
+    const rondebosch = {
+      id: "6f1e2d3c-4b5a-4987-8765-43210fedcba9", providerId: "e2e-rondebosch", label: "Rondebosch",
+      secondaryLabel: "Cape Town, Western Cape", fullAddress: "Rondebosch, Cape Town, Western Cape",
+      center: { lat: -33.9625, lng: 18.4747 }, bounds: { west: 18.455, south: -33.975, east: 18.495, north: -33.95 },
+    };
+    await page.route("**/api/discovery/places**", (route) => {
+      const url = new URL(route.request().url());
+      const q = (url.searchParams.get("q") ?? "").toLowerCase();
+      const places = url.pathname === "/api/discovery/places" && q && "rondebosch".startsWith(q) ? [rondebosch] : [];
+      return route.fulfill({ json: { data: { places, recentPlaces: [] } } });
+    });
+    await page.goto("/");
+    await expect(currentCard(page)).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole("button", { name: /^Location:/ }).click();
+    await page.getByRole("combobox", { name: "Search South African locations" }).filter({ visible: true }).fill("Rondeb");
+    await page.getByRole("option", { name: /Rondebosch/ }).filter({ visible: true }).first().click();
+
+    await expect(page.getByRole("button", { name: /^Location: .*Rondebosch/ })).toBeVisible();
+    await expect.poll(() => {
+      const box = searches.at(-1)?.searchParams.get("bbox")?.split(",").map(Number);
+      return box ? Math.abs((box[1]! + box[3]!) / 2 - rondebosch.center.lat) < 0.05 && Math.abs((box[0]! + box[2]!) / 2 - rondebosch.center.lng) < 0.05 : false;
+    }).toBe(true);
+    await expect(currentCard(page)).toBeVisible();
+  });
+
   test("D10 a failed search says so and Try again recovers", async ({ page }) => {
     let offline = true;
     await fakeBackend(page, () => (offline ? "offline" : RENT));
@@ -134,6 +188,34 @@ test.describe("explore homes", () => {
     await search.blur();
     await page.keyboard.press("ArrowLeft");
     await expect(currentCard(page)).not.toHaveAttribute("data-listing-id", first!);
+  });
+});
+
+test.describe("back and forward", () => {
+  test.skip(!feedOn, "Start the server with SWIPE_FEED=on to run the feed flows.");
+
+  test("U04 Back from another page returns to the same home, and Forward goes again", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "Pins sit beside the feed on desktop.");
+    await fakeBackend(page);
+    await page.route("**/api/saved-specials**", (route) => route.fulfill({ json: { authenticated: false, targets: [] } }));
+    await page.route("**/api/discovery/viewport**", (route) => route.fulfill({ status: 503, json: { ok: false } }));
+    await page.goto("/");
+    await expect(currentCard(page)).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole("button", { name: /^City loft - / }).click();
+    await expect(currentCard(page)).toHaveAccessibleName("City loft");
+    await expect(page).toHaveURL(/listingId=guest-b/);
+
+    await page.getByRole("navigation", { name: "Discovery categories" }).getByRole("link", { name: "Specials" }).click();
+    await expect(page).toHaveURL(/\/offers/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/listingId=guest-b/);
+    await expect(currentCard(page)).toHaveAccessibleName("City loft");
+
+    await page.goForward();
+    await expect(page).toHaveURL(/\/offers/);
+    await expect(page.getByRole("region", { name: "Map" }).first()).toBeVisible();
   });
 });
 
