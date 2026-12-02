@@ -188,7 +188,8 @@ The swipe feed on / with the map beside it. Start signed out.
   2. Tap Directions.
   3. Tap the WhatsApp button.
 - **Expect:** Full terms and dates show; Directions opens a maps destination (not JSON); contact is WhatsApp only.
-- **Status:** todo
+- **Status:** blocked: needs a test database
+- **Notes:** Special pages are rendered on the server from the database, so they can't be faked in the browser.
 
 ### S03 Save a special
 
@@ -198,7 +199,8 @@ The swipe feed on / with the map beside it. Start signed out.
   1. Save a special as a guest, sign in, open /saved?tab=specials.
   2. Unsave it.
 - **Expect:** Saved special appears under the Specials tab and disappears on unsave.
-- **Status:** todo
+- **Status:** blocked: needs a signed-in account
+- **Notes:** The guest half (save without signing in) needs a special in the feed, which needs data; the signed-in half needs an account.
 
 ### S04 Open special, place and event links
 
@@ -219,7 +221,8 @@ The swipe feed on / with the map beside it. Start signed out.
   1. Find (or create in O01) a special that starts tomorrow and one that has ended.
   2. Open their links directly.
 - **Expect:** Neither shows in the feed; the ended one says it has ended.
-- **Status:** todo
+- **Status:** blocked: needs a test database
+- **Notes:** Needs specials seeded with start and end dates (use dates in the seed, not real time).
 
 ### S06 Report a special
 
@@ -228,7 +231,7 @@ The swipe feed on / with the map beside it. Start signed out.
 - **Steps:**
   1. Tap Report signed out, sign in, finish the report.
 - **Expect:** You come back to the special with the report form, and get a clear success message.
-- **Status:** todo
+- **Status:** blocked: needs a signed-in account
 
 ## Account and sign-in
 
