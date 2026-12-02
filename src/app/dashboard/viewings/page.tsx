@@ -10,6 +10,7 @@ import { getLandlordViewings } from "@/features/viewings/actions/get-landlord-vi
 import { ViewingScheduler } from "@/features/viewings/components/viewing-scheduler";
 import { getAllApplicants } from "@/features/applications/actions";
 import { getMyListings } from "@/features/listings/actions";
+import { ViewingHoursEditor } from "@/features/showings/viewing-hours-editor";
 import { applicationStatuses } from "@/features/listings/insights";
 import { requireAnyPersona } from "@/lib/auth";
 import { PROPERTY_LISTINGS_HREF } from "@/features/marketplace/my-listings";
@@ -87,6 +88,16 @@ export default async function ViewingsPage() {
           }
         />
       )}
+
+      {hasListings ? (
+        <section aria-labelledby="viewing-hours-heading" className="mt-8 rounded-2xl border border-border bg-panel px-5 py-5 shadow-[var(--elevation-1)] sm:px-6">
+          <h2 id="viewing-hours-heading" className="text-lg font-bold tracking-tight text-ink">When renters can book</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+            These hours apply to all your listings. Renters only see Book a viewing slots inside them.
+          </p>
+          <ViewingHoursEditor className="mt-4" />
+        </section>
+      ) : null}
     </AppShell>
   );
 }
