@@ -23,7 +23,7 @@ export function FeedViewSwitch({ value, onChange, className }: { value: FeedView
         return (
           <button key={mode} type="button" aria-label={mode === "feed" ? "Feed" : "Map"} aria-pressed={active}
             onClick={() => { if (!active) onChange(mode); }}
-            className={cn(option, active ? "bg-[var(--brand-amber)] text-[var(--brand-charcoal)]" : "text-[var(--muted-foreground)] hover:text-[var(--ink)]")}>
+            className={cn(option, active ? "bg-[var(--brand-panel)] text-[var(--brand-charcoal)]" : "text-[var(--muted-foreground)] hover:text-[var(--ink)]")}>
             <Icon className="size-[18px]" strokeWidth={2} aria-hidden="true" />
           </button>
         );

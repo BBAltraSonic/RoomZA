@@ -13,13 +13,13 @@ const chips = [
   "[&_[role=group]>*]:w-auto [&_[role=group]>*]:flex-none [&_[role=group]_[data-side]]:flex-none",
   "[&_[role=group]_a]:min-h-10 [&_[role=group]_button]:h-10 [&_[role=group]_button]:min-h-10 [&_[role=group]_button]:w-auto",
   "[&_[role=group]_a]:rounded-full [&_[role=group]_button]:rounded-full [&_[role=group]_a]:px-4 [&_[role=group]_button]:px-4",
-  "[&_[role=group]_a]:text-[13px] [&_[role=group]_button]:text-[13px]",
+  "[&_[role=group]_a]:text-sm [&_[role=group]_button]:text-sm [&_[role=group]_a]:font-bold [&_[role=group]_button]:font-bold",
   "[&_[role=group]_a]:border-media-foreground/25 [&_[role=group]_button]:border-media-foreground/25",
   "[&_[role=group]_a]:bg-media-surface/45 [&_[role=group]_button]:bg-media-surface/45",
   "[&_[role=group]_a]:text-media-foreground [&_[role=group]_button]:text-media-foreground",
   "[&_[role=group]_a]:backdrop-blur-md [&_[role=group]_button]:backdrop-blur-md",
-  // The main action is the one brand-amber chip.
-  "[&_[role=group]_[data-emphasis=primary]]:border-transparent [&_[role=group]_[data-emphasis=primary]]:bg-selection [&_[role=group]_[data-emphasis=primary]]:text-selection-foreground",
+  // The main action is the one solid white chip.
+  "[&_[role=group]_[data-emphasis=primary]]:border-transparent [&_[role=group]_[data-emphasis=primary]]:bg-[var(--brand-panel)] [&_[role=group]_[data-emphasis=primary]]:text-[var(--brand-charcoal)]",
 ].join(" ");
 
 /**
@@ -32,8 +32,8 @@ export function feedDockBarPadding(onPhoto: boolean) {
 }
 
 /**
- * Styles for the action row inside the dock: small chips on the photo (the main one brand
- * amber, which reads on a dark photo where navy would not), the usual flat bar once the
+ * Styles for the action row inside the dock: small chips on the photo (the main one solid
+ * white, which reads on a dark photo where navy would not), the usual flat bar once the
  * details scroll in.
  */
 export function feedDockBarClass(onPhoto: boolean) {

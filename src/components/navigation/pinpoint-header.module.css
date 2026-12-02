@@ -125,21 +125,23 @@
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .category,
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .category[aria-current="page"] {
     position: relative; flex: none; min-height: 44px; padding-inline: 2px; background: transparent;
-    color: oklch(1 0 0 / 72%); font-size: 15px; font-weight: 650; text-shadow: 0 1px 3px oklch(0 0 0 / 55%);
+    color: oklch(1 0 0 / 82%); font-size: 16px; font-weight: 750; text-shadow: 0 1px 4px oklch(0 0 0 / 70%);
   }
-  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .category[aria-current="page"] { color: oklch(1 0 0); font-weight: 750; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .category[aria-current="page"] { color: oklch(1 0 0); font-weight: 850; }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .category[aria-current="page"]::after {
-    content: ""; position: absolute; left: 50%; bottom: 6px; width: 20px; height: 2px; margin-left: -10px;
-    border-radius: 2px; background: currentColor; box-shadow: 0 1px 3px oklch(0 0 0 / 45%);
+    content: ""; position: absolute; left: 50%; bottom: 5px; width: 22px; height: 3px; margin-left: -11px;
+    border-radius: 3px; background: currentColor; box-shadow: 0 1px 3px oklch(0 0 0 / 45%);
   }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .count { display: none; }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters { right: 64px; }
   /* Filters is a plain icon too; the count of filters that are on sits on its corner. */
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button {
     position: relative; width: 44px; min-width: 44px; padding: 0; border-color: transparent; background: transparent;
-    color: oklch(1 0 0); filter: drop-shadow(0 1px 2px oklch(0 0 0 / 60%));
+    color: oklch(1 0 0); filter: drop-shadow(0 1px 3px oklch(0 0 0 / 75%));
+    /* Its count badge sits on the photo too, so it is white like the rest. */
+    --selection: var(--brand-panel); --selection-foreground: var(--brand-charcoal);
   }
-  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button svg { width: 22px; height: 22px; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button svg { width: 24px; height: 24px; stroke-width: 2.5; }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button > [class*="bg-selection"] { position: absolute; top: 2px; right: 0; }
   /* No photo under the row (the feed's empty state): on the light page white text washes
      out, so the tabs and Filters take the page's charcoal and drop the photo shadow.

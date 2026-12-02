@@ -70,7 +70,7 @@
 .popupCard { width: min(370px, calc(100vw - 32px)); }
 .marker { position: relative; display: flex; min-height: 48px; max-width: 264px; align-items: center; gap: 8px; border: 2px solid var(--special-panel); border-radius: 999px; padding: 4px 14px 4px 4px; background: var(--special-panel); color: var(--special-ink); box-shadow: 0 3px 8px oklch(20% .02 265 / .24); }
 .marker::after { position: absolute; bottom: -7px; left: calc(50% - 6px); width: 12px; height: 12px; content: ""; transform: rotate(45deg); background: inherit; z-index: -1; }
-.marker[aria-pressed="true"] { background: var(--selection); border-color: var(--selection); color: var(--selection-foreground); }
+.marker[aria-pressed="true"] { background: var(--pin-selected); border-color: var(--pin-selected); color: var(--pin-selected-foreground); }
 .markerInitial { --special-marker-ring: var(--brand-amber); display: flex; width: 36px; height: 36px; align-items: center; justify-content: center; flex: none; border: 3px solid var(--special-marker-ring, var(--special-forest)); border-radius: 50%; background: var(--selection); color: var(--selection-foreground); font-size: 15px; font-weight: 800; box-shadow: 0 0 0 2px var(--special-panel); }
 .markerLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 800; }
 .markerText { display: flex; min-width: 0; flex-direction: column; gap: 2px; text-align: left; }

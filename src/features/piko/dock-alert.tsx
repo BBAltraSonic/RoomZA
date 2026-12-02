@@ -96,7 +96,7 @@ export function PikoDockAlert({ onDesktop = false }: { onDesktop?: boolean }) {
           {several ? `${alert.count} new homes match your saved searches.` : alert.item.message}
         </p>
         <Link prefetch={false} href={href} onClick={dismiss}
-          className="mt-2 inline-flex rounded-full bg-[var(--brand-amber)] px-3 py-1 text-xs font-semibold text-[var(--brand-charcoal)] outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          className="mt-2 inline-flex rounded-full bg-selection px-3 py-1 text-xs font-semibold text-selection-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {several ? `See all ${alert.count}` : "See the match"}
         </Link>
         <button type="button" aria-label="Dismiss" onClick={dismiss}

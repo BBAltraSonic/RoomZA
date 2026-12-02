@@ -98,29 +98,29 @@ export function SpecialFeedCard({
           style={{ opacity: "var(--swipe-pass-opacity, 0)" }}>Pass</span>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-media-surface/90 via-media-surface/45 to-transparent pl-4 pr-20 pt-24" style={{ paddingBottom: FEED_DOCK_CLEARANCE }}>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-media-muted">{label}{upcoming ? " · Upcoming" : ""}</p>
-          <h2 id={titleId} className="mt-1 line-clamp-2 text-lg font-bold leading-snug tracking-tight [text-shadow:0_1px_3px_rgb(0_0_0/0.45)]">{shown.title}</h2>
+          <p className="text-xs font-bold uppercase tracking-wide text-media-foreground/90 [text-shadow:0_1px_4px_rgb(0_0_0/0.7)]">{label}{upcoming ? " · Upcoming" : ""}</p>
+          <h2 id={titleId} className="mt-1 line-clamp-2 text-xl font-extrabold leading-snug tracking-tight [text-shadow:0_1px_4px_rgb(0_0_0/0.7)]">{shown.title}</h2>
           {shown.priceCents !== undefined ? (
-            <p className="mt-0.5 text-base font-bold">
+            <p className="mt-0.5 text-lg font-extrabold [text-shadow:0_1px_4px_rgb(0_0_0/0.7)]">
               {formatDealPrice(shown.priceCents)}
               {shown.originalPriceCents !== undefined && shown.originalPriceCents > shown.priceCents ? (
-                <span className="ml-2 text-sm font-medium text-media-muted line-through">{formatDealPrice(shown.originalPriceCents)}</span>
+                <span className="ml-2 text-sm font-semibold text-media-foreground/80 line-through">{formatDealPrice(shown.originalPriceCents)}</span>
               ) : null}
             </p>
           ) : null}
-          <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-media-muted">
-            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+          <p className="mt-1 flex items-center gap-1.5 truncate text-sm font-semibold text-media-foreground/90 [text-shadow:0_1px_4px_rgb(0_0_0/0.7)]">
+            <MapPin className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{shown.identity}</span>
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-media-muted">
-            <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-media-foreground/90 [text-shadow:0_1px_4px_rgb(0_0_0/0.7)]">
+            <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
             <span>{upcoming ? "Starts " + formatEntryTimeSast(shown.startsAt) : "Until " + formatEntryTimeSast(shown.endsAt)}</span>
           </p>
           <button
             type="button"
             aria-controls={detailsId}
             onClick={() => scrollRef.current?.scrollTo({ top: scrollRef.current.clientHeight * 0.6, behavior: reducedMotion ? "auto" : "smooth" })}
-            className="pointer-events-auto -ml-1 mt-1 flex min-h-11 items-center gap-1 rounded-full px-1 text-xs font-semibold text-media-muted hover:text-media-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="pointer-events-auto -ml-1 mt-1 flex min-h-11 items-center gap-1 rounded-full px-1 text-sm font-bold text-media-foreground/90 [text-shadow:0_1px_4px_rgb(0_0_0/0.7)] hover:text-media-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronUp className="size-4" aria-hidden="true" />
             Details

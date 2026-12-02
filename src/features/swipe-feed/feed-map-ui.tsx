@@ -60,7 +60,7 @@ export function FeedMapKey({ className }: { className?: string }) {
       </div>
       <ul className="space-y-1.5 pb-1 pr-2">
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-4 w-7 shrink-0 rounded-full bg-selection" />
+          <span aria-hidden="true" className="h-4 w-7 shrink-0 rounded-full bg-pin-selected" />
           On screen in the feed
         </li>
         <li className="flex items-center gap-2">

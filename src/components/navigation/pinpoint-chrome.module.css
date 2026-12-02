@@ -1,4 +1,4 @@
-.palette { --lime: var(--brand-amber); --mark-accent: var(--brand-charcoal); }
+.palette { --lime: var(--brand-panel); --mark-accent: var(--brand-charcoal); }
 /* The reference header stays dark in either content theme. Menus and search
    inherit a coherent dark control palette, while the category row stays light. */
 .topRow, .workspaceRow, .onChrome {
@@ -7,10 +7,13 @@
   --panel: oklch(0.27 0.022 265);
   --border: oklch(0.4 0.022 265);
   --muted: oklch(0.33 0.022 265);
-  --forest: var(--brand-amber);
+  --forest: var(--brand-panel);
   --primary-foreground: var(--brand-charcoal);
-  --ring: var(--brand-amber);
+  --ring: var(--brand-panel);
   --accent: var(--muted);
+  /* The chrome is always dark, so its accent is white in either theme. */
+  --selection: var(--brand-panel);
+  --selection-foreground: var(--brand-charcoal);
 }
 .header {
   background: var(--brand-charcoal);
@@ -34,22 +37,22 @@
 .actions > div { position: relative; display: flex; align-items: center; flex: none; }
 .icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--ink); }
 .add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; border-radius: 999px; padding: 0 16px; border: 1px solid var(--border); background: var(--panel); color: var(--ink); font-weight: 750; white-space: nowrap; }
-.icon:hover { background: var(--muted); color: var(--brand-amber); }
+.icon:hover { background: var(--muted); color: var(--ink); }
 .iconBadgeAnchor { position: relative; display: flex; align-items: center; justify-content: center; }
 .iconBadge { position: absolute; left: 8px; bottom: 8px; min-width: 17px; padding: 1px 4px; border-radius: 12px; background: var(--selection); color: var(--selection-foreground); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
 .add { background: var(--brand-panel); color: var(--brand-charcoal); border-color: transparent; }
-.add:hover { background: var(--brand-amber); }
+.add:hover { background: oklch(0.9 0.006 84.6); }
 .add:disabled { opacity: .55; cursor: not-allowed; }
 .header a:focus-visible, .header button:focus-visible, .brandLink:focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
 .workspaceRow { display: flex; align-items: center; gap: 16px; min-height: 44px; }
 .workspaceNavigation { position: relative; display: flex; flex: 1; min-width: 0; align-items: center; gap: 4px; }
 /* The selected destination's pill: one element that slides between links (useSlidingIndicator).
    Until it is placed, the selected link draws its own pill, so the first paint still shows it. */
-.workspaceIndicator { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--brand-amber); opacity: 0; pointer-events: none; }
+.workspaceIndicator { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--brand-panel); opacity: 0; pointer-events: none; }
 .workspaceIndicator[data-ready="true"] ~ .workspaceLink[aria-current="page"],
 .workspaceIndicator[data-ready="true"] ~ .workspaceLink[aria-current="page"]:hover { background: transparent; }
 .workspaceLink { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 10px; border-radius: 999px; color: var(--muted-foreground); font-weight: 700; white-space: nowrap; }
-.workspaceLink[aria-current="page"] { background: var(--brand-amber); color: var(--brand-charcoal); }
+.workspaceLink[aria-current="page"] { background: var(--brand-panel); color: var(--brand-charcoal); }
 .workspaceLink:hover { background: var(--muted); color: var(--ink); }
 .workspaceLink[aria-current="page"]:hover { background: var(--forest); color: var(--primary-foreground); }
 .workspaceIcon { width: 18px; height: 18px; flex: none; }

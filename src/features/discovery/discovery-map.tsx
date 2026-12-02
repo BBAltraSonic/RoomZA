@@ -170,7 +170,7 @@ const PointMarker = memo(function PointMarker({ point, selected, previewed, dimm
       {designed && shown === "dot" ? (
         <button type="button" aria-label={label} aria-pressed={selected} onClick={() => onSelect(point.id)} disabled={timing?.ended} {...preview} style={style} data-pin-mode="dot"
           className={cn("flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-55", motion)}>
-          <span aria-hidden="true" className="relative size-4 rounded-full border-2 border-panel bg-selection shadow-[var(--elevation-1)] ring-2 ring-[var(--special-marker-ring)]">
+          <span aria-hidden="true" className="relative size-4 rounded-full border-2 border-panel bg-pin-selected shadow-[var(--elevation-1)] ring-2 ring-[var(--special-marker-ring)]">
             {animated ? <span className="map-pin-pulse" /> : null}
           </span>
         </button>
@@ -184,7 +184,7 @@ const PointMarker = memo(function PointMarker({ point, selected, previewed, dimm
           {...preview}
           style={style}
           data-pin-mode={designed ? shown : undefined}
-          className={designed ? cn(styles.marker, motion) : "relative flex min-h-11 max-w-48 items-center gap-1 rounded-full border-2 border-panel bg-selection px-3 text-sm font-semibold text-selection-foreground shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"}
+          className={designed ? cn(styles.marker, motion) : "relative flex min-h-11 max-w-48 items-center gap-1 rounded-full border-2 border-panel bg-pin-selected px-3 text-sm font-semibold text-pin-selected-foreground shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"}
         >
           {feedRole || saved ? <FeedPinBadges role={feedRole ?? "plain"} next={feedNext} saved={saved} /> : null}
           {animated ? <span aria-hidden="true" className="map-pin-pulse" /> : null}

@@ -48,7 +48,7 @@ function CreateLink({ pathname, isAuthenticated }: { pathname: string; isAuthent
   return <Link prefetch={false} href={hrefFor(CREATE_HREF, isAuthenticated)} data-accent="brand"
     aria-current={active ? "page" : undefined}
     className={cn(iconButton, circleSize, elevation,
-      "pointer-events-auto bg-[var(--brand-amber)] text-[var(--brand-charcoal)] hover:brightness-105",
+      "pointer-events-auto bg-[var(--brand-panel)] text-[var(--brand-charcoal)] hover:brightness-95",
       active && "ring-2 ring-ink ring-offset-2 ring-offset-background")}>
     <Plus aria-hidden="true" className="size-6" strokeWidth={2.6} />
     <span className="sr-only">Create</span>
@@ -74,13 +74,13 @@ function PillLink({ destination, pathname, isAuthenticated, unread }: {
         ? cn("shrink-0 gap-1 bg-muted pl-2.5 pr-3 text-ink peer-data-[ready=true]/pill:bg-transparent", compact.wrap)
         : "min-w-8 flex-1 text-muted-foreground hover:text-ink")}>
     <span className="relative flex shrink-0">
-      <Icon aria-hidden="true" className="size-5" strokeWidth={active ? 2.2 : 1.9} />
+      <Icon aria-hidden="true" className="size-5" strokeWidth={active ? 2.6 : 2.3} />
       {unread ? <span aria-hidden="true" className="absolute -right-2 -top-2 min-w-4 rounded-full bg-selection px-1 text-center text-[0.625rem] font-bold leading-4 text-selection-foreground ring-2 ring-panel">
         {unread > 99 ? "99+" : unread}
       </span> : null}
     </span>
     <span data-pill-label data-flip-label data-visible={active ? "true" : "false"}
-      className={active ? cn("whitespace-nowrap text-[0.8125rem] font-semibold leading-none", compact.label) : "sr-only"}>
+      className={active ? cn("whitespace-nowrap text-[0.8125rem] font-bold leading-none", compact.label) : "sr-only"}>
       {destination.label}
     </span>
     {/* Spoken after the name so screen readers hear "Messages, 3 unread". */}
@@ -95,8 +95,8 @@ function PillLink({ destination, pathname, isAuthenticated, unread }: {
 function SearchCircle() {
   const search = useDockSearch();
   const className = cn(iconButton, circleSize, floatingSurface, "hover:brightness-105",
-    search.open && "ring-2 ring-[var(--brand-amber)] ring-offset-2 ring-offset-background");
-  const icon = <><Search aria-hidden="true" className="size-5" strokeWidth={2.2} /><span className="sr-only">Search</span></>;
+    search.open && "ring-2 ring-ink ring-offset-2 ring-offset-background");
+  const icon = <><Search aria-hidden="true" className="size-5" strokeWidth={2.6} /><span className="sr-only">Search</span></>;
   if (search.available) {
     return <button type="button" data-mobile-search aria-expanded={search.open}
       onClick={() => search.open ? closeDockSearch() : openDockSearch()} className={className}>{icon}</button>;
@@ -108,7 +108,7 @@ function SearchCircle() {
 function AssistantCircle() {
   const assistant = useDockAssistant();
   const className = cn(iconButton, circleSize, floatingSurface, "overflow-hidden hover:brightness-105",
-    assistant?.open && "ring-2 ring-[var(--brand-amber)] ring-offset-2 ring-offset-background");
+    assistant?.open && "ring-2 ring-ink ring-offset-2 ring-offset-background");
   const icon = <PikoFaceFrame src={DOCK_FACE_SRC} size={46} mood="welcome" />;
   if (assistant) {
     return <button ref={setDockAssistantTrigger} type="button" data-mobile-assistant aria-expanded={assistant.open}

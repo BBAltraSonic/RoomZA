@@ -17,7 +17,7 @@ export type FeedBackdrop = "media" | "plain";
  */
 const plainControl = (backdrop: FeedBackdrop) => cn(
   "pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
-  backdrop === "media" ? "text-media-foreground [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.6))]" : "text-ink",
+  backdrop === "media" ? "text-media-foreground [filter:drop-shadow(0_1px_3px_rgb(0_0_0/0.75))]" : "text-ink",
 );
 
 /**
@@ -117,7 +117,7 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
             </div>
           ) : null}
           {position && position.total > 0 ? (
-            <span data-slot="feed-position" className={cn(plain, "pointer-events-none shrink-0 justify-end text-xs font-semibold tabular-nums", surface === "mobile" && "w-12")}>
+            <span data-slot="feed-position" className={cn(plain, "pointer-events-none shrink-0 justify-end text-sm font-bold tabular-nums", surface === "mobile" && "w-12")}>
               <span aria-hidden="true">{position.index} / {position.total}</span>
               <span className="sr-only">{position.index} of {position.total}</span>
             </span>

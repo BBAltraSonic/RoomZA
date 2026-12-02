@@ -287,7 +287,7 @@ export function ProfileMenu({
           setIsOpen((open) => !open);
         }}
         onKeyDown={handleTriggerKeyDown}
-        className={isDock ? "flex size-full items-center justify-center rounded-full outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none" : compact ? "flex size-11 items-center justify-center rounded-full bg-forest text-primary-foreground transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : "flex min-h-11 items-center gap-2 rounded-full border border-border/60 bg-warm-surface py-1 pl-3 pr-1.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"}
+        className={isDock ? "flex size-full items-center justify-center rounded-full outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none" : compact ? "flex size-11 items-center justify-center rounded-full bg-[var(--brand-panel)] text-[var(--brand-charcoal)] transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : "flex min-h-11 items-center gap-2 rounded-full border border-border/60 bg-warm-surface py-1 pl-3 pr-1.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"}
       >
         {compact || isDock ? null : <Menu className="size-4 text-ink" />}
         <div

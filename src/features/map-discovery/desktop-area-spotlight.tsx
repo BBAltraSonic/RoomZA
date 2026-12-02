@@ -35,7 +35,7 @@ export function DesktopAreaSpotlight({
 
       <div className="relative z-10 flex max-w-[62%] flex-col items-start">
         <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[var(--spotlight-muted)]">
-          <span className="size-2 rounded-full bg-gold ring-4 ring-gold/15" aria-hidden="true" />
+          <span className="size-2 rounded-full bg-[var(--spotlight-ink)] ring-4 ring-[var(--spotlight-ink)]/15" aria-hidden="true" />
           Current area
         </p>
         <h2 className="mt-3 text-balance font-heading text-[23px] font-semibold leading-[1.08] tracking-[-0.025em]">
@@ -45,7 +45,7 @@ export function DesktopAreaSpotlight({
         <button
           type="button"
           onClick={onOpenFirstListing}
-          className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border border-gold/80 bg-gold px-4 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] duration-[220ms] ease-[var(--ease-out-expo)] hover:bg-gold/90 hover:shadow-[var(--shadow-card)] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--spotlight-ink)] motion-reduce:transform-none motion-reduce:transition-colors"
+          className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border border-transparent bg-[var(--brand-panel)] px-4 text-sm font-semibold text-[var(--brand-charcoal)] shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] duration-[220ms] ease-[var(--ease-out-expo)] hover:brightness-95 hover:shadow-[var(--shadow-card)] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--spotlight-ink)] motion-reduce:transform-none motion-reduce:transition-colors"
         >
           View first home
           <ArrowRight className="size-4" aria-hidden="true" />

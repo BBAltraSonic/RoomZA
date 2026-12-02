@@ -131,8 +131,8 @@ export function ListingMarker({
           aria-hidden="true"
           data-pin-status={liveState}
           className={cn(
-            "relative size-4 rounded-full border-2 border-panel bg-selection shadow-[var(--elevation-1)] transition-colors",
-            selected && "ring-4 ring-selection/20",
+            "relative size-4 rounded-full border-2 border-panel bg-pin-selected shadow-[var(--elevation-1)] transition-colors",
+            selected && "ring-4 ring-pin-selected/20",
             liveState === "available" && "bg-[var(--pin-available)]",
             animated && "[--pin-pulse-color:var(--pin-available)]",
           )}
@@ -146,12 +146,12 @@ export function ListingMarker({
               "relative flex flex-col items-center justify-center gap-1 rounded-full border px-3.5 py-2.5 text-center transition-[background-color,color,box-shadow]",
               details && detailLine && "rounded-2xl",
               selected
-                ? "border-selection bg-selection text-selection-foreground shadow-[var(--elevation-3)] ring-4 ring-selection/15"
+                ? "border-pin-selected bg-pin-selected text-pin-selected-foreground shadow-[var(--elevation-3)] ring-4 ring-pin-selected/15"
                 : liveState === "live-tour"
                   ? "border-[var(--pin-live)] bg-[var(--pin-live)] text-[var(--pin-live-foreground)] shadow-[var(--elevation-2)] [--pin-pulse-color:var(--pin-live)]"
                   : liveState === "instant-viewing"
                     ? "border-[var(--pin-instant-border)] bg-[var(--pin-instant)] text-[var(--pin-instant-foreground)] shadow-[var(--elevation-2)] [--pin-pulse-color:var(--pin-instant-border)]"
-                    : "border-border bg-[var(--brand-panel)] text-[var(--brand-charcoal)] shadow-[var(--elevation-2)] [--pin-pulse-color:var(--pin-available)] hover:bg-selection hover:shadow-[var(--elevation-3)]",
+                    : "border-border bg-[var(--brand-panel)] text-[var(--brand-charcoal)] shadow-[var(--elevation-2)] [--pin-pulse-color:var(--pin-available)] hover:bg-pin-selected hover:shadow-[var(--elevation-3)]",
             )}
           >
             {pulse}
