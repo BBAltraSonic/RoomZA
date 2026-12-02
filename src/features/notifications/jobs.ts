@@ -120,9 +120,9 @@ export async function processNotificationJob(eventId: string, requestId: string,
   }
 
   const payload = notification.payload as NotificationPayload | null;
-  const message = payload?.message || "You have a new Pinpoints update.";
-  const html = `<div style="font-family:sans-serif;padding:20px;"><h2>Pinpoints update</h2><p>${escapeHtml(message)}</p></div>`;
-  const result = await deliver(email, "Pinpoints notification", html);
+  const message = payload?.message || "You have a new Pinpoint update.";
+  const html = `<div style="font-family:sans-serif;padding:20px;"><h2>Pinpoint update</h2><p>${escapeHtml(message)}</p></div>`;
+  const result = await deliver(email, "Pinpoint notification", html);
 
   if (result.error) {
     const attemptCount = (notification.attempt_count ?? 0) + 1;
@@ -214,7 +214,7 @@ export async function processNotificationDigest(requestId: string): Promise<Dige
   for (const [email, userObj] of Object.entries(userDigests)) {
     const htmlContent = `
       <div style="font-family: sans-serif; padding: 20px;">
-        <h2 style="color: #000; text-transform: uppercase;">Pinpoints Updates</h2>
+        <h2 style="color: #000; text-transform: uppercase;">Pinpoint Updates</h2>
         <ul style="border: 2px solid #000; padding: 20px; background: #fff;">
           ${userObj.events.map((event) => {
             const payload = event.payload as NotificationPayload | null;
@@ -223,7 +223,7 @@ export async function processNotificationDigest(requestId: string): Promise<Dige
         </ul>
       </div>
     `;
-    const result = await sendEmail(email, "Your Pinpoints Digest", htmlContent);
+    const result = await sendEmail(email, "Your Pinpoint Digest", htmlContent);
 
     if (!result.error) {
       await supabase

@@ -11,8 +11,8 @@ import { requireAnyPersona } from "@/lib/auth";
 import { PROPERTY_LISTINGS_HREF } from "@/features/marketplace/my-listings";
 
 export const metadata: Metadata = {
-  title: "Edit Listing | Pinpoints",
-  description: "Edit your rental listing on Pinpoints.",
+  title: "Edit Listing",
+  description: "Edit your rental listing on Pinpoint.",
 };
 
 type EditListingPageProps = {

@@ -6,8 +6,8 @@ import { requireAnyPersona } from "@/lib/auth";
 import { PROPERTY_LISTINGS_HREF } from "@/features/marketplace/my-listings";
 
 export const metadata: Metadata = {
-  title: "New Listing | Pinpoints",
-  description: "Create a new rental listing on Pinpoints.",
+  title: "New Listing",
+  description: "Create a new rental listing on Pinpoint.",
 };
 
 export default async function NewListingPage() {

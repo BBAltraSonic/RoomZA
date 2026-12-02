@@ -10,7 +10,7 @@ import { SUPPORT_EMAIL, supportMailto } from "@/features/trust/support";
 
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error("Pinpoints app route render failed", {
+    console.error("Pinpoint app route render failed", {
       name: error.name,
       message: error.message,
       digest: error.digest,

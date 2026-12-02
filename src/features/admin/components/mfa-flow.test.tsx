@@ -62,7 +62,7 @@ describe("MfaSetup", () => {
 
     expect(await screen.findByText("SECRET-TWO")).toBeVisible();
     expect(screen.getByText("Enroll factor 2 of 2. Scan the code with an authenticator app, then enter its six-digit code.")).toBeVisible();
-    expect(mocks.enroll).toHaveBeenNthCalledWith(2, { factorType: "totp", friendlyName: "Pinpoints admin factor 2" });
+    expect(mocks.enroll).toHaveBeenNthCalledWith(2, { factorType: "totp", friendlyName: "Pinpoint admin factor 2" });
 
     fireEvent.change(screen.getByRole("textbox", { name: "Authenticator code" }), { target: { value: "654321" } });
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));

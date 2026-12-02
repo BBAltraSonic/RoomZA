@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
 
   if (!listing) {
     return {
-      title: "Listing Unavailable | Pinpoints",
+      title: "Listing Unavailable",
       description: "This listing is no longer available.",
     };
   }
@@ -27,8 +27,8 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
   const price = `R ${new Intl.NumberFormat("en-ZA").format(displayPrice)}`;
 
   return {
-    title: `${listing.title} | ${price}${isSale ? "" : "/mo"} | Pinpoints`,
-    description: `${listing.bedrooms} bed, ${listing.bathrooms} bath ${isSale ? "property for sale" : "rental"} in ${listing.address}. ${price}${isSale ? "" : " per month"} on Pinpoints.`,
+    title: `${listing.title} | ${price}${isSale ? "" : "/mo"}`,
+    description: `${listing.bedrooms} bed, ${listing.bathrooms} bath ${isSale ? "property for sale" : "rental"} in ${listing.address}. ${price}${isSale ? "" : " per month"} on Pinpoint.`,
     openGraph: {
       title: `${listing.title} | ${price}${isSale ? "" : "/mo"}`,
       description: `${listing.bedrooms} bed, ${listing.bathrooms} bath ${isSale ? "property for sale" : "rental"} in ${listing.address}.`,

@@ -163,7 +163,7 @@ export async function updateModerationCase(input: unknown) {
   });
   if (error) return actionFailure("The case could not be updated.");
   if (resolved && priorCase?.reporter_id) {
-    await notifyUser(priorCase.reporter_id, "Your report has been reviewed. Thank you for helping keep Pinpoints safe.", `moderation-outcome:${parsed.data.caseId}:${parsed.data.status}`);
+    await notifyUser(priorCase.reporter_id, "Your report has been reviewed. Thank you for helping keep Pinpoint safe.", `moderation-outcome:${parsed.data.caseId}:${parsed.data.status}`);
   }
   await notifyOwners(parsed.data.caseId, parsed.data.priority, priorCase?.category ?? "other");
   revalidatePath(`/admin/reports/${parsed.data.caseId}`);
@@ -212,7 +212,7 @@ export async function suspendAccount(input: unknown) {
     await appendAdminAudit({ actorId: context.user.id, actionKey: "user.suspension_auth_failed", targetType: "user", targetId: parsed.data.userId, requestId: suspensionRequestId });
     return actionFailure("Database access is blocked, but the Auth ban needs operator attention.");
   }
-  await notifyUser(parsed.data.userId, `Your Pinpoints account has been suspended. Reason: ${parsed.data.reason}`, `account-suspended:${parsed.data.userId}:${suspensionRequestId}`);
+  await notifyUser(parsed.data.userId, `Your Pinpoint account has been suspended. Reason: ${parsed.data.reason}`, `account-suspended:${parsed.data.userId}:${suspensionRequestId}`);
   revalidatePath(`/admin/users/${parsed.data.userId}`);
   revalidatePath("/admin/users");
   return actionSuccess(undefined);
@@ -227,7 +227,7 @@ export async function restoreAccount(input: unknown) {
   if (authError) return actionFailure("The Auth ban could not be removed, so database access remains blocked.");
   const { error } = await admin.rpc("admin_set_account_restriction", { actor: context.user.id, target_user: parsed.data.userId, action_reason: parsed.data.reason, until_at: null, restore: true, audit_request_id: await requestId() });
   if (error) return actionFailure("The account restriction could not be restored.");
-  await notifyUser(parsed.data.userId, `Your Pinpoints account access has been restored. Reason: ${parsed.data.reason}`, `account-restored:${parsed.data.userId}:${Date.now()}`);
+  await notifyUser(parsed.data.userId, `Your Pinpoint account access has been restored. Reason: ${parsed.data.reason}`, `account-restored:${parsed.data.userId}:${Date.now()}`);
   revalidatePath(`/admin/users/${parsed.data.userId}`);
   revalidatePath("/admin/users");
   return actionSuccess(undefined);

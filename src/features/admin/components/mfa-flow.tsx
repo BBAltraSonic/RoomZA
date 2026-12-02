@@ -39,7 +39,7 @@ export function MfaSetup({ requiredFactors, verifiedFactors }: { requiredFactors
     setRecoveryRequired(false);
 
     const supabase = createClient();
-    void supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `Pinpoints admin factor ${verifiedFactors + 1}` }).then(({ data, error: enrollError }) => {
+    void supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `Pinpoint admin factor ${verifiedFactors + 1}` }).then(({ data, error: enrollError }) => {
       if (generation !== enrollmentGeneration.current) return;
       if (enrollError) {
         setRecoveryRequired(true);
