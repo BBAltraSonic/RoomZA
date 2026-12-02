@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, KeyRound, Mail, WandSparkles } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Mail } from "lucide-react";
 import * as m from "motion/react-m";
 
 import { signInAction, signInWithGoogleAction, signUpAction } from "@/app/auth/actions";
@@ -85,12 +85,12 @@ export function AuthForm({ redirectPath = "/" }: { redirectPath?: string }) {
         <div className="absolute inset-0 flex items-center">
           <div className="w-full border-t border-border"></div>
         </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-panel px-2 text-muted-foreground">Or continue with email</span>
+        <div className="relative flex justify-center text-xs">
+          <span className="bg-panel px-3 text-muted-foreground">or use email</span>
         </div>
       </div>
 
-      <div className="mb-5 grid grid-cols-2 rounded-full bg-warm-surface p-1">
+      <div className="mb-5 grid grid-cols-2 rounded-[var(--radius-control)] bg-muted p-1">
         {[
           ["sign-in", "Sign in"],
           ["create", "Create account"],
@@ -102,11 +102,11 @@ export function AuthForm({ redirectPath = "/" }: { redirectPath?: string }) {
             onClick={() => selectMode(value as Mode)}
             aria-pressed={mode === value}
             className={cn(
-              "relative min-h-11 rounded-full text-sm font-medium transition-colors",
-              mode === value ? "text-selection-foreground" : "text-muted-foreground hover:text-ink",
+              "relative min-h-10 rounded-[calc(var(--radius-control)-4px)] text-sm font-medium transition-colors",
+              mode === value ? "text-ink" : "text-muted-foreground hover:text-ink",
             )}
           >
-            {mode === value ? <m.span layoutId="auth-mode-indicator" data-motion-layout-id="auth-mode-indicator" className="absolute inset-0 rounded-full bg-selection shadow-[var(--elevation-1)]" /> : null}
+            {mode === value ? <m.span layoutId="auth-mode-indicator" data-motion-layout-id="auth-mode-indicator" className="absolute inset-0 rounded-[calc(var(--radius-control)-4px)] bg-panel shadow-[var(--elevation-1)]" /> : null}
             <span className="relative z-10">{label}</span>
           </button>
         ))}
@@ -140,8 +140,8 @@ export function AuthForm({ redirectPath = "/" }: { redirectPath?: string }) {
                 disabled={pending || !ready}
                 type="button"
               >
-                <WandSparkles className="size-3.5" />
-                Use generated password
+                <KeyRound className="size-3.5" />
+                Suggest a strong password
               </button>
             ) : null}
           </div>

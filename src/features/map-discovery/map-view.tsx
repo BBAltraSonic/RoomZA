@@ -806,8 +806,8 @@ export function MapView({
     return (
       <div role="alert" className="flex h-full min-h-0 items-center justify-center bg-muted p-6">
         <div className="max-w-sm rounded-lg border border-status-warning-border bg-status-warning-surface p-4 text-sm text-status-warning-text shadow-[var(--elevation-1)]">
-          <p className="font-semibold">The map is not configured.</p>
-          <p className="mt-1">Add a protected MapTiler API key, then reload this page.</p>
+          <p className="font-semibold">The map isn’t available right now.</p>
+          <p className="mt-1">You can still browse homes in the list.</p>
         </div>
       </div>
     );
@@ -819,8 +819,8 @@ export function MapView({
     return (
       <div role="alert" className="flex h-full min-h-0 items-center justify-center bg-muted p-6">
         <div className="max-w-sm rounded-lg border border-status-error-border bg-status-error-surface p-4 text-sm text-status-error-text shadow-[var(--elevation-1)]">
-          <p className="font-semibold">The map could not be loaded.</p>
-          <p className="mt-1">Check your connection or browser graphics support, then refresh.</p>
+          <p className="font-semibold">The map didn’t load.</p>
+          <p className="mt-1">Check your connection and refresh. If it keeps happening, your browser may not support map graphics.</p>
         </div>
       </div>
     );

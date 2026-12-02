@@ -487,9 +487,8 @@ describe("Viewport result context and cluster previews", () => {
     }));
     await loadViewport(BOUNDS_A);
 
-    expect(await screen.findAllByRole("heading", { name: /1 rentals in this map area/i })).not.toHaveLength(0);
-    expect(screen.getAllByText("Viewing Sea Point on the map.")).not.toHaveLength(0);
-    expect(screen.getAllByText("1 added in the last 7 days")).not.toHaveLength(0);
+    expect(await screen.findAllByRole("heading", { name: /^1 rental in view$/i })).not.toHaveLength(0);
+    expect(screen.getAllByText("Sea Point · 1 new this week")).not.toHaveLength(0);
     expect(screen.queryByText("Find your perfect place.")).not.toBeInTheDocument();
 
     const desktopScroll = document.querySelector<HTMLElement>('[data-slot="desktop-listings-scroll"]');

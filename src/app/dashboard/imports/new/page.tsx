@@ -19,7 +19,7 @@ export default async function NewImportPage() {
       <PageHeader
         eyebrow="Step 1 of 8"
         title="Choose a listing source"
-        description="Pinpoint preserves your listing copy. Mapping and validation make the source compatible without rewriting it."
+        description="Your listing text stays exactly as you wrote it. We only match each field to where it belongs on Pinpoint."
       />
       {!access.allowed ? (
         <EmptyState icon={AlertCircle} title="Unable to start an import" description={access.reason ?? "Import access is unavailable."}

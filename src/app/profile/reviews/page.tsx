@@ -22,9 +22,8 @@ export default async function ProfileReviewsPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Verified interactions"
         title="Reviews"
-        description="Reviews unlock only after a completed viewing, approved application, or completed purchase."
+        description="You can leave a review after a viewing, an approved application or a completed purchase."
       />
       <section>
         <h2 className="text-xl font-semibold text-ink">

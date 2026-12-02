@@ -75,10 +75,7 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
         {/* The sections stay still while the section pages change beside them. */}
         <PinnedDuringRouteChange name="settings-sections">
         <aside className="lg:sticky lg:top-8 lg:h-fit">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-ink">
-            Account controls
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">
             Settings
           </h1>
           <label className="relative mt-5 block">

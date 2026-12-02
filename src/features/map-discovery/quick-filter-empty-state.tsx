@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, Globe2, Heart, ShieldCheck, Sofa, Sparkles, type LucideIcon } from "lucide-react";
+import { Eye, Globe2, Heart, ShieldCheck, Sofa, Clock3, type LucideIcon } from "lucide-react";
 
 import type { PikoMood } from "@/features/piko/art";
 import { Piko } from "@/features/piko/piko";
@@ -17,7 +17,7 @@ const EMPTY_COPY: Record<QuickFilterKey, EmptyCopy> = {
   all: { icon: Globe2, mood: "noResults", title: "No homes in this area", description: "Try a nearby area or clear your refinements." },
   "nsfas-approved": { icon: ShieldCheck, mood: "noResults", title: "No NSFAS-approved homes here", description: "Try moving the map or view all available homes." },
   favourites: { icon: Heart, mood: "empty", title: "No saved homes yet", description: "Tap the heart on any listing to add it to your favourites." },
-  "recently-listed": { icon: Sparkles, mood: "loading", title: "No new homes this week", description: "View all listings or try another area." },
+  "recently-listed": { icon: Clock3, mood: "loading", title: "No new homes this week", description: "View all listings or try another area." },
   "recently-viewed": { icon: Eye, mood: "explore", title: "No recently viewed homes yet", description: "Open a listing and it will appear here for easy return." },
   furnished: { icon: Sofa, mood: "noResults", title: "No furnished homes here", description: "Try moving the map or view all available homes." },
 };

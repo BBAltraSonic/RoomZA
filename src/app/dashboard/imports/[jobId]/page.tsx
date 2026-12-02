@@ -33,7 +33,7 @@ export default async function ImportJobPage({ params }: { params: Promise<{ jobI
       <PageHeader
         eyebrow={result.access.activeOrganization?.organizationName}
         title={result.job.source_name ?? "Untitled import"}
-        description="Work is saved to the organization. You can leave this page and safely resume later."
+        description="Progress saves as you go, so you can leave and pick up later."
       />
       <ImportWorkspace
         initialJob={toJobSummary(result.job)}

@@ -25,7 +25,6 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
   return (
     <AppShell>
       <PageHeader
-        eyebrow="Browse"
         title={isBuy ? "Properties for sale" : "All listings"}
         description={isBuy ? "Every published sale property in a simple list. Prefer the map?" : "Every published rental home in a simple list. Prefer the map?"}
         meta={<SegmentedLinks label="Listing type" active={mode} items={[

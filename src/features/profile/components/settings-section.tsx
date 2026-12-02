@@ -85,7 +85,7 @@ export function SettingsSectionView({
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">
+        <p className="text-sm font-medium text-muted-foreground">
           {eyebrow}
         </p>
         <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink">

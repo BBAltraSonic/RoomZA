@@ -32,9 +32,8 @@ export default async function ProfileActivityPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Private history"
         title="Activity"
-        description="A private, chronological record of important marketplace actions."
+        description="Only you can see this. It lists what you’ve done on Pinpoint, newest first."
       />
       <nav
         aria-label="Activity categories"

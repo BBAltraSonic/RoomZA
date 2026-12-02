@@ -32,7 +32,7 @@ export default async function MessagesOverviewPage() {
 
   return (
     <AppShell>
-      <PageHeader eyebrow="Inbox" title="Messages"
+      <PageHeader title="Messages"
         description="Keep your listing enquiries, appointments, and next steps together." />
       <div className="max-w-3xl">
         {conversations.length === 0 ? (

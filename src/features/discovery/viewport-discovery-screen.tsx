@@ -273,7 +273,7 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     nonce: widened.nonce,
     distanceKm: nearestResultKm(bounds, points.map(point => ({ lat: point.latitude, lng: point.longitude }))),
   } : null, [bounds, points, widened]);
-  const areaPhrase = widenedSearch ? "nearby" : "in this map area";
+  const areaPhrase = widenedSearch ? "nearby" : "in view";
   const mapProps: DiscoveryMapProps = { searchingWider: widening, widenedSearch, mapApiKey, place: currentPlace, searchQuery: controls.query, targetBounds: urlBounds ?? placeBounds, onBoundsChange, onCameraChange: liveArea.onCameraChange, onUserLocation: setUserLocation, userLocation, serverNow: activeFeed?.serverNow ?? initialClock, points, selectedId: points.some(point => point.id === selected) ? selected : undefined, previewedId: previewed, passedIds: feedEnabled ? passedSpecialIds : undefined, ...(feedMapOn ? { feedMap: true, upcomingIds: mapPinQueue.upcoming, savedIds: savedSpecialIds, onAreaSearch: handleFeedAreaSearch, coveredBottom: mapView ? mapRowHeight : 0 } : {}), onPreviewChange: setPreviewed, onSelect: select, categoryLabel: "Specials", selectedCard: details?.id || feedOpen ? undefined : selectedCard, onCloseSelection: closeSelection };
   // The open special, so "Ask Piko" answers about it from its own fields.
   const openDetailId = details?.id;
@@ -360,15 +360,15 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
     filters={<SectionFiltersButton open={filtersOpen} activeCount={quick.active.length} onToggle={toggleFilters} />}
     viewSwitch={feedMapOn ? <FeedViewSwitch value={mapView ? "map" : "feed"} onChange={changeFeedView} /> : undefined}
   />{feedOpen ? filtersPanel : null}</div>} map={cameraReady ? <DiscoveryMapSlot layer={{ kind: "points", environment: category, areaId, props: mapProps }} fallback={<DiscoveryMapLoader {...mapProps} />} /> : <p role="status" className="p-6">Loading map location…</p>}
-    results={<div className="space-y-3 px-4 py-4"><header className="sr-only lg:not-sr-only"><h1 className="font-heading text-lg font-semibold leading-tight tracking-tight text-ink">{!loading && !error && activeFeed ? <><AnimatedNumber value={activeFeed.totalCount} /> {activeFeed.totalCount === 1 ? singular : plural} {areaPhrase}</> : label + " in this map area"}</h1><p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{liveArea.label ? "Viewing " + liveArea.label + " on the map. " : ""}Results update as you move the map.</p></header>
+    results={<div className="space-y-3 px-4 py-4"><header className="sr-only lg:not-sr-only"><h1 className="font-heading text-lg font-semibold leading-tight tracking-tight text-ink">{!loading && !error && activeFeed ? <><AnimatedNumber value={activeFeed.totalCount} /> {activeFeed.totalCount === 1 ? singular : plural} {areaPhrase}</> : label + " in view"}</h1>{liveArea.label ? <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{liveArea.label}</p> : null}</header>
       {feedOpen ? null : filtersPanel}
-      {invalid ? <p role="alert" className="text-status-warning-text">This map link is invalid. Choose a location to reposition the map.</p> : null}
-      {placeError && !urlBounds ? <p role="alert" className="text-status-warning-text">The linked location could not be loaded. Showing the default map.</p> : null}
-      <div className="flex items-center justify-between gap-2"><p role="status" className="text-xs text-muted-foreground">{loading || !bounds ? "Loading visible listings…" : quick.active.length ? `${feedItems?.length ?? 0} match your quick filters · ${activeFeed?.items.length ?? 0} ${areaPhrase}` : `${activeFeed?.totalCount ?? 0} listings · ${activeFeed?.items.length ?? 0} shown ${areaPhrase}`}</p>
+      {invalid ? <p role="alert" className="text-status-warning-text">This map link doesn’t work any more. Choose a location to carry on.</p> : null}
+      {placeError && !urlBounds ? <p role="alert" className="text-status-warning-text">We couldn’t find that location, so the map is showing the default area.</p> : null}
+      <div className="flex items-center justify-between gap-2"><p role="status" className="text-xs text-muted-foreground">{loading || !bounds ? "Loading…" : quick.active.length ? `${feedItems?.length ?? 0} of ${activeFeed?.items.length ?? 0} match your filters` : activeFeed && activeFeed.totalCount > activeFeed.items.length ? `Showing ${activeFeed.items.length} of ${activeFeed.totalCount}` : ""}</p>
       <button type="button" aria-label="Refresh specials" onClick={() => { refresh(); setPlaceRetry(value => value + 1); }} className="flex size-11 shrink-0 items-center justify-center rounded-full text-forest hover:bg-panel focus-visible:ring-2 focus-visible:ring-ring"><RotateCw size={16} aria-hidden="true" /></button></div>
-      {error ? <p role="alert" className="text-status-error-text">Visible listings could not be refreshed. Previously loaded results remain available. Try again.</p> : null}
-      {activeFeed && activeFeed.totalCount > activeFeed.items.length ? <p>Showing up to 250 listings. Zoom in or filter to see more specific results.</p> : null}
-      {controls.sort === "Nearest" ? <p className="text-xs text-muted-foreground">Nearest to the visible map’s centre.</p> : null}
+      {error ? <p role="alert" className="text-sm leading-6 text-status-error-text">{"Couldn’t refresh " + plural + ". You’re still seeing the last results. Tap refresh to try again."}</p> : null}
+      {activeFeed && activeFeed.totalCount > activeFeed.items.length ? <p className="text-xs text-muted-foreground">Zoom in or add a filter to see the rest.</p> : null}
+      {controls.sort === "Nearest" ? <p className="text-xs text-muted-foreground">Sorted by distance from the centre of the map.</p> : null}
       {!loading && !error && activeFeed && feedItems?.length === 0 ? <ListEmpty context={emptyContext} noun={plural} onClearFilters={quick.active.length ? clearQuick : undefined} /> : null}
       <ul className="flex flex-col gap-2.5">{feedItems?.slice(0, listCount).map((item, index) => {
         const id = feedItemId(item);

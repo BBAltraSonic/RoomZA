@@ -466,11 +466,11 @@ export function DiscoveryMap({
         <div className="max-w-sm rounded-xl border border-status-warning-border bg-status-warning-surface p-5 text-sm text-status-warning-text">
           <p className="font-semibold">
             {failed
-              ? "The map could not be loaded."
-              : "The map is not configured."}
+              ? "The map didn’t load."
+              : "The map isn’t available right now."}
           </p>
           <p className="mt-2 text-muted-foreground">
-            Open the results list to keep browsing {categoryLabel.toLowerCase()}.
+            You can still browse {categoryLabel.toLowerCase()} in the list.
           </p>
         </div>
       </div>

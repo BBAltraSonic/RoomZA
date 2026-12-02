@@ -16,8 +16,7 @@ export default async function PayoutSettingsPage() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">Payouts</p>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink">Where we pay deposits</h2>
+        <h2 className="text-3xl font-semibold tracking-tight text-ink">Where we pay deposits</h2>
         <p className="mt-3 max-w-[65ch] text-sm leading-6 text-muted-foreground">
           When a renter pays a deposit through RoomZA, we hold it until they move in, keep our 10% commission
           and transfer the rest to this account. Only the last four digits are ever shown.

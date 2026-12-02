@@ -14,11 +14,11 @@ export default async function PurchasesPage() {
   const result = await getMyPurchases();
   const now = result.now;
   return <AppShell>
-    <PageHeader eyebrow="Buying" title="Purchases" description="Your property enquiries, purchase progress, and viewing times." />
+    <PageHeader title="Purchases" description="Your property enquiries, purchase progress, and viewing times." />
     <div className="max-w-4xl space-y-4">
       {!result.success ? <LoadError href="/purchases" message={result.error} />
         : !result.data.length ? <EmptyState icon={KeyRound} title="No purchases in progress"
-          description="Contact a seller or request a viewing to start your purchase journey."
+          description="Contact a seller or book a viewing to get started."
           action={<Button render={<Link href="/?mode=buy" />}><Search className="size-4" aria-hidden="true" />Explore properties for sale</Button>} />
         : <ul className="space-y-4">{result.data.map(purchase => <li key={purchase.id} className={recordCard}>
           <RecordTitle href={`/listing/${purchase.listing_id}`} title={purchase.listing?.title} address={purchase.listing?.address} />

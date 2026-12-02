@@ -11,9 +11,8 @@ export default function ListingApplicantsError({ reset }: { error: Error; reset:
     <AppShell width="xl" className="pt-2 md:pt-20">
       <BackLink href={PROPERTY_LISTINGS_HREF}>My listings</BackLink>
       <PageHeader
-        eyebrow="Applicant queue"
         title="Applicants unavailable"
-        description="The listing applicant queue could not be loaded."
+        description="We couldn’t load applicants for this listing."
       />
       <EmptyState
         icon={AlertCircle}

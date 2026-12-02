@@ -25,7 +25,7 @@ export default async function ListingApplicantsPage({ params }: { params: Promis
     return (
       <AppShell width="xl" className="pt-2 md:pt-20">
         <BackLink href={PROPERTY_LISTINGS_HREF}>My listings</BackLink>
-        <PageHeader eyebrow="Applicant queue" title={listing.title} description={listing.address} />
+        <PageHeader title={listing.title} description={listing.address} />
         <EmptyState icon={Users} title="Unable to load applicants" description="Applications for this home are unchanged; this page just could not reach them. Try again, or go back to your listings."
           action={<EmptyActions actions={[{ label: "Try again", href: `/dashboard/listings/${id}/applicants` }, { label: "My listings", href: PROPERTY_LISTINGS_HREF }]} />} />
       </AppShell>
@@ -40,7 +40,6 @@ export default async function ListingApplicantsPage({ params }: { params: Promis
       <BackLink href={PROPERTY_LISTINGS_HREF}>My listings</BackLink>
 
       <PageHeader
-        eyebrow="Applicant queue"
         title={listing.title}
         description={listing.address}
         action={

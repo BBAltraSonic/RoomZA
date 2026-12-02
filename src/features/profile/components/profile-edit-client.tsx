@@ -172,12 +172,9 @@ export function ProfileEditClient({
       <section aria-labelledby="public-identity-heading">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">
-              Public-safe identity
-            </p>
             <h2
               id="public-identity-heading"
-              className="mt-2 text-xl font-semibold text-ink"
+              className="text-xl font-semibold text-ink"
             >
               How people see you
             </h2>
@@ -296,12 +293,9 @@ export function ProfileEditClient({
       <section aria-labelledby="personas-heading">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-forest">
-              Property details
-            </p>
             <h2
               id="personas-heading"
-              className="mt-2 text-xl font-semibold text-ink"
+              className="text-xl font-semibold text-ink"
             >
               Details for your next property transaction
             </h2>

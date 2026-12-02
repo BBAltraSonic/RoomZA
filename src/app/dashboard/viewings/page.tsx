@@ -31,7 +31,6 @@ export default async function ViewingsPage() {
     return (
       <AppShell width="xl" className="pt-2 md:pt-10">
         <PageHeader
-          eyebrow="Landlord workspace"
           title="Viewings"
           description="Proposed slots and booked appointments across your listings."
           action={<CalendarDays className="size-8 text-forest" />}
@@ -52,7 +51,6 @@ export default async function ViewingsPage() {
   return (
     <AppShell width="xl" className="pt-2 md:pt-10">
       <PageHeader
-        eyebrow="Landlord workspace"
         title="Viewings"
         description="Proposed slots and booked appointments across your listings."
         action={<CalendarDays className="size-8 text-forest" />}

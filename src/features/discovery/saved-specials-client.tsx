@@ -29,7 +29,7 @@ export function SavedSpecialsProvider({ children, initialTargets }: { children: 
   useEffect(() => {
     if (initialTargets !== undefined) return;
     let active = true;
-    void load().then(targets => { if (active) applyLoaded(targets); }).catch(() => { if (active) setError("Saved Specials could not be loaded. Try the heart again to retry."); });
+    void load().then(targets => { if (active) applyLoaded(targets); }).catch(() => { if (active) setError("Couldn’t load your saved specials. Tap a heart to try again."); });
     return () => { active = false; };
   }, [load, applyLoaded, initialTargets]);
   function updateSaved(key: string, value: boolean) {

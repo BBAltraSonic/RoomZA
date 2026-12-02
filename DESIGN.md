@@ -106,6 +106,28 @@ Shared reference anchors are expressed in OKLCH in `src/app/globals.css`:
 - Counts and trust/availability claims come from actual data. Keep previous
   results visible during refresh; failures never masquerade as successful empties.
 
+## Voice and copy
+
+Write like a person at the counter, not a system log. Generic, over-explained copy
+is what makes a screen feel machine-made, more than any colour or radius.
+
+- Say only what is new. A heading such as "3 rentals in view" needs no line
+  underneath restating that the map is a map. Supporting lines carry the place name
+  or real news ("2 new this week"), or are left out.
+- Errors say what happened in plain words, then what to do: "Couldn't refresh
+  events. You're still seeing the last results. Tap refresh to try again." Avoid
+  passive system phrasing ("could not be loaded", "is unavailable") and never show
+  setup instructions meant for developers.
+- Every full-page failure offers a retry, a way back to the map, and the support
+  address.
+- No uppercase, letter-spaced eyebrows above page titles. Where a label above a
+  title earns its place (a step count, "Optional"), it is sentence case in muted text.
+- Don't fill empty slots with "not provided". Leave a result row's empty field
+  out; say it once in the full details if it matters.
+- Use sentence case, contractions and plain punctuation. No em dashes, no
+  marketing taglines inside the product, and no sparkle icons standing in for "new".
+- Count words agree with their number: "1 rental", "2 rentals".
+
 ## Motion and accessibility
 
 Use expressive but purposeful selection, panel, sheet, and feedback transitions.

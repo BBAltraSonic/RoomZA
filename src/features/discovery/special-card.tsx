@@ -8,7 +8,7 @@ import { BlurImage } from "@/lib/motion/primitives";
 import { cn } from "@/lib/utils";
 import { DiscoveryCard, DiscoveryCardMapAction, type DiscoveryCardSignal } from "@/components/premium/discovery-card";
 import { SaveIconButton } from "@/components/premium/property-card";
-import { ContactActions } from "@/features/guest-contact/contact-actions";
+import { ContactActions, directContactLinks } from "@/features/guest-contact/contact-actions";
 import { DirectContactSheet } from "@/features/guest-contact/direct-contact-sheet";
 import type { PublicContact } from "@/features/guest-contact/schema";
 import { specialPriceCents } from "@/features/map-discovery/lib/pin-content";
@@ -77,7 +77,7 @@ export function SpecialCard({ special, selected, onShowOnMap, expanded, onClose,
       {now !== null && !timing.upcoming && !timing.ended ? <div role="progressbar" aria-label="Special time remaining" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(timing.progress * 100)} className={styles.progress}><div className={styles[timing.tone]} style={{ width: timing.progress * 100 + "%" }} /></div> : null}
     </>}
     actions={!timing.ended || onShowOnMap ? <>
-      {!timing.ended ? <ContactActions contact={contact} title={special.title} compact /> : null}
+      {!timing.ended && directContactLinks(contact, special.title).length ? <ContactActions contact={contact} title={special.title} compact /> : null}
       {onShowOnMap ? <DiscoveryCardMapAction onClick={onShowOnMap} selected={selected} /> : null}
     </> : undefined}
   />;

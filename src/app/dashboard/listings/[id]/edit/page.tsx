@@ -47,7 +47,6 @@ export default async function EditListingPage({ params }: EditListingPageProps) 
     <AppShell width="md" className="pt-2 md:pt-20">
       <BackLink href={PROPERTY_LISTINGS_HREF}>My listings</BackLink>
       <PageHeader
-        eyebrow="Listing management"
         title={listing.data.status === "draft" ? "Finish your listing" : "Edit listing"}
         description={listing.data.status === "draft"
           ? "Pick up where you left off. Only you can see this draft until you publish it."

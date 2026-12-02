@@ -10,7 +10,7 @@ export default async function OrganizationPage() {
     <>
       <BackLink href={PROPERTY_LISTINGS_HREF}>My listings</BackLink>
       {organization ? (
-        <PageHeader eyebrow="Organization workspace" title={organization.organizationName} description="Manage offices, agents, administrators, and seven-day invitations." />
+        <PageHeader title={organization.organizationName} description="Manage offices, agents and admins. Invitations stay open for seven days." />
       ) : (
         <PageHeader eyebrow="Optional" title="Create an organization" description="Only for agencies and teams that list together. Listing on your own? You don't need one: you can create, publish and manage listings as you are." />
       )}
