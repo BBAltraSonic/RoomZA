@@ -38,6 +38,12 @@ export function propertyQuickFilterLabel(key: QuickFilterKey) {
   return DESKTOP_QUICK_FILTERS.find((filter) => filter.id === key)?.label ?? "Filter";
 }
 
+/** What screen readers hear when the homes in view change: "2 homes shown with NSFAS." */
+export function homesShownAnnouncement(count: number, key: QuickFilterKey) {
+  const homes = `${count} ${count === 1 ? "home" : "homes"} shown`;
+  return key === "all" ? `${homes}.` : `${homes} with ${propertyQuickFilterLabel(key)}.`;
+}
+
 type DesktopFilterRowProps = {
   marketControls?: React.ReactNode;
   filters: FilterState;
