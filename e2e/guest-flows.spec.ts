@@ -1,0 +1,187 @@
+import { expect, test, type Page, type Request } from "@playwright/test";
+
+/**
+ * Guest flows from docs/user-flow-test-plan-20261202.md that only read data.
+ * The browser's listing calls are faked, so these run against a build with no backend.
+ * The feed flows need the server started with SWIPE_FEED=on.
+ */
+
+type Home = { id: string; title: string; latitude: number; longitude: number; sale?: boolean };
+
+const RENT: Home[] = [
+  { id: "guest-a", title: "Garden cottage", latitude: -26.19, longitude: 28.03 },
+  { id: "guest-b", title: "City loft", latitude: -26.21, longitude: 28.06 },
+];
+const SALE: Home[] = [
+  { id: "guest-s", title: "Family house", latitude: -26.2, longitude: 28.05, sale: true },
+];
+
+const card = (home: Home) => ({
+  id: home.id, title: home.title, area: "Parkhurst", price: home.sale ? 1_850_000 : 9500,
+  latitude: home.latitude, longitude: home.longitude, bedrooms: 2, bathrooms: 1, parkingCount: 0,
+  propertyType: "apartment", listingType: home.sale ? "sale" : "rent", imageUrls: [], availabilityDate: null,
+  created_at: "2026-11-01T08:00:00.000Z",
+});
+
+const detail = (home: Home) => ({
+  ...card(home), address: "4 Oak Avenue, Parkhurst", listing_type: home.sale ? "sale" : "rent",
+  property_type: "apartment", parking_type: "none", parking_count: 0, electricity_type: "prepaid",
+  water_availability: "municipal", lease_duration: "12_months", availability_date: "2026-12-01",
+  metadata: null, images: [], deposit_amount: 9500, admin_fee: 0,
+});
+
+type Listings = (url: URL) => Home[] | "offline";
+
+/** Fakes the map style and listing calls. `listings` decides what each search returns. */
+async function fakeBackend(page: Page, listings: Listings = (url) => (url.searchParams.get("mode") === "buy" ? SALE : RENT)) {
+  const searches: URL[] = [];
+  await page.route("https://api.maptiler.com/**", (route) => route.request().url().includes("style.json")
+    ? route.fulfill({ json: { version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#eaf1ed" } }] } })
+    : route.fulfill({ status: 404, body: "" }));
+  await page.route("**/api/favorites**", (route) => route.fulfill({ json: { ok: true, data: { authenticated: false, favorites: [] } } }));
+  await page.route("**/api/listings**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname !== "/api/listings") {
+      const home = [...RENT, ...SALE].find((candidate) => url.pathname.endsWith(`/${candidate.id}`));
+      await (home
+        ? route.fulfill({ json: { ok: true, data: detail(home) } })
+        : route.fulfill({ status: 404, json: { ok: false, error: { code: "not_found", message: "Listing not found." } } }));
+      return;
+    }
+    searches.push(url);
+    const result = listings(url);
+    if (result === "offline") return route.abort("internetdisconnected");
+    await route.fulfill({ json: { ok: true, data: { listings: result.map(card) }, requestId: "guest-flows" } });
+  });
+  return searches;
+}
+
+const feedOn = process.env.SWIPE_FEED === "on";
+const feed = (page: Page) => page.locator('[data-slot="swipe-feed"]:visible');
+const currentCard = (page: Page) => feed(page).getByRole("article");
+const isListingSearch = (request: Request) => new URL(request.url()).pathname === "/api/listings";
+
+test.describe("explore homes", () => {
+  test.skip(!feedOn, "Start the server with SWIPE_FEED=on to run the feed flows.");
+
+  test("D02 switching Rent and Buy keeps the filters and switches the prices", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "Rent and Buy sit in the feed toolbar on desktop.");
+    await fakeBackend(page);
+    await page.goto("/?beds=2");
+    await expect(currentCard(page)).toBeVisible({ timeout: 30_000 });
+    await expect(currentCard(page)).toContainText("/month");
+
+    const market = feed(page).getByRole("group", { name: "Listing market" });
+    const buySearch = page.waitForRequest((request) => isListingSearch(request) && new URL(request.url()).searchParams.get("mode") === "buy");
+    await market.getByRole("button", { name: "Buy" }).click();
+    expect(new URL((await buySearch).url()).searchParams.get("beds")).toBe("2");
+    await expect(page).toHaveURL(/mode=buy/);
+    await expect(page).toHaveURL(/beds=2/);
+    await expect(currentCard(page)).toHaveAccessibleName("Family house");
+    await expect(currentCard(page)).not.toContainText("/month");
+
+    await market.getByRole("button", { name: "Rent" }).click();
+    await expect(page).not.toHaveURL(/mode=buy/);
+    await expect(page).toHaveURL(/beds=2/);
+    await expect(currentCard(page)).toContainText("/month");
+  });
+
+  test("D06 filters live in the address, survive a reload and clear in one tap", async ({ page }) => {
+    // Anything with a price cap finds nothing, so the empty state offers the fix.
+    const searches = await fakeBackend(page, (url) => (url.searchParams.has("maxPrice") ? [] : RENT));
+    await page.goto("/?maxPrice=1&beds=2");
+    await expect(page.getByRole("heading", { name: "No listings match your filters" }).filter({ visible: true })).toBeVisible({ timeout: 30_000 });
+    expect(searches.at(-1)?.searchParams.get("maxPrice")).toBe("1");
+    expect(searches.at(-1)?.searchParams.get("beds")).toBe("2");
+
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "No listings match your filters" }).filter({ visible: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page).toHaveURL(/maxPrice=1/);
+
+    await page.getByRole("button", { name: "Clear filters", exact: true }).filter({ visible: true }).click();
+    await expect(currentCard(page)).toBeVisible();
+    await expect(page).not.toHaveURL(/maxPrice|beds=/);
+    expect(searches.at(-1)?.searchParams.has("maxPrice")).toBe(false);
+  });
+
+  test("D10 a failed search says so and Try again recovers", async ({ page }) => {
+    let offline = true;
+    await fakeBackend(page, () => (offline ? "offline" : RENT));
+    await page.goto("/");
+    await expect(page.getByRole("alert").filter({ hasText: "Listings couldn't load" }).filter({ visible: true })).toBeVisible({ timeout: 30_000 });
+    const retry = page.getByRole("button", { name: "Try again" }).filter({ visible: true });
+    await expect(retry).toBeVisible({ timeout: 30_000 });
+
+    offline = false;
+    await retry.click();
+    await expect(currentCard(page)).toBeVisible();
+  });
+
+  test("D11 arrow keys decide on the feed, but not while typing a search", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "chromium", "The search box sits in the desktop header.");
+    await fakeBackend(page);
+    await page.goto("/");
+    await expect(currentCard(page)).toBeVisible({ timeout: 30_000 });
+    const first = await currentCard(page).getAttribute("data-listing-id");
+
+    const search = page.getByRole("combobox", { name: "Search listings" });
+    await search.fill("loft");
+    await search.press("ArrowLeft");
+    await search.press("ArrowRight");
+    await expect(currentCard(page)).toHaveAttribute("data-listing-id", first!);
+    await expect(search).toHaveValue("loft");
+
+    await search.blur();
+    await page.keyboard.press("ArrowLeft");
+    await expect(currentCard(page)).not.toHaveAttribute("data-listing-id", first!);
+  });
+});
+
+test.describe("links and pages anyone can open", () => {
+  test("D12 old links land on their current pages", async ({ request }) => {
+    const cases: Array<[string, RegExp]> = [
+      ["/journey", /\/applications\?view=progress$/],
+      ["/login", /\/auth$/],
+      ["/signup", /\/auth$/],
+      ["/register", /\/auth$/],
+      ["/dashboard", /\/auth\?redirect=%2Fdashboard$/],
+      ["/viewings/anything/live", /\/auth\?redirect=%2Fviewings%2Fanything%2Flive$/],
+    ];
+    for (const [path, target] of cases) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect([307, 308], `${path} returned ${response.status()}`).toContain(response.status());
+      expect(response.headers().location, path).toMatch(target);
+    }
+  });
+
+  test("D12 an old live-tour link lands on the map", async ({ page }) => {
+    await page.goto("/live-tours/anything");
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("U01 trust, terms and privacy pages load", async ({ page }) => {
+    for (const path of ["/trust", "/trust/safety", "/terms", "/privacy"]) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
+    }
+    await expect(page).toHaveURL(/\/trust\/privacy$/);
+  });
+
+  test("U02 unknown pages get a friendly 404 with a way home", async ({ page }) => {
+    for (const path of ["/does-not-exist", "/trust/not-a-page", "/neighborhoods/not-a-real-place", "/specials/not-a-uuid"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: "Page not found" }), path).toBeVisible();
+      await expect(page.getByText("This Pinpoint page is not available."), path).toBeVisible();
+      await expect(page.getByRole("link", { name: "Back to map" }), path).toHaveAttribute("href", "/");
+    }
+    const response = await page.goto("/does-not-exist");
+    expect(response?.status()).toBe(404);
+  });
+
+  test("S04 a mistyped offer link explains itself and points to Specials", async ({ page }) => {
+    await page.goto("/offers/not-a-uuid");
+    await expect(page.getByRole("heading", { name: "This offer link doesn't work" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Explore specials" })).toBeVisible();
+  });
+});
