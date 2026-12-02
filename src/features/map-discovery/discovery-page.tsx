@@ -75,7 +75,7 @@ import { haversineKm, resolveDistanceOrigin } from "./lib/distance";
 import { shouldRequestInitialUserLocation } from "./lib/search-recenter";
 import { readVisitorLocation } from "./lib/visitor-location";
 import { formatBboxParam } from "./lib/format";
-import { discoveryRequestErrorMessage } from "./lib/request-status";
+import { discoveryRequestErrorMessage, emptyResultsErrorMessage } from "./lib/request-status";
 import { deriveMarkerListings } from "./lib/marker-sync";
 import { applyQuickFilters, loadRecentlyViewed, parseQuickFilters, recordRecentlyViewed, type RecentlyViewedEntry } from "./lib/quick-filters";
 import { FILTER_PARAM_KEYS, filtersFromSearchParams } from "./lib/filter-params";
@@ -2085,6 +2085,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
             restartToken={feedMapOn ? feedRestartToken : 0}
             onClearFilters={activeQuickFilter !== "all" || activeFilterCount > 0 ? () => { handleFilterChange({}); handleQuickFilterChange("all"); } : undefined}
             emptyContext={feedEmptyContext}
+            resultsError={listingError ? { message: emptyResultsErrorMessage(listingError), onRetry: handleRetry } : null}
           />
         ) : detailListing ? (surface) => surface === "desktop" ? (
           <div key={detailListing.id} className="h-full min-h-0">

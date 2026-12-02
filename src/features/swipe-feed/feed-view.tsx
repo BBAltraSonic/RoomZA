@@ -3,7 +3,7 @@
 import { getImageProps } from "next/image";
 import { useRouter } from "next/navigation";
 import { useReducedMotion } from "motion/react";
-import { X } from "lucide-react";
+import { CloudOff, X } from "lucide-react";
 import { preload } from "react-dom";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 
@@ -57,6 +57,8 @@ export type FeedViewProps = {
   onClearFilters?: () => void;
   /** Where the feed is looking and what narrows it, for the empty state. */
   emptyContext?: FeedEmptyContext;
+  /** The search for listings failed. Shown in place of the empty state, never over cards already here. */
+  resultsError?: { message: string; onRetry: () => void } | null;
 };
 
 /**
@@ -65,7 +67,7 @@ export type FeedViewProps = {
  */
 export function FeedView({
   listings, openListingId, listingMode, initialListing, initialIntent, mapApiKey, surface, filters,
-  resultsLoading, toolbar, chips, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext,
+  resultsLoading, toolbar, chips, onCursorChange, onQueueChange, restartToken = 0, onClose, onOpenOnMap, onClearFilters, emptyContext, resultsError,
 }: FeedViewProps) {
   const router = useRouter();
   const reducedMotion = Boolean(useReducedMotion());
@@ -205,6 +207,15 @@ export function FeedView({
           ))
         ) : resultsLoading && order.length === 0 ? (
           <FeedCardSkeleton label="Loading listings" className="absolute inset-0" />
+        ) : resultsError && order.length === 0 ? (
+          <div role="alert" data-slot="feed-results-error" className="flex h-full flex-col items-center justify-center-safe p-6 pt-32 text-center">
+            <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full border border-border bg-muted text-ink">
+              <CloudOff className="size-6" strokeWidth={1.9} />
+            </span>
+            <h2 className="mt-4 max-w-[28ch] text-lg font-semibold leading-snug text-ink">Listings couldn&apos;t load</h2>
+            <p className="mt-2 max-w-[36ch] text-sm leading-6 text-muted-foreground">{resultsError.message}</p>
+            <Button type="button" className="mt-5 w-full max-w-xs" onClick={resultsError.onRetry}>Try again</Button>
+          </div>
         ) : (
           <FeedEmptyState
             noun={{ singular: "listing", plural: "listings" }}

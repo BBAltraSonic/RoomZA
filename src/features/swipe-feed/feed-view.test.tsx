@@ -411,4 +411,19 @@ describe("FeedView", () => {
     renderFeed({ listings: [] });
     expect(screen.getByRole("heading", { name: "No listings in this area yet" })).toBeInTheDocument();
   });
+
+  it("should_say_the_search_failed_instead_of_calling_the_area_empty", () => {
+    const onRetry = vi.fn();
+    renderFeed({ listings: [], resultsError: { message: "Listings could not be loaded. Check your connection.", onRetry } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Listings could not be loaded. Check your connection.");
+    expect(screen.queryByRole("heading", { name: "No listings in this area yet" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("should_keep_the_cards_it_has_when_a_later_search_fails", () => {
+    renderFeed({ resultsError: { message: "Listings could not be loaded.", onRetry: vi.fn() } });
+    expect(currentCard()).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
 });
