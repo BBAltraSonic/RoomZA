@@ -232,8 +232,8 @@ test.describe("explore specials", () => {
       const [west, south, east, north] = url.searchParams.get("bbox")!.split(",").map(Number);
       return route.fulfill({ json: { category: url.searchParams.get("category"), items: [], totalCount: 0, bounds: { west, south, east, north }, serverNow: new Date().toISOString() } });
     });
-    const centre = (url: URL | undefined, key: string) => {
-      const [west, south, east, north] = url!.searchParams.get(key)!.split(",").map(Number);
+    const centre = (url: URL | undefined, key: string): [number, number] => {
+      const [west = NaN, south = NaN, east = NaN, north = NaN] = url!.searchParams.get(key)!.split(",").map(Number);
       return [(west + east) / 2, (south + north) / 2];
     };
 
