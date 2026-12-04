@@ -46,8 +46,8 @@ export function DiscoveryShell({
   mobileView?: "detail" | "map";
   mobileMapOverlay?: ReactNode;
   /**
-   * Phones, map view: the feed's quick filters, on their own line under the categories and
-   * Filters that float over the top of the map, as they sit under them on the feed.
+   * Phones, map view: the feed's quick filters (led by Filters), on their own line under the
+   * categories that float over the top of the map, as they sit under them on the feed.
    */
   mobileMapChips?: ReactNode;
   /** Content can differ per surface, such as a compact desktop detail. */
@@ -94,7 +94,7 @@ export function DiscoveryShell({
   const detailContent = typeof detail === "function" ? detail(desktop ? "desktop" : "mobile") : detail;
   const detailInRail = desktop && Boolean(detailContent) && detailPlacement === "rail";
   const mapShown = !desktop && mobileView === "map" && Boolean(detailContent);
-  // The map view keeps the feed's look up top: the categories and Filters float over it
+  // The map view keeps the feed's look up top: the categories float over it
   // as they do over the photo (pinpoint-header.module.css), and the map runs under the dock.
   useLayoutEffect(() => {
     if (!mapShown) return;
