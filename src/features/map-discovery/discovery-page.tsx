@@ -60,6 +60,7 @@ import type { ClusterPreviewPayload, MapViewProps } from "./map-view";
 import type { ViewportContext } from "./lib/viewport-context";
 import { useFavorites } from "./hooks/use-favorites";
 import { homesShownAnnouncement, PropertyQuickFilters, propertyQuickFilterLabel } from "./desktop-filter-row";
+import { ChipsWithLeading, FiltersChip } from "@/features/discovery/filters-chip";
 import type { FilterState } from "./filter-bar";
 import { PropertyEmptyState } from "./property-empty-state";
 import { LocationSelector } from "./location-selector";
@@ -1889,6 +1890,20 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     </details> : undefined,
   };
 
+  function toggleFilters() {
+    closeSearchSuggestions();
+    const open = !showFilters;
+    setShowFilters(open);
+    // On mobile the filters open inside the sheet, so give them its full height.
+    if (open && window.matchMedia?.("(max-width: 1023px)").matches) handleSheetSnapChange("full");
+  }
+  // Phones: Filters leads the quick filter chips on the feed and its map view.
+  const mobileQuickFilters = (
+    <ChipsWithLeading leading={<FiltersChip open={showFilters} activeCount={filterBadgeCount} controls="desktop-more-filters" onToggle={toggleFilters} />}>
+      <PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} />
+    </ChipsWithLeading>
+  );
+
   // Shared navigation with discovery-specific browse controls.
   const discoveryHeader = (
       <div ref={discoveryHeaderRef} className="relative z-[var(--z-chrome)] shrink-0">
@@ -1958,13 +1973,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
 
         </div>}
           toolbar={feedOpen ? undefined : browseControls}
-          filters={<><button type="button" aria-expanded={showFilters} aria-controls="desktop-more-filters" onClick={() => {
-              closeSearchSuggestions();
-              const open = !showFilters;
-              setShowFilters(open);
-              // On mobile the filters open inside the sheet, so give them its full height.
-              if (open && window.matchMedia?.("(max-width: 1023px)").matches) handleSheetSnapChange("full");
-            }}
+          filters={<><button type="button" aria-expanded={showFilters} aria-controls="desktop-more-filters" onClick={toggleFilters}
               className={cn(
                 // Icon-only on the narrow mobile top line; labelled from desktop up.
                 "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border bg-panel px-3 text-sm font-semibold text-ink transition-colors hover:border-forest/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:px-3.5",
@@ -2083,7 +2092,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
               onClear: () => { handleFilterChange({}); handleQuickFilterChange("all"); },
             } : undefined}
             toolbar={surface === "desktop" ? browseControls : undefined}
-            chips={<PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} />}
+            chips={surface === "mobile" ? mobileQuickFilters : <PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} />}
             onCursorChange={handleFeedCursorChange}
             onQueueChange={feedMapOn ? setFeedQueue : undefined}
             restartToken={feedMapOn ? feedRestartToken : 0}
@@ -2099,7 +2108,7 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
           <ListingDetailPanel listing={detailListing} initialIntent={initialIntent} onBack={closeDetailPanel} />
         ) : undefined}
         mobileView={mapView ? "map" : "detail"}
-        mobileMapChips={mapView ? <PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} /> : undefined}
+        mobileMapChips={mapView ? mobileQuickFilters : undefined}
         mobileMapOverlay={mapView ? (
           <HomesMapRow cards={mapRowCards} currentId={selectedListingId ?? null} onCurrentChange={handleMapRowChange}
             status={{ loading: isLoadingResults, searchingWider: isWideningSearch, nearestKm: widenedSearch?.distanceKm,

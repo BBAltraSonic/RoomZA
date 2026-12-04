@@ -87,7 +87,7 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
         solid ? "bg-media-surface" : backdrop === "media" ? "bg-gradient-to-b from-media-surface/55 to-transparent" : "bg-transparent", className)}>
       {/* One row: the browse controls (or a way back) on the left, then on the right the filters that
           are on (desktop) and the position. On phones the page's categories sit centred in the same
-          row and Filters beside the position (pinpoint-header.module.css), so the browse controls take
+          row (pinpoint-header.module.css) and Filters leads the chips, so the browse controls take
           the line under it. On a narrow desktop rail the right side wraps under them instead. */}
       <div data-slot="feed-overlay-controls" className="flex flex-wrap items-center gap-2">
         {onClose ? (
@@ -104,9 +104,9 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
             {leading}
           </div>
         ) : null}
-        {/* min-h-11 holds the row's height on phones, where Filters and the categories float over it. */}
+        {/* min-h-11 holds the row's height on phones, where the categories float over it. */}
         <div className="ml-auto flex min-h-11 min-w-0 items-center justify-end gap-3">
-          {/* Phones show the count on the Filters icon beside this row instead. */}
+          {/* Phones show the count on the Filters chip under this row instead. */}
           {filters && surface === "desktop" ? (
             <div role="group" aria-label="Filters on" className={cn(plain, "min-w-0 text-sm")}>
               <span className="truncate font-semibold">{filters.label}</span>
