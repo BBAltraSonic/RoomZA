@@ -145,8 +145,7 @@ export function FeedMapRow({ items, currentId, noun, status, onCurrentChange, on
 
   return (
     <div ref={root} data-slot="feed-map-row" className={cn("pointer-events-none pb-[calc(0.75rem+var(--feed-bottom-inset,0px))]", className)}>
-      {/* With cards to show, the count line sits on the chosen card's photo; until then it stands on its own. */}
-      {failed || items.length > 0 ? null : <p aria-live="polite" className="mb-2 px-4">
+      {failed ? null : <p aria-live="polite" className="mb-2 px-4">
         <span data-slot="feed-map-row-status" className="pointer-events-auto inline-flex min-h-7 items-center gap-1.5 rounded-full border border-border bg-panel px-3 text-xs font-bold text-ink shadow-[var(--elevation-1)]">
           {busy ? <LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
           {feedMapRowLabel({ count: items.length, index, noun, status })}
@@ -171,10 +170,8 @@ export function FeedMapRow({ items, currentId, noun, status, onCurrentChange, on
       ) : (
         <ul ref={scroller} aria-label={`${noun[0]!.toUpperCase()}${noun.slice(1)} on the map`}
           className="pointer-events-auto flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none] [scroll-padding-inline:0.75rem] [&::-webkit-scrollbar]:hidden">
-          {items.map((item, position) => (
+          {items.map((item) => (
             <RowCard key={item.id} item={item} current={item.id === currentId} saved={isSaved(item.id)}
-              // The count rides on the chosen card, or the first while none is chosen.
-              label={position === Math.max(index, 0) ? { text: feedMapRowLabel({ count: items.length, index, noun, status }), busy: Boolean(status?.searchingWider) } : null}
               onOpenInFeed={() => onOpenInFeed(item.id)} onToggleSave={() => onToggleSave(item.id)} />
           ))}
         </ul>
@@ -183,11 +180,8 @@ export function FeedMapRow({ items, currentId, noun, status, onCurrentChange, on
   );
 }
 
-function RowCard({ item, current, saved, label, onOpenInFeed, onToggleSave }: {
-  item: FeedMapRowItem; current: boolean; saved: boolean;
-  /** The row's count line, shown on this card's photo. */
-  label: { text: string; busy: boolean } | null;
-  onOpenInFeed: () => void; onToggleSave: () => void;
+function RowCard({ item, current, saved, onOpenInFeed, onToggleSave }: {
+  item: FeedMapRowItem; current: boolean; saved: boolean; onOpenInFeed: () => void; onToggleSave: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -201,15 +195,6 @@ function RowCard({ item, current, saved, label, onOpenInFeed, onToggleSave }: {
           ) : (
             <div className="flex size-full items-center justify-center text-media-foreground/60"><ImageOff className="size-5" aria-hidden="true" /></div>
           )}
-          {/* Always mounted, so a screen reader hears the count change as the chosen card changes. */}
-          <p aria-live="polite" className="absolute inset-x-2 top-2">
-            {label ? (
-              <span data-slot="feed-map-row-status" className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-border bg-panel/90 px-2.5 py-1 text-xs font-bold leading-snug text-ink shadow-[var(--elevation-1)] backdrop-blur-sm">
-                {label.busy ? <LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-                {label.text}
-              </span>
-            ) : null}
-          </p>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
           <h3 className="line-clamp-3 text-[0.9375rem] font-bold leading-tight text-ink">{item.title}</h3>
