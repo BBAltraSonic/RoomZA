@@ -9,8 +9,8 @@ export type FeedViewMode = "feed" | "map";
 const option = "flex size-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
- * Phones: one card at a time, or the map with a row of the same cards. Sits in the
- * app bar beside the location, so it is in the same place in both views. Kept tiny:
+ * Phones: one card at a time, or the map with a row of the same cards. Sits at the
+ * left end of the tabs row, so it is in the same place in both views. Kept tiny:
  * it ships with the page, while the map's card row loads only when it is opened.
  */
 export function FeedViewSwitch({ value, onChange, className }: { value: FeedViewMode; onChange: (value: FeedViewMode) => void; className?: string }) {

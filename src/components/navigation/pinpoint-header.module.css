@@ -134,6 +134,19 @@
     border-radius: 3px; background: currentColor; box-shadow: 0 1px 3px oklch(0 0 0 / 45%);
   }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .count { display: none; }
+  /* The Feed / Map switch leaves the top line for the left end of the tabs row, so the top line
+     is mark, location (centred) and account. Its 46px sits centred on the tabs' 44px. */
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .header .bar[data-view-switch][data-slot] {
+    grid-template-columns: 1fr minmax(0, max-content) 1fr;
+  }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .header .bar[data-view-switch][data-slot] > :last-child { grid-column: 3; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .location { justify-self: center; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .viewSwitch { position: absolute; grid-column: 1 / -1; grid-row: 2; top: calc(100% + 30px); left: 0; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .viewSwitch > [data-slot="feed-view-switch"] { box-shadow: 0 1px 6px oklch(0 0 0 / 35%); }
+  /* With the switch on the left (88px + 12px), the tabs keep the same room on the right, so
+     they stay centred on the screen. When that is too narrow (a 360px phone) they start right
+     after the switch instead of running under it. */
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .bar[data-view-switch] .categories { left: 100px; right: 100px; gap: 14px; }
   /* No photo under the row (the feed's empty state): on the light page white text washes
      out, so the tabs take the page's charcoal and drop the photo shadow.
      The dark theme's feed surface is already dark, so it keeps the white treatment. */
@@ -143,4 +156,11 @@
   :global(html:not(.dark) body[data-feed-immersive="true"][data-feed-backdrop="plain"]) .category[aria-current="page"] { color: var(--brand-charcoal); }
   :global(html:not(.dark) body[data-feed-immersive="true"][data-feed-backdrop="plain"]) .category[aria-current="page"]::after { box-shadow: none; }
   :global(body[data-feed-immersive="true"]) .category { transition: color 200ms var(--ease-out-quart), text-shadow 200ms var(--ease-out-quart); }
+}
+
+/* The narrowest phones: the tabs step down a size so they sit clear of the switch. */
+@media (max-width: 374px) {
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .bar[data-view-switch] .category,
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .bar[data-view-switch] .category[aria-current="page"] { font-size: 15px; }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .bar[data-view-switch] .categories { gap: 12px; }
 }
