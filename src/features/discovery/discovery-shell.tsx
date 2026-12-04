@@ -36,7 +36,7 @@ export function DiscoveryShell({
   header, results, map, resultsLabel, compactResults = false, detail,
   detailLabel = "Special details", detailPlacement = "floating", sheetKey = "discovery", resultsSummary,
   announcements, progress, rail, sheet, onSearchFocus, detailExpanded, onToggleDetailExpanded, onCloseDetail,
-  mobileView = "detail", mobileMapOverlay,
+  mobileView = "detail", mobileMapOverlay, mobileMapChips,
 }: {
   /**
    * Phones only. "map" steps the detail (the swipe feed) aside to show the map, keeping it
@@ -45,6 +45,11 @@ export function DiscoveryShell({
    */
   mobileView?: "detail" | "map";
   mobileMapOverlay?: ReactNode;
+  /**
+   * Phones, map view: the feed's quick filters, on their own line under the categories and
+   * Filters that float over the top of the map, as they sit under them on the feed.
+   */
+  mobileMapChips?: ReactNode;
   /** Content can differ per surface, such as a compact desktop detail. */
   detail?: ReactNode | ((surface: DiscoverySurface) => ReactNode);
   detailLabel?: string;
@@ -175,7 +180,14 @@ export function DiscoveryShell({
           </aside> : null}
         </div> : null}
         <section aria-label="Discovery map" className="relative h-full min-w-0 flex-1">{map}
-          {mapShown ? <div aria-hidden="true" data-slot="mobile-map-shade" className="pointer-events-none absolute inset-x-0 top-0 z-[var(--z-controls)] h-24 bg-gradient-to-b from-media-surface/55 to-transparent" /> : null}
+          {mapShown ? <div aria-hidden="true" data-slot="mobile-map-shade" className={cn("pointer-events-none absolute inset-x-0 top-0 z-[var(--z-controls)] bg-gradient-to-b from-media-surface/55 to-transparent", mobileMapChips ? "h-36" : "h-24")} /> : null}
+          {/* The categories row floats in the first 20px + 44px (pinpoint-header.module.css); the chips take the line under it. */}
+          {mapShown && mobileMapChips ? <div data-slot="mobile-map-chips" className="pointer-events-none absolute inset-x-0 top-0 z-[var(--z-controls)] pt-[4.25rem]">
+            <div data-slot="feed-chips" data-backdrop="media"
+              className="pointer-events-auto overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:whitespace-nowrap [&_li]:shrink-0 [&_ul]:flex-nowrap">
+              {mobileMapChips}
+            </div>
+          </div> : null}
           {!desktop && mapShown && mobileMapOverlay ? <div ref={overlay} data-slot="mobile-map-overlay" className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-controls)]">{mobileMapOverlay}</div> : null}
           {desktop && detailContent && !detailInRail ? <FloatingDiscoveryDetail label={detailLabel} expanded={expanded} onClose={onCloseDetail} onToggleExpanded={onToggleDetailExpanded ?? (() => setOwnDetailExpanded(value => !value))}>{detailContent}</FloatingDiscoveryDetail> : null}
         </section>

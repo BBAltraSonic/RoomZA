@@ -86,7 +86,8 @@ const titleOf = (id: string) => homes.find((candidate) => candidate.id === id)!.
 test("phone: the feed is the page; pass, undo, save as a guest and read details", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile-chrome", "Phone flow.");
   await installRoutes(page);
-  await page.goto(withFlag("/"));
+  // Phones open on the map when it is on; ask for the feed by name.
+  await page.goto(withFlag("/?view=feed"));
 
   await expect(feed(page).getByText("1 / 3")).toBeVisible({ timeout: 30_000 });
   const first = await currentId(page);
@@ -126,7 +127,8 @@ test("phone: the feed is the page; pass, undo, save as a guest and read details"
 test("desktop: the feed opens in the left panel beside the map, a pin opens its listing, keys decide, and the passed pin dims", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "Desktop flow.");
   await installRoutes(page);
-  await page.goto(withFlag("/"));
+  // Phones open on the map when it is on; ask for the feed by name.
+  await page.goto(withFlag("/?view=feed"));
 
   await expect(feed(page).getByText("1 / 3")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".maplibregl-map")).toBeVisible();
@@ -193,47 +195,56 @@ test("desktop: the map follows the feed, numbers what's next, and a numbered pin
   await expect(key).toBeVisible();
 });
 
-test("phone: Map shows the feed's cards as a row over the map, a swipe moves the pin, and Open in feed or Back returns", async ({ page }, testInfo) => {
+test("phone: discovery opens on the map with the quick filters and the feed's cards in a row; Open in feed, and Back returns to the map", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile-chrome", "Phone flow.");
   test.skip(!feedMapOn, "Start the server with SWIPE_FEED_MAP=on or preview to run the map view flow.");
   await installRoutes(page);
   await page.goto(withFlag("/"));
 
-  await expect(feed(page).getByText("1 / 3")).toBeVisible({ timeout: 30_000 });
-  const first = await currentId(page);
+  // The map is home: the switch says so, the address names it, and the feed's cards sit in a row over it.
   const views = page.getByRole("group", { name: "View" });
-  await expect(views.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true");
-
-  // Map: the feed steps aside and its cards sit in a row over the map, starting on the one that was on screen.
-  await views.getByRole("button", { name: "Map" }).click();
+  await expect(views.getByRole("button", { name: "Map" })).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/view=map/);
   await expect(feed(page)).toHaveCount(0);
   const row = page.getByRole("list", { name: "Homes on the map" });
-  await expect(page.getByText("1 of 3 homes in this area")).toBeVisible();
-  await expect(row.locator('li[aria-current="true"]').getByRole("article")).toHaveAccessibleName(titleOf(first));
-  await expect(page.getByRole("button", { name: new RegExp(`^${titleOf(first)} - .*, on screen in the feed$`) })).toBeAttached();
-  // The categories and Filters keep the feed's look over the map.
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("3 homes in this area")).toBeVisible();
+  // The categories, Filters and the quick filters keep the feed's look over the map.
   await expect(page.getByRole("button", { name: /Filters/ })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Quick filters" })).toBeVisible();
 
-  // A swipe chooses the next card: the count, the pin and the address follow.
+  // A swipe chooses a card: the count, the pin and the address follow, and the map stays.
   await row.evaluate((list) => list.scrollBy({ left: list.clientWidth, behavior: "instant" }));
   await expect(page.getByText("2 of 3 homes in this area")).toBeVisible();
   const chosen = await row.locator('li[aria-current="true"]').getAttribute("data-row-id");
-  expect(chosen).not.toBe(first);
   await expect(page).toHaveURL(new RegExp(`listingId=${chosen}`));
+  await expect(page).toHaveURL(/view=map/);
   await expect(page.getByRole("button", { name: new RegExp(`^${titleOf(chosen!)} - .*, on screen in the feed$`) })).toBeAttached();
 
-  // Open in feed: back to one card at a time, on the one chosen.
+  // Open in feed: one card at a time, on the one chosen.
   await row.locator('li[aria-current="true"]').getByRole("button", { name: "Open in feed" }).click();
-  await expect(page).not.toHaveURL(/view=map/);
+  await expect(page).toHaveURL(/view=feed/);
   await expect(currentCard(page)).toHaveAccessibleName(titleOf(chosen!));
+  await expect(views.getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true");
 
-  // Back from the map returns to the feed.
-  await views.getByRole("button", { name: "Map" }).click();
-  await expect(page.getByText("2 of 3 homes in this area")).toBeVisible();
+  // Back from the feed returns to the map, on the same card.
   await page.goBack();
-  await expect(currentCard(page)).toBeVisible();
-  await expect(page).not.toHaveURL(/view=map/);
+  await expect(page).toHaveURL(/view=map/);
+  await expect(page.getByText("2 of 3 homes in this area")).toBeVisible();
+});
+
+test("phone: a link to one listing opens the feed on it", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chrome", "Phone flow.");
+  test.skip(!feedMapOn, "Start the server with SWIPE_FEED_MAP=on or preview to run the map view flow.");
+  await installRoutes(page);
+  await page.goto(withFlag("/"));
+  const row = page.getByRole("list", { name: "Homes on the map" });
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  const last = await row.locator("li[data-row-id]").last().getAttribute("data-row-id");
+
+  await page.goto(withFlag(`/?listingId=${last}`));
+  await expect(currentCard(page)).toHaveAccessibleName(titleOf(last!), { timeout: 30_000 });
+  await expect(page.getByRole("group", { name: "View" }).getByRole("button", { name: "Feed" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a dead listing link says so and carries on with the area", async ({ page }) => {

@@ -490,7 +490,7 @@ describe("DiscoveryPage filter → URL synchronization (Req 6.1, 6.2)", () => {
 
 describe("Discovery empty-state recovery", () => {
   it("clears search and filters once while retaining the selected place, market and sort", async () => {
-    searchParamsMock = new URLSearchParams("view=feed&mode=buy&area=Rondebosch&areaId=7a4f8a21-694b-43de-8e72-efc81947b4b5&q=missing&beds=2&sort=Closest&foo=keep");
+    searchParamsMock = new URLSearchParams("view=list&mode=buy&area=Rondebosch&areaId=7a4f8a21-694b-43de-8e72-efc81947b4b5&q=missing&beds=2&sort=Closest&foo=keep");
     renderPage();
     await act(async () => { fireEvent.click(screen.getByText("set-place-bounds")); });
     const clear = (await screen.findAllByRole("button", { name: /^Clear (search and )?filters$/ }))[0]!;
@@ -503,7 +503,7 @@ describe("Discovery empty-state recovery", () => {
     expect(params.get("areaId")).toBe("7a4f8a21-694b-43de-8e72-efc81947b4b5");
     expect(params.get("mode")).toBe("buy");
     expect(params.get("sort")).toBe("Closest");
-    // The old map/feed switch is dropped; other unknown params are kept.
+    // The old map/list switch is dropped; other unknown params are kept.
     expect(params.has("view")).toBe(false);
     expect(params.get("foo")).toBe("keep");
   });

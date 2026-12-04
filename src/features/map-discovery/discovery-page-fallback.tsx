@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 
 import { BrandLogo } from "@/components/brand-logo";
+import { cn } from "@/lib/utils";
 import { FeedCardSkeleton } from "@/features/swipe-feed/feed-card-skeleton";
 
 import { ListingCarouselSkeleton, MapLoadingSkeleton } from "./discovery-loading";
@@ -10,7 +11,11 @@ import { ListingCarouselSkeleton, MapLoadingSkeleton } from "./discovery-loading
  * With the swipe feed on (`feed`), the feed is the page: a feed card takes the results
  * card's place on desktop and fills the screen on phones, so nothing hints at a list.
  */
-export function DiscoveryPageFallback({ feed = false }: { feed?: boolean }) {
+export function DiscoveryPageFallback({ feed = false, mobileMap = false }: {
+  feed?: boolean;
+  /** Phones open on the map (the feed's map view), so they wait on the map, not a feed card. */
+  mobileMap?: boolean;
+}) {
   return (
     <main className="relative flex h-dvh flex-col overflow-hidden bg-surface-chrome text-ink">
       <h1 className="sr-only" tabIndex={-1}>Homes in view</h1>
@@ -29,10 +34,10 @@ export function DiscoveryPageFallback({ feed = false }: { feed?: boolean }) {
       {feed ? (
         <div className="relative min-h-0 flex-1 lg:flex">
           {/* On phones the bottom nav floats over the card, so its actions sit just above it, as the feed's do. */}
-          <aside className="relative flex h-full min-h-0 flex-col overflow-hidden max-lg:[--feed-bottom-inset:calc(var(--mobile-bottom-nav-h)+var(--mobile-safe-bottom))] lg:m-2 lg:h-auto lg:w-[380px] lg:shrink-0 lg:rounded-[var(--radius-panel)] lg:border lg:border-border/70 xl:w-[420px] 2xl:w-[460px]">
+          <aside className={cn("relative h-full min-h-0 flex-col overflow-hidden max-lg:[--feed-bottom-inset:calc(var(--mobile-bottom-nav-h)+var(--mobile-safe-bottom))] lg:m-2 lg:flex lg:h-auto lg:w-[380px] lg:shrink-0 lg:rounded-[var(--radius-panel)] lg:border lg:border-border/70 xl:w-[420px] 2xl:w-[460px]", mobileMap ? "hidden" : "flex")}>
             <FeedCardSkeleton label="Loading listings" />
           </aside>
-          <section className="relative hidden min-h-0 flex-1 bg-muted lg:block">
+          <section className={cn("relative min-h-0 flex-1 bg-muted lg:block", mobileMap ? "block h-full" : "hidden")}>
             <MapLoadingSkeleton />
           </section>
         </div>

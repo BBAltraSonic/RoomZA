@@ -63,7 +63,8 @@ test("search commits only on Search, keeps the rest of the address, and says whe
   await page.clock.install();
   await page.clock.resume();
 
-  await page.goto("/?q=Old&placeId=stale-place&beds=2&foo=keep");
+  // Phones open on the map; this checks the feed, so ask for it.
+  await page.goto("/?q=Old&placeId=stale-place&beds=2&foo=keep&view=feed");
   await expect(card(page)).toHaveAccessibleName("Baseline Loft", { timeout: 30_000 });
 
   const input = await searchBox(page, phone);

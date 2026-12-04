@@ -6,7 +6,7 @@ import { useCallback, useMemo } from "react";
 import { useFavorites } from "@/features/map-discovery/hooks/use-favorites";
 import type { ListingCardModel } from "@/features/map-discovery/lib/types";
 
-import { FeedMapRow, type FeedMapRowItem } from "./feed-map-row";
+import { FeedMapRow, type FeedMapRowItem, type FeedMapRowStatus } from "./feed-map-row";
 import { useSaveToggle } from "./feed-saves";
 import { summaryFacts, summaryPrice, toFeedSummary } from "./feed-summary";
 
@@ -14,10 +14,12 @@ import { summaryFacts, summaryPrice, toFeedSummary } from "./feed-summary";
  * The homes feed's card row over the map (phones). Loaded only when the map view
  * opens, so the page's first load does not carry it.
  */
-export function HomesMapRow({ cards, currentId, onCurrentChange, onOpenInFeed, onHeightChange }: {
+export function HomesMapRow({ cards, currentId, status, onCurrentChange, onOpenInFeed, onHeightChange }: {
   /** The homes in the feed's order, without the ones passed this visit. */
   cards: readonly ListingCardModel[];
   currentId: string | null;
+  /** Loading, searching further out, or how far the nearest home is. */
+  status?: FeedMapRowStatus;
   onCurrentChange: (id: string) => void;
   onOpenInFeed: (id: string) => void;
   onHeightChange?: (height: number) => void;
@@ -37,7 +39,7 @@ export function HomesMapRow({ cards, currentId, onCurrentChange, onOpenInFeed, o
   }), [cards]);
   const toggleSave = useCallback((id: string) => { void saves.toggle(id, types.get(id) ?? "rent"); }, [saves, types]);
   return (
-    <FeedMapRow items={items} currentId={currentId} noun="homes" onCurrentChange={onCurrentChange}
+    <FeedMapRow items={items} currentId={currentId} noun="homes" status={status} onCurrentChange={onCurrentChange}
       onOpenInFeed={onOpenInFeed} isSaved={saves.isSaved} onToggleSave={toggleSave} onHeightChange={onHeightChange} />
   );
 }

@@ -415,11 +415,14 @@ body[data-navigation-focus="true"] {
     --app-mobile-nav-offset: 0px;
     --feed-bottom-inset: calc(var(--mobile-bottom-nav-h) + var(--mobile-safe-bottom));
   }
-  /* The feed's map view keeps the feed's top row (view switch, categories, Filters) over the
-     map. The map's own controls line up with that row on its right end; the area search
-     starts under it. */
-  body[data-feed-map-view="true"] [data-slot="map-controls"] { top: 1.25rem; }
-  body[data-feed-map-view="true"] [data-slot="feed-area-search-bar"] { top: 4.5rem; }
+  /* The feed's map view keeps the feed's top row (view switch, categories, Filters) and its
+     quick filters over the map. The quick filters run the full width, so the map's own
+     controls start right under them, as high as they can go without covering a chip. */
+  body[data-feed-map-view="true"] [data-slot="map-controls"],
+  body[data-feed-map-view="true"] [data-slot="feed-area-search-bar"] { top: 7.5rem; }
+  /* There the card row's count line says what the search is doing, so the status pill
+     never sits behind the categories at the top. */
+  body[data-feed-map-view="true"] [data-slot="area-search-status"] { display: none; }
 }
 
 /* Anything drawn on a feed photo sits on dark media in either theme, so its accent is white. */
