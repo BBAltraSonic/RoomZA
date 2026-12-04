@@ -415,9 +415,10 @@ body[data-navigation-focus="true"] {
     --app-mobile-nav-offset: 0px;
     --feed-bottom-inset: calc(var(--mobile-bottom-nav-h) + var(--mobile-safe-bottom));
   }
-  /* The feed's map view keeps the feed's top row (categories, Filters) over the map,
-     so the map's own controls start under it. */
-  body[data-feed-map-view="true"] [data-slot="map-controls"],
+  /* The feed's map view keeps the feed's top row (view switch, categories, Filters) over the
+     map. The map's own controls line up with that row on its right end; the area search
+     starts under it. */
+  body[data-feed-map-view="true"] [data-slot="map-controls"] { top: 1.25rem; }
   body[data-feed-map-view="true"] [data-slot="feed-area-search-bar"] { top: 4.5rem; }
 }
 

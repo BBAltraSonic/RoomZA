@@ -62,7 +62,7 @@ export function DiscoveryCategories({ category, areaId, area, count, propertyHre
 export function PinpointHeader({ category, areaId, area, count, location, search, filters, viewSwitch, toolbar, propertyHref, searchHint, searchActive = false }: {
   /** Filters stays in the bar: beside search on desktop, beside the categories on phones. */
   filters?: ReactNode;
-  /** Phones only: the Feed / Map switch, beside the location. The wordmark makes room for it. */
+  /** Phones only: the Feed / Map switch. Sits at the left end of the tabs row in the feed and its map view. */
   viewSwitch?: ReactNode;
   category: DiscoveryCategory; areaId?: string | null; area?: string | null; count?: number;
   location: ReactNode; search?: ReactNode;
