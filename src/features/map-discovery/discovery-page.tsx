@@ -86,7 +86,7 @@ import type { LandlordTrustSummary } from "@/features/trust/landlord-signals";
 import type { PresenceBadge } from "@/features/presence/presence-status";
 import type { ListingLiveActivity } from "./live-activity";
 import { FeedCardSkeleton } from "@/features/swipe-feed/feed-card-skeleton";
-import { feedEntry } from "@/features/swipe-feed/feed-entry";
+import { feedEntry, isPhoneView, phoneFeedView } from "@/features/swipe-feed/feed-entry";
 import { useGuestSaveIds, usePassedListingIds } from "@/features/swipe-feed/feed-marks";
 import { isFeedMapEnabled, isSwipeFeedEnabled, type SwipeFeedMode } from "@/features/swipe-feed/feature-flag";
 import { EMPTY_FEED_QUEUE, FEED_MAP_UPCOMING, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
@@ -138,8 +138,8 @@ function loadRecentSearches() {
 function createDiscoveryParams(searchParams: Pick<URLSearchParams, "toString">) {
   const params = new URLSearchParams(searchParams.toString());
   params.delete("placeId");
-  // Only the phone map view (`view=map`) is still a view; older values (the old map/feed switch) are dropped.
-  if (params.get("view") !== "map") params.delete("view");
+  // Only the phone views (`view=map`, `view=feed`) are kept; older values (the old map/list switch) are dropped.
+  if (!isPhoneView(params.get("view"))) params.delete("view");
   return params;
 }
 
@@ -456,12 +456,14 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
   // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and the area search status.
   const feedMapOn = feedOpen && isFeedMapEnabled(feedMapMode, searchParams);
   const [feedQueue, setFeedQueue] = useState<FeedQueue>(EMPTY_FEED_QUEUE);
-  // Phones: the map with a row of the feed's cards (`view=map`); Back returns to the feed.
+  // Phones open on the map with a row of the feed's cards; `view=feed` (or a link to one listing) shows the feed.
   const desktopLayout = useDesktopDiscovery();
-  const mapView = feedMapOn && !desktopLayout && searchParams.get("view") === "map";
+  const viewParam = searchParams.get("view");
+  const phoneView = phoneFeedView({ view: viewParam, linked: Boolean(feedRoute.target) });
+  const mapView = feedMapOn && !desktopLayout && phoneView === "map";
   const [mapRowHeight, setMapRowHeight] = useState(0);
-  // An old link may still carry the old map/feed switch (`view`). Unless it is the phone map view, tidy the address.
-  const keepsView = feedMapOn && searchParams.get("view") === "map";
+  // An old link may still carry the old map/list switch (`view`). Unless it is a phone view, tidy the address.
+  const keepsView = feedMapOn && isPhoneView(viewParam);
   useEffect(() => {
     if (!searchParams.has("view") || keepsView) return;
     const params = new URLSearchParams(searchParams.toString());
@@ -469,6 +471,14 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     const query = params.toString();
     replaceDiscoveryUrl(`${pathname}${query ? `?${query}` : ""}`);
   }, [keepsView, pathname, searchParams]);
+  // Opening on the map by default: name it in the address, so choosing a home (which adds `listingId`) keeps the map.
+  const implicitMap = mapView && viewParam === null;
+  useEffect(() => {
+    if (!implicitMap || window.matchMedia?.("(min-width: 1024px)").matches) return;
+    const params = createDiscoveryParams(searchParams);
+    params.set("view", "map");
+    replaceDiscoveryUrl(`${pathname}?${params.toString()}`);
+  }, [implicitMap, pathname, searchParams]);
 
   const handleFeedCursorChange = useCallback((listingId: string | null) => {
     setSelectedListingId(listingId ?? undefined);
@@ -480,18 +490,13 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
     // Swiping moves through listings; it should not fill Back with every card.
     replaceDiscoveryUrl(`${pathname}?${params.toString()}`);
   }, [pathname, searchParams, setPreviewedListingId, setSelectedListingId]);
-  /** Feed ↔ map on phones. Opening the map adds a history entry, so Back returns to the feed. */
+  /** Map ↔ feed on phones. The map is home: opening the feed adds a history entry, so Back returns to the map. */
   const changeFeedView = useCallback((mode: FeedViewMode, listingId?: string) => {
     const params = createDiscoveryParams(searchParams);
     if (listingId && pathname === "/") params.set("listingId", listingId);
-    if (mode === "map") {
-      params.set("view", "map");
-      pushDiscoveryUrl(`${pathname}?${params.toString()}`);
-      return;
-    }
-    params.delete("view");
-    const query = params.toString();
-    replaceDiscoveryUrl(`${pathname}${query ? `?${query}` : ""}`);
+    params.set("view", mode);
+    if (mode === "feed") pushDiscoveryUrl(`${pathname}?${params.toString()}`);
+    else replaceDiscoveryUrl(`${pathname}?${params.toString()}`);
   }, [pathname, searchParams]);
   // Swiping the row over the map chooses a card: its pin lights up and the feed opens on it.
   const handleMapRowChange = useCallback((listingId: string) => {
@@ -2094,8 +2099,11 @@ export function DiscoveryPage({ mapApiKey, initialListing, initialIntent, swipeF
           <ListingDetailPanel listing={detailListing} initialIntent={initialIntent} onBack={closeDetailPanel} />
         ) : undefined}
         mobileView={mapView ? "map" : "detail"}
+        mobileMapChips={mapView ? <PropertyQuickFilters listingMode={listingMode} activeQuickFilter={activeQuickFilter} onQuickFilterChange={handleQuickFilterChange} /> : undefined}
         mobileMapOverlay={mapView ? (
           <HomesMapRow cards={mapRowCards} currentId={selectedListingId ?? null} onCurrentChange={handleMapRowChange}
+            status={{ loading: isLoadingResults, searchingWider: isWideningSearch, nearestKm: widenedSearch?.distanceKm,
+              error: listingError ? { message: emptyResultsErrorMessage(listingError), onRetry: handleRetry } : null }}
             onOpenInFeed={handleOpenInFeed} onHeightChange={setMapRowHeight} />
         ) : undefined}
         detailLabel={feedOpen ? "Listing feed" : "Property details"}

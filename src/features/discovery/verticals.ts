@@ -22,7 +22,8 @@ export function resolveVertical(pathname: string, search: string): DiscoveryVert
   return kind === "tourism" || kind === "event" ? kind : "shopping";
 }
 
-const sharedParams = ["areaId", "area"];
+// `view` keeps phones on the map or the feed while moving between environments.
+const sharedParams = ["areaId", "area", "view"];
 const viewportParams = ["bbox", "q", "sort"];
 
 /** Moves between environments while keeping where the visitor is looking. */

@@ -50,6 +50,7 @@ import { isFeedMapEnabled, isSwipeFeedEnabled, type SwipeFeedMode } from "@/feat
 import { feedFilterLabel } from "@/features/swipe-feed/feed-filter-label";
 import { usePassedSpecialIds } from "@/features/swipe-feed/feed-marks";
 import { EMPTY_FEED_QUEUE, FEED_MAP_UPCOMING, useAreaSearchRestart, type FeedQueue } from "@/features/swipe-feed/feed-map";
+import { isPhoneView, phoneFeedView } from "@/features/swipe-feed/feed-entry";
 import { FeedViewSwitch, type FeedViewMode } from "@/features/swipe-feed/feed-view-switch";
 import { useGuestSpecialSaveKeys } from "@/features/swipe-feed/guest-special-saves";
 
@@ -162,10 +163,11 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
   const feedOpen = feedEnabled;
   // The map beside the feed (SWIPE_FEED_MAP): numbered next pins, hearts, the key and the area search status.
   const feedMapOn = feedOpen && isFeedMapEnabled(feedMapMode, params);
-  // Phones: the map with a row of the feed's cards (`view=map`); Back returns to the feed.
+  // Phones open on the map with a row of the feed's cards; `view=feed` (or a link to one special) shows the feed.
   const desktopLayout = useDesktopDiscovery();
-  const mapView = feedMapOn && !desktopLayout && params.get("view") === "map";
-  const keepsView = feedMapOn && params.get("view") === "map";
+  const viewParam = params.get("view");
+  const mapView = feedMapOn && !desktopLayout && phoneFeedView({ view: viewParam, linked: params.has("detailId") }) === "map";
+  const keepsView = feedMapOn && isPhoneView(viewParam);
   const [mapRowHeight, setMapRowHeight] = useState(0);
   // While the feed is open, a pin opens its special in the feed.
   const select = useCallback((id: string) => { setSelected(id); if (detailId || feedOpen) openDetail?.(id); document.getElementById("viewport-" + id)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [detailId, feedOpen, openDetail]);
@@ -205,34 +207,37 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       return accountSaves?.has(key) || guestSaves.has(key) ? [feedItemId(item)] : [];
     }));
   }, [accountSaves, feedItems, feedMapOn, guestSaves]);
-  // An old link may still carry the old map/feed switch (`view`). Unless it is the phone map view, tidy the address.
+  // An old link may still carry the old map/list switch (`view`). Unless it is a phone view, tidy the address.
   const legacyView = params.has("view") && !keepsView;
   useEffect(() => {
     if (!legacyView) return;
     const url = new URL(window.location.href); url.searchParams.delete("view");
     window.history.replaceState(window.history.state, "", url);
   }, [legacyView]);
+  // Opening on the map by default: name it in the address, so choosing a special (which adds `detailId`) keeps the map.
+  const implicitMap = mapView && viewParam === null;
+  useEffect(() => {
+    if (!implicitMap || window.matchMedia?.("(min-width: 1024px)").matches) return;
+    const url = new URL(window.location.href); url.searchParams.set("view", "map");
+    window.history.replaceState(window.history.state, "", url);
+  }, [implicitMap]);
   const followFeed = useCallback((id: string | null) => {
     setSelected(id ?? undefined);
     if (!id) return;
     const url = new URL(window.location.href);
-    // Only the phone map view (`view=map`) is still a view; older values are dropped while the address is rewritten.
-    const staleView = url.searchParams.has("view") && url.searchParams.get("view") !== "map";
+    // Only the phone views (`view=map`, `view=feed`) are kept; older values are dropped while the address is rewritten.
+    const staleView = url.searchParams.has("view") && !isPhoneView(url.searchParams.get("view"));
     if (url.searchParams.get("detailId") === id && !staleView) return;
     url.searchParams.set("detailId", id); if (staleView) url.searchParams.delete("view");
     window.history.replaceState(window.history.state, "", url);
   }, []);
-  /** Feed ↔ map on phones. Opening the map adds a history entry, so Back returns to the feed. */
+  /** Map ↔ feed on phones. The map is home: opening the feed adds a history entry, so Back returns to the map. */
   const changeFeedView = useCallback((mode: FeedViewMode, id?: string) => {
     const url = new URL(window.location.href);
     if (id) url.searchParams.set("detailId", id);
-    if (mode === "map") {
-      url.searchParams.set("view", "map");
-      window.history.pushState(window.history.state, "", url);
-      return;
-    }
-    url.searchParams.delete("view");
-    window.history.replaceState(window.history.state, "", url);
+    url.searchParams.set("view", mode);
+    if (mode === "feed") window.history.pushState(window.history.state, "", url);
+    else window.history.replaceState(window.history.state, "", url);
   }, []);
   const openInFeed = useCallback((id: string) => { setSelected(id); changeFeedView("feed", id); }, [changeFeedView]);
   // The row over the map holds the feed's specials in its order, without the ones passed this visit.
@@ -348,7 +353,10 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       resultsError={error ? { message: `Check your connection, then try again.`, onRetry: () => { refresh(); setPlaceRetry(value => value + 1); } } : null} />
       : details?.id ? <SpecialDetailSurface /> : undefined}
     mobileView={mapView ? "map" : "detail"}
+    mobileMapChips={mapView ? <SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} /> : undefined}
     mobileMapOverlay={mapView ? <SpecialsMapRow items={mapRowItems} serverNow={activeFeed?.serverNow ?? initialClock} noun={plural} currentId={selected ?? null}
+      status={{ loading: loading || !bounds, searchingWider: widening, nearestKm: widenedSearch?.distanceKm,
+        error: error ? { message: "Check your connection, then try again.", onRetry: () => { refresh(); setPlaceRetry(value => value + 1); } } : null }}
       onCurrentChange={followFeed} onOpenInFeed={openInFeed} onHeightChange={setMapRowHeight} /> : undefined}
     detailLabel={feedOpen ? label + " feed" : "Special details"} detailPlacement={feedOpen ? "rail" : "floating"} compactResults resultsLabel={label + " near the map"} header={<div className="relative z-[var(--z-chrome)] shrink-0"><PinpointHeader
     category="specials" areaId={areaId} area={currentPlace?.fullAddress} count={!loading && !error ? activeFeed?.totalCount : undefined}

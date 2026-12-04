@@ -63,6 +63,7 @@ const isListingSearch = (request: Request) => new URL(request.url()).pathname ==
 
 test.describe("explore homes", () => {
   test.skip(!feedOn, "Start the server with SWIPE_FEED=on to run the feed flows.");
+  // Phones open on the map; these flows check the feed, so they ask for it with `view=feed`.
 
   test("D02 switching Rent and Buy keeps the filters and switches the prices", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "chromium", "Rent and Buy sit in the feed toolbar on desktop.");
@@ -89,7 +90,7 @@ test.describe("explore homes", () => {
   test("D06 filters live in the address, survive a reload and clear in one tap", async ({ page }) => {
     // Anything with a price cap finds nothing, so the empty state offers the fix.
     const searches = await fakeBackend(page, (url) => (url.searchParams.has("maxPrice") ? [] : RENT));
-    await page.goto("/?maxPrice=1&beds=2");
+    await page.goto("/?maxPrice=1&beds=2&view=feed");
     await expect(page.getByRole("heading", { name: "No listings match your filters" }).filter({ visible: true })).toBeVisible({ timeout: 30_000 });
     expect(searches.at(-1)?.searchParams.get("maxPrice")).toBe("1");
     expect(searches.at(-1)?.searchParams.get("beds")).toBe("2");
@@ -112,7 +113,7 @@ test.describe("explore homes", () => {
       tiles.push(route.request().url());
       return route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
     });
-    await page.goto("/");
+    await page.goto("/?view=feed");
     await expect(currentCard(page)).toBeVisible({ timeout: 30_000 });
     const id = await currentCard(page).getAttribute("data-listing-id");
 
@@ -143,7 +144,7 @@ test.describe("explore homes", () => {
       const places = url.pathname === "/api/discovery/places" && q && "rondebosch".startsWith(q) ? [rondebosch] : [];
       return route.fulfill({ json: { data: { places, recentPlaces: [] } } });
     });
-    await page.goto("/");
+    await page.goto("/?view=feed");
     await expect(currentCard(page)).toBeVisible({ timeout: 30_000 });
 
     await page.getByRole("button", { name: /^Location:/ }).click();
@@ -161,7 +162,7 @@ test.describe("explore homes", () => {
   test("D10 a failed search says so and Try again recovers", async ({ page }) => {
     let offline = true;
     await fakeBackend(page, () => (offline ? "offline" : RENT));
-    await page.goto("/");
+    await page.goto("/?view=feed");
     await expect(page.getByRole("alert").filter({ hasText: "Listings couldn't load" }).filter({ visible: true })).toBeVisible({ timeout: 30_000 });
     const retry = page.getByRole("button", { name: "Try again" }).filter({ visible: true });
     await expect(retry).toBeVisible({ timeout: 30_000 });
@@ -237,7 +238,7 @@ test.describe("explore specials", () => {
       return [(west + east) / 2, (south + north) / 2];
     };
 
-    await page.goto("/");
+    await page.goto("/?view=feed");
     await expect(currentCard(page)).toBeVisible({ timeout: 30_000 });
     const [lng, lat] = centre(homeSearches.at(-1), "bbox");
 

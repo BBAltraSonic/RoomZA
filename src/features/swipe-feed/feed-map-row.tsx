@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Heart, ImageOff, Layers } from "lucide-react";
+import { Heart, ImageOff, Layers, LoaderCircle } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -19,6 +19,28 @@ export type FeedMapRowItem = {
   facts: string;
 };
 
+/** What the map's search is doing, said in the row's count line (the one place phones read it). */
+export type FeedMapRowStatus = {
+  /** Results for this area are still on their way. */
+  loading?: boolean;
+  /** This area came back empty and the search is reaching further out. */
+  searchingWider?: boolean;
+  /** The area was empty, so the map moved out to the nearest results: how far that is. */
+  nearestKm?: number | null;
+  /** The search failed: say so and offer to try again, so a failure never reads as "nothing here". */
+  error?: { message: string; onRetry: () => void } | null;
+};
+
+/** The row's count line: what is happening while results load, then how many there are and where. */
+export function feedMapRowLabel({ count, index, noun, status }: { count: number; index: number; noun: string; status?: FeedMapRowStatus }) {
+  if (status?.error && count === 0) return `${noun[0]!.toUpperCase()}${noun.slice(1)} couldn't load`;
+  if (status?.searchingWider) return `No ${noun} here. Looking further out…`;
+  if (status?.loading && count === 0) return `Finding ${noun} in this area…`;
+  if (count === 0) return `No ${noun} in this area`;
+  const shown = index >= 0 ? `${index + 1} of ${count} ${noun}` : `${count} ${noun}`;
+  return status?.nearestKm ? `${shown} · nearest is ${status.nearestKm} km away` : `${shown} in this area`;
+}
+
 /** How long a scroll must be still before the card under it counts as chosen (where `scrollend` is missing). */
 const SETTLE_MS = 120;
 
@@ -27,11 +49,12 @@ const SETTLE_MS = 120;
  * which lights its pin and becomes the card the feed opens on; choosing a pin scrolls
  * the row to it. "Open in feed" goes back to one card at a time on that one.
  */
-export function FeedMapRow({ items, currentId, noun, onCurrentChange, onOpenInFeed, isSaved, onToggleSave, onHeightChange, className }: {
+export function FeedMapRow({ items, currentId, noun, status, onCurrentChange, onOpenInFeed, isSaved, onToggleSave, onHeightChange, className }: {
   items: readonly FeedMapRowItem[];
   currentId: string | null;
   /** Plural, for "3 of 42 homes in this area". */
   noun: string;
+  status?: FeedMapRowStatus;
   onCurrentChange: (id: string) => void;
   onOpenInFeed: (id: string) => void;
   isSaved: (id: string) => boolean;
@@ -47,6 +70,9 @@ export function FeedMapRow({ items, currentId, noun, onCurrentChange, onOpenInFe
   const steering = useRef<string | null>(null);
   const settleTimer = useRef<number | null>(null);
   const index = currentId ? items.findIndex((item) => item.id === currentId) : -1;
+  // Nothing to show and the search failed: the row says so in place of a count, with a way to try again.
+  const failed = items.length === 0 && Boolean(status?.error);
+  const busy = !failed && Boolean(status?.searchingWider || (status?.loading && items.length === 0));
 
   useLayoutEffect(() => {
     const node = root.current;
@@ -96,9 +122,11 @@ export function FeedMapRow({ items, currentId, noun, onCurrentChange, onOpenInFe
     if (id !== currentId) onCurrentChange(id);
   }, [currentId, onCurrentChange]);
 
+  // The list only exists once there are cards (the row can open empty while results load), so listen again when it appears.
+  const hasList = items.length > 0;
   useEffect(() => {
     const list = scroller.current;
-    if (!list) return;
+    if (!hasList || !list) return;
     const supportsScrollEnd = "onscrollend" in window;
     const onScroll = () => {
       if (supportsScrollEnd) return;
@@ -112,16 +140,29 @@ export function FeedMapRow({ items, currentId, noun, onCurrentChange, onOpenInFe
       list.removeEventListener("scrollend", settle);
       if (settleTimer.current) window.clearTimeout(settleTimer.current);
     };
-  }, [settle]);
+  }, [hasList, settle]);
 
   return (
     <div ref={root} data-slot="feed-map-row" className={cn("pointer-events-none pb-[calc(0.75rem+var(--feed-bottom-inset,0px))]", className)}>
-      <p aria-live="polite" className="mb-2 px-4">
-        <span className="pointer-events-auto inline-flex min-h-7 items-center rounded-full border border-border bg-panel px-3 text-xs font-bold text-ink shadow-[var(--elevation-1)]">
-          {items.length === 0 ? `No ${noun} in this area` : index >= 0 ? `${index + 1} of ${items.length} ${noun} in this area` : `${items.length} ${noun} in this area`}
+      {failed ? null : <p aria-live="polite" className="mb-2 px-4">
+        <span data-slot="feed-map-row-status" className="pointer-events-auto inline-flex min-h-7 items-center gap-1.5 rounded-full border border-border bg-panel px-3 text-xs font-bold text-ink shadow-[var(--elevation-1)]">
+          {busy ? <LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
+          {feedMapRowLabel({ count: items.length, index, noun, status })}
         </span>
-      </p>
-      {items.length === 0 ? (
+      </p>}
+      {/* While the search is still running, the count line says so; advice to move the map would be early. */}
+      {failed && status?.error ? (
+        <div role="alert" className="pointer-events-auto mx-3 flex items-center gap-3 rounded-[1.25rem] bg-panel p-4 shadow-[var(--elevation-3)]">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-ink">{feedMapRowLabel({ count: 0, index: -1, noun, status })}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{status.error.message}</p>
+          </div>
+          <button type="button" onClick={status.error.onRetry}
+            className="flex min-h-11 shrink-0 items-center rounded-full bg-[var(--brand-charcoal)] px-4 text-[0.8125rem] font-bold text-[var(--brand-panel)] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            Try again
+          </button>
+        </div>
+      ) : items.length === 0 && busy ? null : items.length === 0 ? (
         <p className="pointer-events-auto mx-3 rounded-[1.25rem] bg-panel p-4 text-sm text-muted-foreground shadow-[var(--elevation-3)]">
           Move the map to look somewhere else, or loosen your filters.
         </p>
