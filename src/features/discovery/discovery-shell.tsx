@@ -180,9 +180,9 @@ export function DiscoveryShell({
           </aside> : null}
         </div> : null}
         <section aria-label="Discovery map" className="relative h-full min-w-0 flex-1">{map}
-          {mapShown ? <div aria-hidden="true" data-slot="mobile-map-shade" className={cn("pointer-events-none absolute inset-x-0 top-0 z-[var(--z-controls)] bg-gradient-to-b from-media-surface/55 to-transparent", mobileMapChips ? "h-36" : "h-24")} /> : null}
-          {/* The categories row floats in the first 20px + 44px (pinpoint-header.module.css); the chips take the line under it. */}
-          {mapShown && mobileMapChips ? <div data-slot="mobile-map-chips" className="pointer-events-none absolute inset-x-0 top-0 z-[var(--z-controls)] pt-[4.25rem]">
+          {mapShown ? <div aria-hidden="true" data-slot="mobile-map-shade" className={cn("pointer-events-none absolute inset-x-0 top-0 z-[var(--z-controls)] bg-gradient-to-b from-media-surface/55 to-transparent", mobileMapChips ? "h-40" : "h-24")} /> : null}
+          {/* The categories row floats in the first 20px + 44px (pinpoint-header.module.css); the chips take the line under it, 12px clear. */}
+          {mapShown && mobileMapChips ? <div data-slot="mobile-map-chips" className="pointer-events-none absolute inset-x-0 top-0 z-[var(--z-controls)] pt-[4.75rem]">
             <div data-slot="feed-chips" data-backdrop="media"
               className="pointer-events-auto overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:whitespace-nowrap [&_li]:shrink-0 [&_ul]:flex-nowrap">
               {mobileMapChips}
