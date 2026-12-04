@@ -55,6 +55,13 @@ describe("FeedMapRow", () => {
     expect(screen.getByRole("article", { name: "Garden cottage" }).closest("li")).not.toHaveAttribute("aria-current");
   });
 
+  it("should show the count above the cards, not on one of them", () => {
+    renderRow({ currentId: "b" });
+    const count = screen.getByText("2 of 3 homes in this area");
+    expect(count.closest("article")).toBeNull();
+    expect(count.compareDocumentPosition(list()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("should choose the card a swipe settles on", () => {
     const { onCurrentChange } = renderRow();
     swipeTo(CARD_STRIDE + 20);
@@ -137,6 +144,8 @@ describe("feedMapRowLabel", () => {
   it("should count the homes in the area once they are in", () => {
     expect(feedMapRowLabel({ count: 3, index: 1, noun: "homes" })).toBe("2 of 3 homes in this area");
     expect(feedMapRowLabel({ count: 3, index: -1, noun: "homes", status: { loading: true } })).toBe("3 homes in this area");
+    expect(feedMapRowLabel({ count: 1, index: 0, noun: "homes" })).toBe("1 home in this area");
+    expect(feedMapRowLabel({ count: 1, index: -1, noun: "specials" })).toBe("1 special in this area");
   });
 });
 

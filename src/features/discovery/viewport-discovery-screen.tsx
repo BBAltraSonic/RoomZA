@@ -40,7 +40,8 @@ import { useProgressiveWindow } from "@/lib/hooks/use-progressive-window";
 import { specialPinContent, specialPriceCents } from "@/features/map-discovery/lib/pin-content";
 import { SectionQuickChips, useSectionQuick } from "./section-quick-chips";
 import { sectionQuickLabel } from "./section-quick-filters";
-import { SectionFiltersButton, SectionFiltersPanel, sectionFiltersDropdownClassName } from "./section-filters";
+import { SECTION_FILTERS_PANEL_ID, SectionFiltersButton, SectionFiltersPanel, sectionFiltersDropdownClassName } from "./section-filters";
+import { ChipsWithLeading, FiltersChip } from "./filters-chip";
 import { pikoItemFromFeed } from "@/features/assistant/item-facts";
 import type { SectionSearch } from "@/features/assistant/section-intent";
 import { countSectionMatches } from "./section-match-count";
@@ -338,6 +339,10 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       href: isAuthenticated ? postHref : authPathForRedirect(postHref),
     },
   };
+  // Phones: Filters leads the quick filter chips on the feed and its map view.
+  const mobileQuickChips = <ChipsWithLeading leading={<FiltersChip open={filtersOpen} activeCount={quick.active.length} controls={SECTION_FILTERS_PANEL_ID} onToggle={toggleFilters} />}>
+    <SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />
+  </ChipsWithLeading>;
   return <PikoTipProvider tip={openTip}><DiscoveryClock serverNow={activeFeed?.serverNow ?? initialClock}>{assistantOpen ? <SectionAssistantPanel category={category} onClose={() => { setAssistantOpen(false); focusDockAssistant(); }} resultCount={!loading && !error && feedItems ? feedItems.length : undefined} openItem={openFeedItem ? pikoItemFromFeed(openFeedItem) : null} topPicks={assistantPicks} onOpenItem={openFromAssistant} countMatches={countAssistantMatches} openItemTip={openTip} /> : null}<DiscoveryShell
     sheetKey={category}
     resultsSummary={<DiscoveryResultsSummary label="Specials" count={activeFeed?.items.length} totalCount={activeFeed?.totalCount}
@@ -346,14 +351,14 @@ function ViewportDiscoveryContent({ category, mapApiKey, specialsFeedMode = "off
       onRetry={() => { refresh(); setPlaceRetry(value => value + 1); }} />}
     detail={feedOpen ? (surface: "desktop" | "mobile") => <SpecialFeedView items={feedItems ?? []} serverNow={activeFeed?.serverNow ?? initialClock} noun={{ singular, plural }}
       openId={details?.id} surface={surface} resultsLoading={loading || !bounds} toolbar={surface === "desktop" ? sortControls : undefined} onCursorChange={followFeed}
-      chips={<SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />}
+      chips={surface === "mobile" ? mobileQuickChips : <SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} />}
       onQueueChange={feedMapOn ? setFeedQueue : undefined} restartToken={feedMapOn ? feedRestartToken : 0}
       filters={quick.active.length ? { label: feedFilterLabel(quick.active.map(sectionQuickLabel)), onClear: clearQuick } : undefined}
       onClearFilters={quick.active.length ? clearQuick : undefined} emptyContext={emptyContext}
       resultsError={error ? { message: `Check your connection, then try again.`, onRetry: () => { refresh(); setPlaceRetry(value => value + 1); } } : null} />
       : details?.id ? <SpecialDetailSurface /> : undefined}
     mobileView={mapView ? "map" : "detail"}
-    mobileMapChips={mapView ? <SectionQuickChips category={category} active={quick.active} onToggle={quick.toggle} /> : undefined}
+    mobileMapChips={mapView ? mobileQuickChips : undefined}
     mobileMapOverlay={mapView ? <SpecialsMapRow items={mapRowItems} serverNow={activeFeed?.serverNow ?? initialClock} noun={plural} currentId={selected ?? null}
       status={{ loading: loading || !bounds, searchingWider: widening, nearestKm: widenedSearch?.distanceKm,
         error: error ? { message: "Check your connection, then try again.", onRetry: () => { refresh(); setPlaceRetry(value => value + 1); } } : null }}

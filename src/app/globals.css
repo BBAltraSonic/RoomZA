@@ -445,14 +445,15 @@ body[data-navigation-focus="true"] {
 /* The feed's quick filter chips over a photo: frosted, so they read on bright and dark
    pictures alike. The chip that is on turns solid white. Over the plain page
    (the empty state) they keep their usual panel look. */
-[data-slot="feed-chips"][data-backdrop="media"] button:not([aria-pressed="true"]) {
+[data-slot="feed-chips"][data-backdrop="media"] button:not([aria-pressed="true"], [aria-expanded="true"]) {
   border-color: oklch(1 0 0 / 30%);
   background: color-mix(in oklch, var(--media-surface) 42%, transparent);
   color: var(--media-foreground);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
-[data-slot="feed-chips"][data-backdrop="media"] button[aria-pressed="true"] {
+[data-slot="feed-chips"][data-backdrop="media"] button[aria-pressed="true"],
+[data-slot="feed-chips"][data-backdrop="media"] button[aria-expanded="true"] {
   border-color: transparent;
   background: var(--brand-panel);
   color: var(--brand-charcoal);

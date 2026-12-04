@@ -107,17 +107,18 @@
 }
 @media (pointer: coarse) { .category, .sort, .location button { min-height: 44px; } }
 
-/* While the swipe feed is open on a phone (or its map view, data-feed-map-view), the categories and Filters leave the bar and
+/* While the swipe feed is open on a phone (or its map view, data-feed-map-view), the categories leave the bar and
    sit on the photo in one row with the feed's own controls, drawn the way short-video apps
-   draw theirs: plain text tabs with a short underline under the current one, plain icons,
-   a soft shadow and no pills. Filters and the feed's position (48px) are on the right
-   (feed-overlay-controls.tsx); the browse controls (Rent/Buy, Sort) live in the Filters panel. The photo starts right under the brand row. */
+   draw theirs: plain text tabs with a short underline under the current one, a soft shadow
+   and no pills. The feed's position (48px) is on the right (feed-overlay-controls.tsx).
+   Filters steps out of the bar: it leads the quick filter chips under this row instead
+   (filters-chip.tsx), and the browse controls (Rent/Buy, Sort) live in its panel. The photo starts right under the brand row. */
 @media (max-width: 1023px) {
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .header { padding-bottom: 10px; }
-  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .categories,
   /* Measured from the brand row: the header's 10px padding and 1px border, then the 20px
      the feed's own controls sit below the photo's top edge, so the whole row lines up. */
-  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters { position: absolute; top: calc(100% + 31px); }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .categories { position: absolute; top: calc(100% + 31px); }
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters { display: none; }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .categories {
     left: 0; right: 0; width: max-content; margin-inline: auto; min-height: 44px; gap: 18px;
     padding: 0; border: 0; background: transparent; box-shadow: none;
@@ -142,33 +143,22 @@
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .location { justify-self: center; }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .viewSwitch { position: absolute; grid-column: 1 / -1; grid-row: 2; top: calc(100% + 30px); left: 0; }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .viewSwitch > [data-slot="feed-view-switch"] { box-shadow: 0 1px 6px oklch(0 0 0 / 35%); }
-  /* With the switch on the left, the tabs centre in the room between it (88px + 12px) and
-     Filters (64px + 44px from the right). On a 360px phone that room is a little short, so the
-     tabs then start right after the switch instead of running under it. */
-  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .bar[data-view-switch] .categories { left: 100px; right: 108px; gap: 14px; }
-  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters { right: 64px; }
-  /* Filters is a plain icon too; the count of filters that are on sits on its corner. */
-  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button {
-    position: relative; width: 44px; min-width: 44px; padding: 0; border-color: transparent; background: transparent;
-    color: oklch(1 0 0); filter: drop-shadow(0 1px 3px oklch(0 0 0 / 75%));
-    /* Its count badge sits on the photo too, so it is white like the rest. */
-    --selection: var(--brand-panel); --selection-foreground: var(--brand-charcoal);
-  }
-  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button svg { width: 24px; height: 24px; stroke-width: 2.5; }
-  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters > button > [class*="bg-selection"] { position: absolute; top: 2px; right: 0; }
+  /* With the switch on the left (88px + 12px), the tabs keep the same room on the right, so
+     they stay centred on the screen. When that is too narrow (a 360px phone) they start right
+     after the switch instead of running under it. */
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .bar[data-view-switch] .categories { left: 100px; right: 100px; gap: 14px; }
   /* No photo under the row (the feed's empty state): on the light page white text washes
-     out, so the tabs and Filters take the page's charcoal and drop the photo shadow.
+     out, so the tabs take the page's charcoal and drop the photo shadow.
      The dark theme's feed surface is already dark, so it keeps the white treatment. */
   :global(html:not(.dark) body[data-feed-immersive="true"][data-feed-backdrop="plain"]) .category {
     color: color-mix(in oklch, var(--brand-charcoal) 55%, transparent); text-shadow: none;
   }
   :global(html:not(.dark) body[data-feed-immersive="true"][data-feed-backdrop="plain"]) .category[aria-current="page"] { color: var(--brand-charcoal); }
   :global(html:not(.dark) body[data-feed-immersive="true"][data-feed-backdrop="plain"]) .category[aria-current="page"]::after { box-shadow: none; }
-  :global(html:not(.dark) body[data-feed-immersive="true"][data-feed-backdrop="plain"]) .filters > button { color: var(--brand-charcoal); filter: none; }
   :global(body[data-feed-immersive="true"]) .category { transition: color 200ms var(--ease-out-quart), text-shadow 200ms var(--ease-out-quart); }
 }
 
-/* The narrowest phones: the tabs step down a size so they clear both the switch and Filters. */
+/* The narrowest phones: the tabs step down a size so they sit clear of the switch. */
 @media (max-width: 374px) {
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .bar[data-view-switch] .category,
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .bar[data-view-switch] .category[aria-current="page"] { font-size: 15px; }
