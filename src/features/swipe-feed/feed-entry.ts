@@ -15,3 +15,18 @@ export function feedEntry({ enabled, searchParams, pathname, routeListingId }: {
   const routed = pathname.startsWith("/listing/") ? routeListingId ?? null : null;
   return { open: enabled, target: linked ?? routed };
 }
+
+/**
+ * Phones: which view discovery shows. The map is home. `view=feed` (set by the switch or
+ * "Open in feed") shows the feed, and so does a link to one listing or special, which
+ * opens on that card. Desktop shows both side by side and ignores this.
+ */
+export function phoneFeedView({ view, linked }: { view: string | null; linked: boolean }): "feed" | "map" {
+  if (view === "feed" || view === "map") return view;
+  return linked ? "feed" : "map";
+}
+
+/** Whether `view` names one of the phone views, so it is kept in the address. */
+export function isPhoneView(view: string | null): view is "feed" | "map" {
+  return view === "feed" || view === "map";
+}

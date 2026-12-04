@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FeedMapRow, type FeedMapRowItem } from "./feed-map-row";
+import { FeedMapRow, feedMapRowLabel, type FeedMapRowItem } from "./feed-map-row";
 import { FeedViewSwitch } from "./feed-view-switch";
 
 vi.mock("motion/react", () => ({ useReducedMotion: () => true }));
@@ -61,6 +61,16 @@ describe("FeedMapRow", () => {
     expect(onCurrentChange).toHaveBeenCalledExactlyOnceWith("b");
   });
 
+  it("should choose a card when the row opened empty and its cards arrived later", () => {
+    const { onCurrentChange, rerender } = renderRow({ items: [], currentId: null, status: { loading: true } });
+    rerender(<FeedMapRow items={items} currentId={null} noun="homes" isSaved={() => false} onCurrentChange={onCurrentChange} onOpenInFeed={vi.fn()} onToggleSave={vi.fn()} />);
+    document.querySelectorAll<HTMLElement>("[data-row-id]").forEach((card, index) => {
+      Object.defineProperty(card, "offsetLeft", { configurable: true, value: index * CARD_STRIDE });
+    });
+    swipeTo(CARD_STRIDE + 20);
+    expect(onCurrentChange).toHaveBeenCalledExactlyOnceWith("b");
+  });
+
   it("should not report a swipe that settles back on the chosen card", () => {
     const { onCurrentChange } = renderRow();
     swipeTo(30);
@@ -91,6 +101,42 @@ describe("FeedMapRow", () => {
     expect(screen.getByText("No homes in this area")).toBeInTheDocument();
     expect(screen.getByText("Move the map to look somewhere else, or loosen your filters.")).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("should say it is still finding results instead of calling the area empty", () => {
+    renderRow({ items: [], currentId: null, status: { loading: true } });
+    expect(screen.getByText("Finding homes in this area…")).toBeInTheDocument();
+    expect(screen.queryByText("No homes in this area")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Move the map/)).not.toBeInTheDocument();
+  });
+
+  it("should say it is looking further out while an empty area is widened", () => {
+    renderRow({ items: [], currentId: null, status: { searchingWider: true } });
+    expect(screen.getByText("No homes here. Looking further out…")).toBeInTheDocument();
+    expect(screen.queryByText(/Move the map/)).not.toBeInTheDocument();
+  });
+
+  it("should say the search failed and offer to try again, never that the area is empty", () => {
+    const onRetry = vi.fn();
+    renderRow({ items: [], currentId: null, status: { loading: true, error: { message: "Check your connection, then try again.", onRetry } } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Homes couldn't load");
+    expect(screen.queryByText("No homes in this area")).not.toBeInTheDocument();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Check your connection, then try again.");
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("should say how far the nearest results are once the search has widened", () => {
+    renderRow({ status: { nearestKm: 4 } });
+    expect(screen.getByText("1 of 3 homes · nearest is 4 km away")).toBeInTheDocument();
+  });
+});
+
+describe("feedMapRowLabel", () => {
+  it("should count the homes in the area once they are in", () => {
+    expect(feedMapRowLabel({ count: 3, index: 1, noun: "homes" })).toBe("2 of 3 homes in this area");
+    expect(feedMapRowLabel({ count: 3, index: -1, noun: "homes", status: { loading: true } })).toBe("3 homes in this area");
   });
 });
 
