@@ -119,6 +119,9 @@
      the feed's own controls sit below the photo's top edge, so the whole row lines up. */
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .categories { position: absolute; top: calc(100% + 31px); }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .filters { display: none; }
+  /* An absolute grid item is placed within its grid area, so span the whole bar: then
+     left/right 0 and auto margins centre the tabs on the screen, not on the left columns. */
+  :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .header .bar[data-slot] .categories { grid-column: 1 / -1; }
   :global(body:is([data-feed-immersive="true"], [data-feed-map-view="true"])) .categories {
     left: 0; right: 0; width: max-content; margin-inline: auto; min-height: 44px; gap: 18px;
     padding: 0; border: 0; background: transparent; box-shadow: none;

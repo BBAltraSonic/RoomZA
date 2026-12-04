@@ -128,7 +128,9 @@ export function FeedOverlayControls({ surface, position, filters, solid = false,
         // Bleeds to the shade's edges so the chips scroll off the side of the screen, not short of it.
         // Over a photo they turn frosted (globals.css); over the plain page they keep their panel look.
         <div data-slot="feed-chips" data-backdrop={backdrop}
-          className="pointer-events-auto -mx-3 mt-1 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:whitespace-nowrap [&_li]:shrink-0 [&_ul]:flex-nowrap">
+          className={cn("pointer-events-auto -mx-3 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:whitespace-nowrap [&_li]:shrink-0 [&_ul]:flex-nowrap",
+            // On phones the categories float just above: leave them some room.
+            surface === "mobile" ? "mt-3" : "mt-1")}>
           {chips}
         </div>
       ) : null}
