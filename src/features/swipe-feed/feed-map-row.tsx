@@ -37,7 +37,8 @@ export function feedMapRowLabel({ count, index, noun, status }: { count: number;
   if (status?.searchingWider) return `No ${noun} here. Looking further out…`;
   if (status?.loading && count === 0) return `Finding ${noun} in this area…`;
   if (count === 0) return `No ${noun} in this area`;
-  const shown = index >= 0 ? `${index + 1} of ${count} ${noun}` : `${count} ${noun}`;
+  // One result is "1 home", never "1 homes" or "1 of 1 homes". Every noun this row is given is a plain plural.
+  const shown = count === 1 ? `1 ${noun.replace(/s$/, "")}` : index >= 0 ? `${index + 1} of ${count} ${noun}` : `${count} ${noun}`;
   return status?.nearestKm ? `${shown} · nearest is ${status.nearestKm} km away` : `${shown} in this area`;
 }
 
@@ -144,7 +145,8 @@ export function FeedMapRow({ items, currentId, noun, status, onCurrentChange, on
 
   return (
     <div ref={root} data-slot="feed-map-row" className={cn("pointer-events-none pb-[calc(0.75rem+var(--feed-bottom-inset,0px))]", className)}>
-      {failed ? null : <p aria-live="polite" className="mb-2 px-4">
+      {/* With cards to show, the count line sits on the chosen card's photo; until then it stands on its own. */}
+      {failed || items.length > 0 ? null : <p aria-live="polite" className="mb-2 px-4">
         <span data-slot="feed-map-row-status" className="pointer-events-auto inline-flex min-h-7 items-center gap-1.5 rounded-full border border-border bg-panel px-3 text-xs font-bold text-ink shadow-[var(--elevation-1)]">
           {busy ? <LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
           {feedMapRowLabel({ count: items.length, index, noun, status })}
@@ -169,8 +171,10 @@ export function FeedMapRow({ items, currentId, noun, status, onCurrentChange, on
       ) : (
         <ul ref={scroller} aria-label={`${noun[0]!.toUpperCase()}${noun.slice(1)} on the map`}
           className="pointer-events-auto flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none] [scroll-padding-inline:0.75rem] [&::-webkit-scrollbar]:hidden">
-          {items.map((item) => (
+          {items.map((item, position) => (
             <RowCard key={item.id} item={item} current={item.id === currentId} saved={isSaved(item.id)}
+              // The count rides on the chosen card, or the first while none is chosen.
+              label={position === Math.max(index, 0) ? { text: feedMapRowLabel({ count: items.length, index, noun, status }), busy: Boolean(status?.searchingWider) } : null}
               onOpenInFeed={() => onOpenInFeed(item.id)} onToggleSave={() => onToggleSave(item.id)} />
           ))}
         </ul>
@@ -179,30 +183,43 @@ export function FeedMapRow({ items, currentId, noun, status, onCurrentChange, on
   );
 }
 
-function RowCard({ item, current, saved, onOpenInFeed, onToggleSave }: {
-  item: FeedMapRowItem; current: boolean; saved: boolean; onOpenInFeed: () => void; onToggleSave: () => void;
+function RowCard({ item, current, saved, label, onOpenInFeed, onToggleSave }: {
+  item: FeedMapRowItem; current: boolean; saved: boolean;
+  /** The row's count line, shown on this card's photo. */
+  label: { text: string; busy: boolean } | null;
+  onOpenInFeed: () => void; onToggleSave: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   return (
     <li data-row-id={item.id} aria-current={current || undefined} className="w-[calc(100%-2.5rem)] max-w-sm shrink-0 snap-start">
       <article aria-label={item.title}
-        className={cn("flex h-full gap-3 rounded-[1.25rem] border bg-panel p-2.5 shadow-[var(--elevation-3)] transition-colors", current ? "border-selection" : "border-transparent")}>
-        <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-xl bg-media-surface">
+        className={cn("flex h-full min-h-[12.5rem] overflow-hidden rounded-[1.25rem] border bg-panel shadow-[var(--elevation-3)] transition-colors", current ? "border-selection" : "border-transparent")}>
+        {/* The photo runs the card's full height, edge to edge. */}
+        <div className="relative w-[36%] shrink-0 self-stretch bg-media-surface">
           {item.imageUrl && !failed ? (
-            <Image src={item.imageUrl} alt="" fill sizes="96px" loading="lazy" className="object-cover" onError={() => setFailed(true)} />
+            <Image src={item.imageUrl} alt="" fill sizes="40vw" loading="lazy" className="object-cover" onError={() => setFailed(true)} />
           ) : (
             <div className="flex size-full items-center justify-center text-media-foreground/60"><ImageOff className="size-5" aria-hidden="true" /></div>
           )}
+          {/* Always mounted, so a screen reader hears the count change as the chosen card changes. */}
+          <p aria-live="polite" className="absolute inset-x-2 top-2">
+            {label ? (
+              <span data-slot="feed-map-row-status" className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-border bg-panel/90 px-2.5 py-1 text-xs font-bold leading-snug text-ink shadow-[var(--elevation-1)] backdrop-blur-sm">
+                {label.busy ? <LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
+                {label.text}
+              </span>
+            ) : null}
+          </p>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 className="line-clamp-2 text-[0.9375rem] font-bold leading-tight text-ink">{item.title}</h3>
+        <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
+          <h3 className="line-clamp-3 text-[0.9375rem] font-bold leading-tight text-ink">{item.title}</h3>
           {item.price ? (
             <p className="text-[0.9375rem] font-extrabold text-ink">
               {item.price}{item.priceSuffix ? <span className="text-xs font-medium text-muted-foreground"> {item.priceSuffix}</span> : null}
             </p>
           ) : null}
-          <p className="truncate text-xs text-muted-foreground">{item.facts}</p>
-          <div className="mt-auto flex items-center gap-1.5 pt-1.5">
+          <p className="line-clamp-2 text-xs text-muted-foreground">{item.facts}</p>
+          <div className="mt-auto flex items-center gap-1.5 pt-2">
             <button type="button" onClick={onOpenInFeed}
               className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--brand-charcoal)] px-3 text-[0.8125rem] font-bold text-[var(--brand-panel)] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
               <Layers className="size-4" aria-hidden="true" />
