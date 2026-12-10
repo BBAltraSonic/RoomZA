@@ -1,0 +1,302 @@
+{
+  "wave": {
+    "category": "pose",
+    "file": "pose/piko-wave",
+    "width": 292,
+    "height": 409
+  },
+  "point": {
+    "category": "pose",
+    "file": "pose/piko-point",
+    "width": 242,
+    "height": 405
+  },
+  "ponder": {
+    "category": "pose",
+    "file": "pose/piko-ponder",
+    "width": 218,
+    "height": 408
+  },
+  "search": {
+    "category": "pose",
+    "file": "pose/piko-search",
+    "width": 206,
+    "height": 393
+  },
+  "thumbs-up-phone": {
+    "category": "pose",
+    "file": "pose/piko-thumbs-up-phone",
+    "width": 235,
+    "height": 403
+  },
+  "jump": {
+    "category": "pose",
+    "file": "pose/piko-jump",
+    "width": 238,
+    "height": 364
+  },
+  "stand": {
+    "category": "pose",
+    "file": "pose/piko-stand",
+    "width": 149,
+    "height": 260
+  },
+  "sit": {
+    "category": "pose",
+    "file": "pose/piko-sit",
+    "width": 157,
+    "height": 209
+  },
+  "peek": {
+    "category": "pose",
+    "file": "pose/piko-peek",
+    "width": 117,
+    "height": 258
+  },
+  "lie-down": {
+    "category": "pose",
+    "file": "pose/piko-lie-down",
+    "width": 273,
+    "height": 178
+  },
+  "back": {
+    "category": "pose",
+    "file": "pose/piko-back",
+    "width": 142,
+    "height": 256
+  },
+  "happy": {
+    "category": "face",
+    "file": "face/piko-happy",
+    "width": 217,
+    "height": 231
+  },
+  "wink": {
+    "category": "face",
+    "file": "face/piko-wink",
+    "width": 219,
+    "height": 224
+  },
+  "surprised": {
+    "category": "face",
+    "file": "face/piko-surprised",
+    "width": 221,
+    "height": 221
+  },
+  "thinking": {
+    "category": "face",
+    "file": "face/piko-thinking",
+    "width": 224,
+    "height": 224
+  },
+  "laugh": {
+    "category": "face",
+    "file": "face/piko-laugh",
+    "width": 214,
+    "height": 225
+  },
+  "sad": {
+    "category": "face",
+    "file": "face/piko-sad",
+    "width": 214,
+    "height": 219
+  },
+  "determined": {
+    "category": "face",
+    "file": "face/piko-determined",
+    "width": 200,
+    "height": 228
+  },
+  "avatar-ring": {
+    "category": "avatar",
+    "file": "avatar/piko-avatar-ring",
+    "width": 166,
+    "height": 159
+  },
+  "present": {
+    "category": "pose",
+    "file": "pose/piko-present",
+    "width": 344,
+    "height": 597
+  },
+  "arms-crossed": {
+    "category": "pose",
+    "file": "pose/piko-arms-crossed",
+    "width": 166,
+    "height": 368
+  },
+  "thumbs-up": {
+    "category": "pose",
+    "file": "pose/piko-thumbs-up",
+    "width": 180,
+    "height": 369
+  },
+  "tablet": {
+    "category": "pose",
+    "file": "pose/piko-tablet",
+    "width": 208,
+    "height": 366
+  },
+  "curious": {
+    "category": "pose",
+    "file": "pose/piko-curious",
+    "width": 187,
+    "height": 367
+  },
+  "scheme": {
+    "category": "pose",
+    "file": "pose/piko-scheme",
+    "width": 176,
+    "height": 348
+  },
+  "dance": {
+    "category": "pose",
+    "file": "pose/piko-dance",
+    "width": 239,
+    "height": 362
+  },
+  "sit-branded": {
+    "category": "pose",
+    "file": "pose/piko-sit-branded",
+    "width": 213,
+    "height": 248
+  },
+  "lie-chin": {
+    "category": "pose",
+    "file": "pose/piko-lie-chin",
+    "width": 264,
+    "height": 207
+  },
+  "map": {
+    "category": "pose",
+    "file": "pose/piko-map",
+    "width": 191,
+    "height": 278
+  },
+  "laptop": {
+    "category": "pose",
+    "file": "pose/piko-laptop",
+    "width": 301,
+    "height": 219
+  },
+  "magnifier": {
+    "category": "pose",
+    "file": "pose/piko-magnifier",
+    "width": 159,
+    "height": 295
+  },
+  "excited": {
+    "category": "face",
+    "file": "face/piko-excited",
+    "width": 165,
+    "height": 187
+  },
+  "wink-2": {
+    "category": "face",
+    "file": "face/piko-wink-2",
+    "width": 162,
+    "height": 182
+  },
+  "gasp": {
+    "category": "face",
+    "file": "face/piko-gasp",
+    "width": 162,
+    "height": 188
+  },
+  "wonder": {
+    "category": "face",
+    "file": "face/piko-wonder",
+    "width": 158,
+    "height": 181
+  },
+  "giggle": {
+    "category": "face",
+    "file": "face/piko-giggle",
+    "width": 162,
+    "height": 173
+  },
+  "worried": {
+    "category": "face",
+    "file": "face/piko-worried",
+    "width": 164,
+    "height": 175
+  },
+  "grumpy": {
+    "category": "face",
+    "file": "face/piko-grumpy",
+    "width": 162,
+    "height": 171
+  },
+  "nervous": {
+    "category": "face",
+    "file": "face/piko-nervous",
+    "width": 134,
+    "height": 160
+  },
+  "idea": {
+    "category": "sticker",
+    "file": "sticker/piko-idea",
+    "width": 127,
+    "height": 136
+  },
+  "love": {
+    "category": "sticker",
+    "file": "sticker/piko-love",
+    "width": 128,
+    "height": 134
+  },
+  "party": {
+    "category": "sticker",
+    "file": "sticker/piko-party",
+    "width": 142,
+    "height": 135
+  },
+  "cool": {
+    "category": "sticker",
+    "file": "sticker/piko-cool",
+    "width": 124,
+    "height": 134
+  },
+  "sleepy": {
+    "category": "sticker",
+    "file": "sticker/piko-sleepy",
+    "width": 158,
+    "height": 129
+  },
+  "logo-pin": {
+    "category": "brand",
+    "file": "brand/piko-logo-pin",
+    "width": 80,
+    "height": 103
+  },
+  "wordmark": {
+    "category": "brand",
+    "file": "brand/piko-wordmark",
+    "width": 238,
+    "height": 69
+  },
+  "piko-script": {
+    "category": "brand",
+    "file": "brand/piko-piko-script",
+    "width": 140,
+    "height": 94
+  },
+  "logo-lockup": {
+    "category": "brand",
+    "file": "brand/piko-logo-lockup",
+    "width": 177,
+    "height": 157
+  },
+  "piko-badge": {
+    "category": "brand",
+    "file": "brand/piko-piko-badge",
+    "width": 188,
+    "height": 130
+  },
+  "hoodie": {
+    "category": "brand",
+    "file": "brand/piko-hoodie",
+    "width": 180,
+    "height": 116
+  }
+}
