@@ -68,6 +68,21 @@ describe("rate limiting", () => {
     });
   });
 
+  it("should use the Vercel KV names when the Upstash names are not set", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    vi.stubEnv("KV_REST_API_URL", "https://kv.roomza.test");
+    vi.stubEnv("KV_REST_API_TOKEN", "kv-token");
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await consumeRateLimit({ key: "test", requests: 10, window: "60 s" });
+
+    expect(result).toMatchObject({ reason: "provider_error" });
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("https://kv.roomza.test");
+  });
+
   it("extracts the first forwarded client IP before falling back to anonymous", () => {
     expect(getClientIpFromHeaders(new Headers({ "x-forwarded-for": "203.0.113.4, 10.0.0.1" }))).toBe("203.0.113.4");
     expect(getClientIpFromHeaders(new Headers())).toBe("anonymous");

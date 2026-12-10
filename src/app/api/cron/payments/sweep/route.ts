@@ -1,10 +1,10 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 import { createPaystackClient } from "@/features/payments/paystack";
 import { createRefundStore, dispatchDepositRefunds } from "@/features/payments/refunds";
 import { runDepositSweep } from "@/features/payments/sweep";
 import { apiFailure, apiSuccess, getRequestId } from "@/lib/api";
+import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { createUntypedClient } from "@/lib/supabase/admin";
 
 const sweepCounts = z.object({
@@ -14,24 +14,16 @@ const sweepCounts = z.object({
   reminders: z.number().int(),
 });
 
-function authorized(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const expected = createHash("sha256").update(`Bearer ${secret}`).digest();
-  const supplied = createHash("sha256").update(request.headers.get("authorization") ?? "").digest();
-  return timingSafeEqual(expected, supplied);
-}
-
 /**
  * Deposit sweep (docs/deposit-payments-proposal.md): cancels abandoned
  * checkouts, starts uncontested refunds, releases deposits the renter never
- * answered, then sends waiting refunds to Paystack. Called every few minutes by
- * the roomza-notifications worker. pg_cron also runs the timed rules on their
+ * answered, then sends waiting refunds to Paystack. Called every five minutes by
+ * Supabase pg_cron on Vercel (or the roomza-notifications Worker on Cloudflare). pg_cron also runs the timed rules on their
  * own every 15 minutes; only this route can send refunds.
  */
 async function handleSweep(request: Request) {
   const requestId = getRequestId(request);
-  if (!authorized(request)) {
+  if (!isAuthorizedCronRequest(request)) {
     return apiFailure({ code: "unauthorized", message: "Unauthorized" }, 401, { requestId });
   }
 

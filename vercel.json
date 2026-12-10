@@ -1,9 +1,5 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron/notifications/digest",
-      "schedule": "*/30 * * * *"
-    }
-  ],
-  "regions": ["iad1"]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["dub1"]
 }

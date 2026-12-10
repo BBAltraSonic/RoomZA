@@ -1,11 +1,10 @@
 import { processNotificationDigest } from '@/features/notifications/jobs'
 import { apiFailure, apiSuccess, getRequestId } from '@/lib/api'
+import { isAuthorizedCronRequest } from '@/lib/cron-auth'
 
 export async function POST(request: Request) {
     const requestId = getRequestId(request)
-    // Validate standard cron secret
-    const authHeader = request.headers.get('authorization')
-    if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (!isAuthorizedCronRequest(request)) {
         return apiFailure({ code: 'unauthorized', message: 'Unauthorized' }, 401, { requestId })
     }
 

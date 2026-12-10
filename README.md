@@ -93,7 +93,7 @@ Account onboarding currently stores the base role as `renter` or `landlord`; pur
 | Maps | MapLibre GL JS with MapTiler Base maps and location services |
 | Validation | Zod, Server Actions, typed action results |
 | Database platform | Supabase PostgreSQL, Auth, Storage, and Realtime |
-| Edge hosting | Cloudflare Workers through OpenNext and Wrangler |
+| Hosting | Vercel (Next.js functions in `dub1`, next to Supabase in eu-west-1); Cloudflare Workers via OpenNext kept as a fallback |
 | Async services | Upstash Redis, QStash, Resend |
 | Protection and monitoring | Cloudflare Turnstile, structured logging, optional Sentry DSNs |
 | Testing | Vitest, Testing Library, fast-check, Playwright, Lighthouse CI, k6, SQL test plans |
@@ -146,7 +146,7 @@ RoomZA/
 - Privileged operations use narrowly scoped server-only service-role access and explicit policy checks.
 - Map discovery keeps request state, marker selection, result ordering, and sheet state coordinated without clearing useful results during refreshes.
 - Notifications are persisted to an outbox before asynchronous delivery.
-- The OpenNext adapter packages the Next.js application as a Cloudflare Worker with a static asset binding.
+- Production runs on Vercel. Frequent jobs are scheduled by Supabase `pg_cron`, which calls the app's `/api/cron/*` routes through `pg_net`. The older OpenNext/Cloudflare Worker build is still in the repo as a fallback.
 
 ## Design system
 
@@ -223,7 +223,7 @@ the required MapTiler Base style, and its live acceptance check.
 | `LOG_LEVEL` | Server config | Optional; `debug`, `info`, `warn`, `error`, or `fatal` |
 | `NEXT_PUBLIC_SENTRY_DSN` / `SENTRY_DSN` | Browser/server | Optional error monitoring |
 
-Never commit `.env.local`, `.env.production.local`, service-role keys, signing keys, or API secrets. Variables prefixed with `NEXT_PUBLIC_` are intentionally exposed to browser bundles. They must also exist at build time for a Cloudflare production build.
+Never commit `.env.local`, `.env.production.local`, service-role keys, signing keys, or API secrets. Variables prefixed with `NEXT_PUBLIC_` are intentionally exposed to browser bundles. They must also exist at build time, so set them for the Production and Preview environments in Vercel.
 
 ## Local Supabase
 
@@ -319,9 +319,39 @@ The production build currently enforces a 1,300 KB per-route first-load client b
 
 Operational controls and known advisor findings should be reviewed through the [POPIA controls](docs/operations/popia-controls.md), [environment strategy](docs/operations/environments.md), and [backup/restore runbook](docs/operations/backup-restore-runbook.md).
 
-## Cloudflare deployment
+## Vercel deployment
 
-Production is an OpenNext-generated Cloudflare Worker named `roomza`:
+Production runs on the Vercel project `roomza`. Vercel builds every push from GitHub: `main` goes to production and other branches get preview deployments. `vercel.json` pins functions to `dub1` (Dublin), next to the Supabase project in eu-west-1.
+
+The team is on the Hobby plan, and Hobby only runs daily Vercel crons. Supabase `pg_cron` calls the frequent jobs instead
+(`supabase/migrations/20261119120000_schedule_app_crons_with_pg_net.sql`):
+
+| Job | Schedule | Route |
+|---|---|---|
+| `pinpoint-app-notification-sweep` | every minute | `POST /api/cron/notifications/sweep` (reminders, email, Web Push) |
+| `pinpoint-app-deposit-sweep` | every 5 minutes | `POST /api/cron/payments/sweep` |
+| `pinpoint-app-notification-digest` | every 30 minutes | `POST /api/cron/notifications/digest` |
+
+The jobs do nothing until two Vault secrets exist. Set them once, after the Vercel production URL is serving:
+
+```sql
+select vault.create_secret('https://<vercel production host>', 'pinpoint_app_url');
+select vault.create_secret('<same value as CRON_SECRET>', 'pinpoint_cron_secret');
+```
+
+Then turn off the Cloudflare `roomza-notifications` Worker's cron trigger, so only one scheduler runs. The job runs are in `cron.job_run_details` and the HTTP results in `net._http_response`.
+
+Set these in the Vercel project (Production and Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_MAPTILER_API_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `TURNSTILE_SECRET_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, plus `PAYSTACK_*`, `QSTASH_*` and `SENTRY_DSN` where used. Rate limiting reads `UPSTASH_REDIS_REST_*`, or the `KV_REST_API_*` names that Vercel's Upstash integration creates. Production fails closed without Redis.
+
+The production URL has to be publicly reachable: Vercel Authentication must not cover production deployments, or pg_cron's calls get a 401.
+
+For a release with database changes, apply backward-compatible migrations first (`npx supabase db push --linked`), then merge to `main`.
+
+Hobby's terms of use bar commercial use. Move the team to Pro before Pinpoint takes real deposits.
+
+## Cloudflare deployment (fallback)
+
+Before the move to Vercel, production was an OpenNext-generated Cloudflare Worker named `roomza`. It still deploys this way if needed:
 
 ```text
 https://roomza.pinpoint-roomza.workers.dev
